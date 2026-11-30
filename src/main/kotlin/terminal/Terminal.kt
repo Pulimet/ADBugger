@@ -627,6 +627,14 @@ class Terminal(private val launcher: CommandLauncher) {
         launcher.runAdbShell(selectedTargetsList, CmdCommands.getAirplaneOff())
     }
 
+    suspend fun onMobileDataOn(selectedTargetsList: List<String>) {
+        launcher.runAdbShell(selectedTargetsList, CmdCommands.getMobileDataOn())
+    }
+
+    suspend fun onMobileDataOff(selectedTargetsList: List<String>) {
+        launcher.runAdbShell(selectedTargetsList, CmdCommands.getMobileDataOff())
+    }
+
     suspend fun onWifiOn(selectedTargetsList: List<String>) {
         launcher.runAdbShell(selectedTargetsList, CmdCommands.getWifiOn())
     }

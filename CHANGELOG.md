@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Misc: new Network simulation card with mobile data on/off (`svc data`), emulator network speed and latency presets (sent to the emulator console with `adb emu network`, real devices are skipped), and an HTTP proxy field with Apply and Remove.
 - Misc: new Developer options card with On/Off buttons for Show taps, Pointer location, Layout bounds, GPU overdraw and Don't keep activities, plus animation scale presets (Off, 0.5x, 1x, 2x, 5x) that set the window, transition and animator scales together.
 - Targets: a Device info card under the device list shows the model, Android version and API level, resolution, density, battery, storage and Wi-Fi IP of the first selected device (or the first connected one), with a refresh button.
 - Macros: the target devices are resolved once when playback starts (instead of querying `adb devices` before every step), and playback stops with a log message when no device is connected.

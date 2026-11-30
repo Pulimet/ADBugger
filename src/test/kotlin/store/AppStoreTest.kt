@@ -1029,4 +1029,21 @@ class AppStoreTest {
             terminal.runShell(listOf(target.serial), "settings put global animator_duration_scale 0")
         }
     }
+
+    @Test
+    fun `emulator network throttling skips real devices and explains when no emulator runs`() = run {
+        coEvery { terminal.resolveTargets(emptyList()) } returns listOf("emulator-5554", "R5CT123")
+        coEvery { terminal.runAdbParallel(any(), any()) } returns emptyMap()
+        store.setEmulatorNetwork(speed = "lte", delay = "gprs")
+        advanceUntilIdle()
+        coVerify {
+            terminal.runAdbParallel(listOf("emulator-5554"), "emu network speed lte")
+            terminal.runAdbParallel(listOf("emulator-5554"), "emu network delay gprs")
+        }
+
+        coEvery { terminal.resolveTargets(emptyList()) } returns listOf("R5CT123")
+        store.setEmulatorNetwork(speed = "gsm")
+        advanceUntilIdle()
+        assertTrue(logsList.any { it.contains("running emulator") })
+    }
 }

@@ -76,6 +76,8 @@ class TerminalTest {
             c("cmd connectivity airplane-mode disable") { terminal.onAirplaneOff(sel) },
             c("cmd -w wifi set-wifi-enabled enabled") { terminal.onWifiOn(sel) },
             c("cmd -w wifi set-wifi-enabled disabled") { terminal.onWifiOff(sel) },
+            c("svc data enable") { terminal.onMobileDataOn(sel) },
+            c("svc data disable") { terminal.onMobileDataOff(sel) },
             c("settings put secure location_mode 3") { terminal.onGpsOn(sel) },
             c("settings put secure location_mode 0") { terminal.onGpsOff(sel) },
             c("content insert --uri content://settings/system --bind name:s:accelerometer_rotation --bind value:i:1") { terminal.onRotationAutoTurnOn(sel) },

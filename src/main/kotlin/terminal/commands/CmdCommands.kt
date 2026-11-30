@@ -11,4 +11,7 @@ object CmdCommands {
 
     fun getWifiOn() = "cmd -w wifi set-wifi-enabled enabled"
     fun getWifiOff() = "cmd -w wifi set-wifi-enabled disabled"
+
+    fun getMobileDataOn() = "svc data enable"
+    fun getMobileDataOff() = "svc data disable"
 }

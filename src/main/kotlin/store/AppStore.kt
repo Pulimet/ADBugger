@@ -1599,6 +1599,28 @@ class AppStore(
         launch { terminal.onAirplaneOff(state.selectedTargetsList) }
     }
 
+    fun onMobileDataOn() {
+        launch { terminal.onMobileDataOn(state.selectedTargetsList) }
+    }
+
+    fun onMobileDataOff() {
+        launch { terminal.onMobileDataOff(state.selectedTargetsList) }
+    }
+
+    /** Throttles the emulator network speed or delay with a console command; real devices are skipped. */
+    fun setEmulatorNetwork(speed: String? = null, delay: String? = null) {
+        launch {
+            val emulators = terminal.resolveTargets(state.selectedTargetsList)
+                .filter(EmulatorCommands::isEmulatorSerial)
+            if (emulators.isEmpty()) {
+                log("Network speed and delay only work on a running emulator")
+                return@launch
+            }
+            speed?.let { terminal.runAdbParallel(emulators, EmulatorCommands.getNetworkSpeed(it)) }
+            delay?.let { terminal.runAdbParallel(emulators, EmulatorCommands.getNetworkDelay(it)) }
+        }
+    }
+
     fun onWifiOn() {
         launch { terminal.onWifiOn(state.selectedTargetsList) }
     }

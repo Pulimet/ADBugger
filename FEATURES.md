@@ -105,6 +105,7 @@ Tabs: **Properties**, **Features**.
 ### Misc
 - Airplane mode on/off, Wi-Fi mode, screen rotation (auto on/off, landscape, portrait, reversed), location mode.
 - Developer options: On/Off for show taps, pointer location, layout bounds, GPU overdraw and don't keep activities (`settings put` / `setprop`, with a UI refresh for the debug properties); animation scale presets (Off, 0.5x, 1x, 2x, 5x) for the window, transition and animator scales.
+- Network simulation: mobile data on/off (`svc data enable|disable`); emulator network speed and latency presets via the emulator console (`adb -s <serial> emu network speed|delay`, emulators only); HTTP proxy apply/remove (`settings put global http_proxy`).
 - Bug report bundle: zips a screenshot, the last 2000 logcat lines, `getprop` and the selected app version (`dumpsys package`) to `~/Desktop/bugreport_<serial>_<time>.zip`, one per target, with an optional 10 second recording. Also a built-in shortcut action.
 
 ### Settings

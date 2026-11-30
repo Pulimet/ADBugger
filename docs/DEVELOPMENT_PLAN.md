@@ -92,7 +92,7 @@ Current state: `playMacro` runs each step through `CommandLauncher.runAdbShell`,
     - Card on Targets page: model, Android version, resolution, density, battery, storage, IP.
 22. ✅ **Developer options toggles**
     - Show taps, pointer location, layout bounds, GPU overdraw, animation scales, Don't keep activities. Add to Misc page via `SettingsCommands`.
-23. **Network simulation**
+23. ✅ **Network simulation**
     - Emulator `network speed/delay` via console, toggle mobile data and Wi-Fi (`svc data/wifi`), HTTP proxy (`settings put global http_proxy`).
 24. **Locale, time and battery simulation**
     - Change locale, timezone and date; `dumpsys battery set level/unplug/reset`.

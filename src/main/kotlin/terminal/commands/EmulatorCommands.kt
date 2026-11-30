@@ -7,6 +7,11 @@ object EmulatorCommands {
     fun getWipeDataEmulatorByName(emulatorName: String) = "emulator -avd $emulatorName -wipe-data"
     fun getKillEmulatorBySerial() = "emu kill"
 
+    // Emulator console commands, sent to a running emulator with `adb -s <serial> emu ...`
+    fun getNetworkSpeed(speed: String) = "emu network speed $speed"
+    fun getNetworkDelay(delay: String) = "emu network delay $delay"
+    fun isEmulatorSerial(serial: String) = serial.startsWith("emulator-")
+
     fun getLaunchEmulator(emulatorName: String, params: RunEmulatorParams): String {
         val pr = if (params.proxy.isEmpty()) "" else " -http-proxy ${params.proxy}"
         val r = if (params.ram in 1536..8192) " -memory ${params.ram}" else ""
