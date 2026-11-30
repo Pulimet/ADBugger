@@ -1,6 +1,6 @@
 # ADBugger Features
 
-Desktop app (Kotlin, Compose Multiplatform; macOS and Windows) that wraps `adb`, `emulator` and related Android SDK tools in a GUI. Each feature below maps to a sidebar page (see `MenuItemId` in `src/main/kotlin/ui/navigation/sidebar/`). Page code lives in `src/main/kotlin/ui/sections/`, command strings in `src/main/kotlin/terminal/commands/`.
+Desktop app (Kotlin, Compose Multiplatform; macOS, Windows and Linux) that wraps `adb`, `emulator` and related Android SDK tools in a GUI. Each feature below maps to a sidebar page (see `MenuItemId` in `src/main/kotlin/ui/navigation/sidebar/`). Page code lives in `src/main/kotlin/ui/sections/`, command strings in `src/main/kotlin/terminal/commands/`.
 
 ## Cross-cutting behavior
 
@@ -51,6 +51,10 @@ Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**.
 - Tap and swipe panel (coordinates in pixels, swipe duration in ms) and a phone-shaped card: click to tap, drag to swipe.
 - Arrow, letter, number and custom input panels; keyboard events from the host can be converted to key codes (`utils/KeysConverter.kt`).
 
+### Macros
+- Record taps, swipes, keys and text with the timing between them, add manual delays, then save, edit, play and delete macros on the selected targets.
+- Export macros (checked ones or all) to a text file and import them back.
+
 ### Ports
 - `adb reverse` (device port to machine port) and `adb forward` (machine port to device port): add, list, clear all. Presets such as 8081 and 9090.
 
@@ -85,4 +89,4 @@ Tabs: **Properties**, **Features**.
 - **Top bar:** logo, grouped device actions (navigation keys, settings, power, day and night mode, snapshot, screen recording), toggles for Input forwarding and Logs; menu bar with Exit (`TopMenuBar.kt`).
 - **System tray:** Basic Controls, Package Commands, Record/Stop, Show/Hide window, Quit (`Tray.kt`).
 - Window position persistence (`WindowPosition.kt`).
-- Packaging: DMG (macOS) and MSI (Windows) via Gradle; release workflow in `.github/workflows/release.yml`.
+- Packaging: DMG (macOS), MSI (Windows) and DEB (Linux) via Gradle; release workflow in `.github/workflows/release.yml`.

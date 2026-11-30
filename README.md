@@ -1,10 +1,11 @@
-[![Stable version](https://img.shields.io/badge/Stable_Version-1.0.6-blue)](https://github.com/Pulimet/ADBugger/releases/latest)
+[![Stable version](https://img.shields.io/badge/Stable_Version-1.0.7-blue)](https://github.com/Pulimet/ADBugger/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-brightgreen.svg)](https://github.com/Pulimet/ADBugger/blob/master/LICENSE)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-green.svg)](https://kotlinlang.org/docs/releases.html)
 [![Compose](https://img.shields.io/badge/Compose-1.12.2-green.svg)](https://github.com/JetBrains/compose-multiplatform/releases/latest)
 
 [![platform - macOS](https://img.shields.io/badge/platform-macOS-000.svg?logo=apple&style=for-the-badge)](https://developer.apple.com/ios)
 [![platform - windows](https://img.shields.io/badge/platform-Windows-0067b8.svg?logo=windows&style=for-the-badge)](https://www.microsoft.com/en-us/windows)
+[![platform - linux](https://img.shields.io/badge/platform-Linux-fcc624.svg?logo=linux&style=for-the-badge&logoColor=black)](https://www.linux.org/)
 
 ![ADBugger](docs/screenshots/packages.png)
 

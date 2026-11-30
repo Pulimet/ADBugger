@@ -3,6 +3,7 @@
     <string name="welcome_description">ADBugger is a desktop tool for debugging and QA of Android devices and emulators. It simplifies testing, debugging, and performance analysis, offering device management, automated testing, log analysis, and remote control capabilities to ensure smooth app performance across different setups.</string>
     <string name="welcome_release_notes">Release notes</string>
 
+    <string name="welcome_v1_0_7">Version 1.0.7 (30 November 2026)</string>
     <string name="welcome_v1_0_6">Version 1.0.6 (30 November 2026)</string>
     <string name="welcome_v1_0_5">Version 1.0.5 (24 October 2024)</string>
     <string name="welcome_v1_0_4">Version 1.0.4 (22 September 2024)</string>
@@ -11,10 +12,14 @@
     <string name="welcome_v1_0_1">Version 1.0.1 (17 July 2024)</string>
     <string name="welcome_v1_0_0">Version 1.0.0 (16 July 2024)</string>
 
+    <string name="welcome_v1_0_7_desc">    - Linux support with a DEB package.
+    - New Macros page: record taps, swipes, keys and text with delays, play them, and export or import them.
+    - Screen recording from the top bar and tray.
+    - Fixed Windows SDK paths for adb and emulator commands.</string>
+
     <string name="welcome_v1_0_6_desc">    - New modern UI with grouped sidebar, new top bar and status bar, and animated transitions.
     - Added a light theme, switchable in Settings.
     - Send taps and swipes to the selected targets from the Input page.
-    - Screen recording from the top bar and tray.
     - New Features tab listing device features.
     - Fixed install timeout, emulator launch, network device connection, permissions input, and launch component names.
     - Updated dependencies.</string>

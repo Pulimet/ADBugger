@@ -40,7 +40,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         const val MIN_RECORDED_DELAY_MS = 100L
     }
 
-    val version = "1.0.6"
+    val version = "1.0.7"
 
     var state: AppState by mutableStateOf(initialState())
         private set
