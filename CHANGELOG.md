@@ -12,6 +12,7 @@
   - Shell: looks and behaves like a terminal window, with an inline prompt, history, auto-scroll, `clear`, Ctrl+C and Ctrl+L.
   - Scaling: preset tiles, a validated custom value and a reset per setting, plus Reset all.
   - Misc: locking an orientation turns auto-rotate off first, so it takes effect.
+- Macros: reorder steps, edit commands and waits, add commands by hand after recording, and copy a macro as a one-line CLI (command-line interface) command for the selected targets.
 - Ports: reverse rules now use both ports you enter (before, the "from" port was used twice).
 - Removed the Shared buffer page.
 

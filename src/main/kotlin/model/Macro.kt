@@ -60,8 +60,36 @@ object MacroFile {
 data class Macro(val name: String, val steps: List<MacroStep>) {
     fun encodeSteps(): String = steps.joinToString("\n") { it.encode() }
 
+    fun toCliCommand(serials: List<String> = emptyList()): String = MacroCli.oneLiner(steps, serials)
+
     companion object {
         fun decodeSteps(name: String, raw: String) =
             Macro(name, raw.lines().mapNotNull { MacroStep.decode(it) })
     }
+}
+
+object MacroCli {
+    /**
+     * Builds a POSIX shell one-liner that replays [steps] the same way the app does:
+     * each command runs on every serial (or the default device when none is given), then waits are slept.
+     */
+    fun oneLiner(steps: List<MacroStep>, serials: List<String> = emptyList()): String {
+        val adbPrefixes = serials.ifEmpty { listOf(null) }.map { serial ->
+            if (serial == null) "adb shell" else "adb -s $serial shell"
+        }
+        return steps.flatMap { step ->
+            when (step) {
+                is MacroStep.Command -> adbPrefixes.map { "$it ${step.command}" }
+                is MacroStep.Delay -> if (step.ms > 0) listOf("sleep ${formatSeconds(step.ms)}") else emptyList()
+            }
+        }.joinToString("; ")
+    }
+
+    private fun formatSeconds(ms: Long): String =
+        if (ms % 1000 == 0L) "${ms / 1000}" else "%d.%03d".format(ms / 1000, ms % 1000).trimEnd('0')
+}
+
+fun <T> List<T>.moved(from: Int, to: Int): List<T> {
+    if (from !in indices || to !in indices || from == to) return this
+    return toMutableList().apply { add(to, removeAt(from)) }
 }

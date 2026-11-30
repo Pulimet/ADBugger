@@ -29,7 +29,9 @@ import model.DeepLink
 import terminal.commands.EmulatorCommands
 import model.CustomButtonType
 import model.Macro
+import model.MacroCli
 import model.MacroFile
+import model.moved
 import java.io.File
 import model.MacroStep
 import pref.CustomButtonStore
@@ -182,6 +184,28 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         if (ms <= 0) return
         setState { copy(macroSteps = macroSteps + MacroStep.Delay(ms)) }
     }
+
+    fun addMacroCommand(command: String) {
+        val trimmed = command.trim()
+        if (trimmed.isEmpty()) return
+        setState { copy(macroSteps = macroSteps + MacroStep.Command(trimmed)) }
+    }
+
+    fun moveMacroStep(from: Int, to: Int) {
+        setState { copy(macroSteps = macroSteps.moved(from, to)) }
+    }
+
+    fun updateMacroStep(index: Int, step: MacroStep) {
+        if (index !in state.macroSteps.indices) return
+        val valid = when (step) {
+            is MacroStep.Command -> step.command.isNotBlank()
+            is MacroStep.Delay -> step.ms > 0
+        }
+        if (!valid) return
+        setState { copy(macroSteps = macroSteps.mapIndexed { i, s -> if (i == index) step else s }) }
+    }
+
+    fun macroCliCommand(steps: List<MacroStep>): String = MacroCli.oneLiner(steps, state.selectedTargetsList)
 
     fun removeMacroStep(index: Int) {
         if (index !in state.macroSteps.indices) return

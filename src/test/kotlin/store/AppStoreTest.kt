@@ -483,6 +483,25 @@ class AppStoreTest {
     }
 
     @Test
+    fun `macro steps can be added, edited and reordered after recording`() = run {
+        selectTarget()
+        store.addMacroCommand("  input keyevent 4 ")
+        store.addMacroCommand(" ")
+        store.addMacroDelay(100)
+        store.updateMacroStep(1, model.MacroStep.Delay(300))
+        store.updateMacroStep(0, model.MacroStep.Command(" "))
+        store.moveMacroStep(1, 0)
+        assertEquals(
+            listOf(model.MacroStep.Delay(300), model.MacroStep.Command("input keyevent 4")),
+            store.state.macroSteps
+        )
+        assertEquals(
+            "sleep 0.3; adb -s S1 shell input keyevent 4",
+            store.macroCliCommand(store.state.macroSteps)
+        )
+    }
+
+    @Test
     fun `macros export selected and import`() = run {
         store.onMacroRecordToggle(); store.onBackClick(); store.onMacroRecordToggle()
         store.saveMacro("one")

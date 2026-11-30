@@ -31,8 +31,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.icons.TablerIcons
+import compose.icons.tablericons.ArrowDown
+import compose.icons.tablericons.ArrowUp
 import compose.icons.tablericons.Bookmarks
+import compose.icons.tablericons.Check
 import compose.icons.tablericons.Clock
+import compose.icons.tablericons.Copy
 import compose.icons.tablericons.DeviceFloppy
 import compose.icons.tablericons.Eraser
 import compose.icons.tablericons.FileExport
@@ -46,6 +50,7 @@ import compose.icons.tablericons.Square
 import compose.icons.tablericons.SquareCheck
 import compose.icons.tablericons.Terminal
 import compose.icons.tablericons.Trash
+import compose.icons.tablericons.X
 import model.Macro
 import model.MacroStep
 import org.koin.compose.koinInject
@@ -61,6 +66,8 @@ import ui.widgets.SectionCard
 import ui.widgets.StepRow
 import ui.widgets.SubHeader
 import ui.widgets.TextFieldX
+import java.awt.Toolkit
+import java.awt.datatransfer.StringSelection
 import java.awt.FileDialog as AwtFileDialog
 
 @Composable
@@ -118,6 +125,7 @@ private fun RecorderCard(
     val state = model.state
     val idle = !state.isMacroRecording && !state.isMacroPlaying
     var delayInput by remember { mutableStateOf(TextFieldValue("1000")) }
+    var commandInput by remember { mutableStateOf(TextFieldValue("")) }
     val delayMs = delayInput.text.trim().toLongOrNull()?.takeIf { it > 0 }
 
     SectionCard(
@@ -136,7 +144,7 @@ private fun RecorderCard(
         Column(Modifier.padding(top = 10.dp)) {
             StepRow(1, "Press Record.")
             StepRow(2, "Use the Keyboard page or the top bar buttons. Taps, swipes, keys and text are captured.")
-            StepRow(3, "Press Stop, check the steps below, give the macro a name and save it.")
+            StepRow(3, "Press Stop, then reorder, edit or add steps below, give the macro a name and save it.")
         }
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -162,6 +170,12 @@ private fun RecorderCard(
                 enabled = idle && state.macroSteps.isNotEmpty(),
                 onClick = model::clearMacroSteps,
             )
+            ActionButton(
+                text = "Copy as CLI",
+                icon = TablerIcons.Copy,
+                enabled = state.macroSteps.isNotEmpty(),
+                onClick = { copyToClipboard(model.macroCliCommand(state.macroSteps)) },
+            )
         }
 
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp)) {
@@ -175,13 +189,45 @@ private fun RecorderCard(
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (state.macroSteps.isEmpty()) {
-                HelpText("No steps yet. Record some, or add a wait below.", Modifier.align(Alignment.Center))
+                HelpText("No steps yet. Record some, or add a command or a wait below.", Modifier.align(Alignment.Center))
             }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 itemsIndexed(state.macroSteps) { index, step ->
-                    StepItem(index, step, idle) { model.removeMacroStep(index) }
+                    StepItem(
+                        index = index,
+                        step = step,
+                        isLast = index == state.macroSteps.lastIndex,
+                        enabled = idle,
+                        onMove = { to -> model.moveMacroStep(index, to) },
+                        onUpdate = { model.updateMacroStep(index, it) },
+                        onDelete = { model.removeMacroStep(index) },
+                    )
                 }
             }
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(top = 10.dp)
+        ) {
+            TextFieldX(
+                modifier = Modifier.weight(1f),
+                value = commandInput,
+                label = "adb shell command, e.g. input keyevent 4",
+                singleLine = true,
+                enabled = !state.isMacroPlaying,
+                onValueChange = { commandInput = it },
+            )
+            ActionButton(
+                text = "Add command",
+                icon = TablerIcons.Plus,
+                enabled = !state.isMacroPlaying && commandInput.text.isNotBlank(),
+                onClick = {
+                    model.addMacroCommand(commandInput.text)
+                    commandInput = TextFieldValue("")
+                },
+            )
         }
 
         Row(
@@ -220,13 +266,32 @@ private fun RecorderCard(
                 onClick = { model.saveMacro(nameInput.text) },
             )
         }
-        HelpText("Saving with an existing name replaces that macro.", Modifier.padding(top = 4.dp))
+        HelpText(
+            "Saving with an existing name replaces that macro. Copy as CLI gives a one-liner for the selected targets.",
+            Modifier.padding(top = 4.dp)
+        )
     }
 }
 
 @Composable
-private fun StepItem(index: Int, step: MacroStep, enabled: Boolean, onDelete: () -> Unit) {
+private fun StepItem(
+    index: Int,
+    step: MacroStep,
+    isLast: Boolean,
+    enabled: Boolean,
+    onMove: (Int) -> Unit,
+    onUpdate: (MacroStep) -> Unit,
+    onDelete: () -> Unit,
+) {
     val isDelay = step is MacroStep.Delay
+    var editValue by remember(step) { mutableStateOf<TextFieldValue?>(null) }
+    val editing = editValue != null && enabled
+    val edited = editValue?.text?.trim().orEmpty().let { text ->
+        when (step) {
+            is MacroStep.Command -> text.takeIf { it.isNotEmpty() }?.let(MacroStep::Command)
+            is MacroStep.Delay -> text.toLongOrNull()?.takeIf { it > 0 }?.let(MacroStep::Delay)
+        }
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -246,16 +311,42 @@ private fun StepItem(index: Int, step: MacroStep, enabled: Boolean, onDelete: ()
             modifier = Modifier.size(16.dp)
         )
         Spacer(Modifier.width(8.dp))
-        Text(
-            step.label(),
-            fontSize = 12.sp,
-            fontFamily = if (isDelay) FontFamily.Default else FontFamily.Monospace,
-            color = if (isDelay) MyColors.textMuted else MyColors.textPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-        RowIconButton(TablerIcons.Trash, "Remove step", onDelete, enabled)
+        if (editing) {
+            TextFieldX(
+                modifier = Modifier.weight(1f),
+                value = editValue!!,
+                label = if (isDelay) "Wait ms" else "Command",
+                singleLine = true,
+                isError = edited == null,
+                keyboardType = if (isDelay) KeyboardType.Number else KeyboardType.Text,
+                onValueChange = { editValue = it },
+            )
+            RowIconButton(TablerIcons.Check, "Apply", {
+                edited?.let(onUpdate)
+                editValue = null
+            }, edited != null)
+            RowIconButton(TablerIcons.X, "Cancel", { editValue = null })
+        } else {
+            Text(
+                step.label(),
+                fontSize = 12.sp,
+                fontFamily = if (isDelay) FontFamily.Default else FontFamily.Monospace,
+                color = if (isDelay) MyColors.textMuted else MyColors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            RowIconButton(TablerIcons.ArrowUp, "Move up", { onMove(index - 1) }, enabled && index > 0)
+            RowIconButton(TablerIcons.ArrowDown, "Move down", { onMove(index + 1) }, enabled && !isLast)
+            RowIconButton(TablerIcons.Pencil, "Edit step", {
+                val text = when (step) {
+                    is MacroStep.Command -> step.command
+                    is MacroStep.Delay -> step.ms.toString()
+                }
+                editValue = TextFieldValue(text)
+            }, enabled)
+            RowIconButton(TablerIcons.Trash, "Remove step", onDelete, enabled)
+        }
     }
 }
 
@@ -310,6 +401,9 @@ private fun SavedMacrosCard(
                         modifier = Modifier.clickable { onToggle(macro.name) },
                     ) {
                         RowIconButton(TablerIcons.PlayerPlay, "Play", { model.playMacro(macro.steps) }, idle)
+                        RowIconButton(TablerIcons.Copy, "Copy as CLI one-liner", {
+                            copyToClipboard(model.macroCliCommand(macro.steps))
+                        })
                         RowIconButton(TablerIcons.Pencil, "Load into the recorder to edit", { onEdit(macro) }, idle)
                         RowIconButton(TablerIcons.Trash, "Delete", { model.deleteMacro(macro.name) }, idle)
                     }
@@ -317,6 +411,10 @@ private fun SavedMacrosCard(
             }
         }
     }
+}
+
+private fun copyToClipboard(text: String) {
+    Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
 }
 
 private fun formatDuration(steps: List<MacroStep>): String {
