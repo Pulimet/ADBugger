@@ -18,7 +18,7 @@ ADBugger is a desktop tool for debugging and QA of Android devices and emulators
 - **ADB Commands:** Execute ADB commands on selected targets.
 - **Log Management:** View and filter Android device logs (Logcat).
 - **Input Simulation:** Send input events (buttons, keyboard) to devices.
-- **Macros:** Record input sequences with delays, save them and replay on selected targets.
+- **Macros:** Record input sequences with delays, reorder and edit steps, save and replay them on selected targets, or copy them as a one-line shell command.
 - **Custom Buttons:** Save commands as buttons, optionally with global shortcuts.
 - **Shell:** Run commands on your computer with live output.
 - **Port Forwarding:** List and reverse specific ports.
