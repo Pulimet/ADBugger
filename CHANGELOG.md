@@ -1,5 +1,6 @@
 # Changelog
 
+- 2026-11-30: Input page: send taps and swipes (pixel coordinates, swipe duration) to the selected targets via `input tap` and `input swipe`. A phone-shaped card sends a tap on click and a swipe on drag, scaled to the device resolution (editable, default 1080x2400).
 - 2026-11-30: Modern UI redesign: new dark theme and design tokens (colors, dimensions, motion), grouped and collapsible sidebar with sliding indicator, grouped top bar actions, new status bar, segmented tabs, restyled tables, fields and buttons, animated page transitions and hover/press feedback. README screenshots added under `docs/screenshots/`.
 - 2026-11-30: Added unit tests (kotlin-test, mockk, coroutines-test) with a JaCoCo coverage report (`./gradlew test jacocoTestReport`). Logic, state, terminal and process layers are covered; Compose UI is not.
 - 2026-11-30: Fixed:

@@ -91,6 +91,8 @@ class CommandsTest {
         assertEquals("input keyevent 22", InputCommands.getRight())
         assertEquals("input keyevent 67", InputCommands.getDelete())
         assertEquals("input keyevent 4", InputCommands.getPressBack())
+        assertEquals("input tap 10 20", InputCommands.getTap(10, 20))
+        assertEquals("input swipe 1 2 3 4 300", InputCommands.getSwipe(1, 2, 3, 4, 300))
         assertEquals("input keyevent 187", InputCommands.getShowRecentApps())
         assertEquals("input keyevent 7", InputCommands.sendInputCommand(7))
         assertEquals("input text hi", InputCommands.sendTextCommand("hi"))

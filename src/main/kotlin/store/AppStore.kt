@@ -331,6 +331,14 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         launch { terminal.sendInput(state.selectedTargetsList, value) }
     }
 
+    fun onTapClick(x: Int, y: Int) {
+        launch { terminal.sendTap(state.selectedTargetsList, x, y) }
+    }
+
+    fun onSwipeClick(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Int) {
+        launch { terminal.sendSwipe(state.selectedTargetsList, x1, y1, x2, y2, durationMs) }
+    }
+
     fun onNumberClick(i: Int) {
         launch { terminal.sendInputNum(state.selectedTargetsList, i) }
     }

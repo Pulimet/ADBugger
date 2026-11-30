@@ -28,6 +28,11 @@ object InputCommands {
     fun sendTextCommand(value: String) = "input text $value"
 
     fun sendInputCommand(input: Int) = getInputKeyEventFor(input)
+    fun getTap(x: Int, y: Int) = "input tap $x $y"
+
+    fun getSwipe(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Int) =
+        "input swipe $x1 $y1 $x2 $y2 $durationMs"
+
     // Private
     private fun getInputKeyEventFor(keycode: Int) = "input keyevent $keycode"
 }

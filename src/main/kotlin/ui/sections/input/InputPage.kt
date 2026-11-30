@@ -9,13 +9,17 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun InputPage(modifier: Modifier = Modifier) {
-    Column(modifier = modifier) {
-        InputCustom()
-        InputLetters()
-        Row {
-            InputNumbers(Modifier.weight(0.5f).height(180.dp))
-            InputArrows(Modifier.weight(0.5f).height(180.dp))
+    Row(modifier = modifier) {
+        Column(modifier = Modifier.weight(1f)) {
+            InputCustom()
+            InputTouch()
+            InputLetters()
+            Row {
+                InputNumbers(Modifier.weight(0.5f).height(180.dp))
+                InputArrows(Modifier.weight(0.5f).height(180.dp))
+            }
         }
+        InputPhone()
     }
 }
 

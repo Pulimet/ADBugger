@@ -48,6 +48,7 @@ Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**.
 ### Keyboard (Input)
 - Send text to the device(s) with backspace.
 - Send key events from the full Android `KEYCODE` list (HOME, BACK, VOLUME, POWER, media, DPAD, TV keys, and others).
+- Tap and swipe panel (coordinates in pixels, swipe duration in ms) and a phone-shaped card: click to tap, drag to swipe.
 - Arrow, letter, number and custom input panels; keyboard events from the host can be converted to key codes (`utils/KeysConverter.kt`).
 
 ### Ports

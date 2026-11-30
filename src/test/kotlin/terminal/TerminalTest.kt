@@ -57,6 +57,8 @@ class TerminalTest {
             c("cmd uimode night no") { terminal.setDarkModeOff(sel) },
             c("cmd uimode night yes") { terminal.setDarkModeOn(sel) },
             c("input keyevent 9") { terminal.sendInput(sel, 9) },
+            c("input tap 5 6") { terminal.sendTap(sel, 5, 6) },
+            c("input swipe 1 2 3 4 300") { terminal.sendSwipe(sel, 1, 2, 3, 4, 300) },
             c("input keyevent 10") { terminal.sendInputNum(sel, 3) },
             c("input text \"a%sb\"") { terminal.sendText(sel, "a b") },
             c("pm reset-permissions -p p") { terminal.removeAllPermissions(sel, "p") },
