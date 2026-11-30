@@ -58,6 +58,7 @@ import pref.DeepLinkStore
 import pref.MacroStore
 import pref.ShortcutStore
 import model.ShortcutAction
+import model.ShortcutFile
 import terminal.commands.AmCommands
 import terminal.commands.InputCommands
 import kotlin.coroutines.CoroutineContext
@@ -437,6 +438,53 @@ class AppStore(
             }
             BuiltInAction.TOGGLE_WINDOW -> setState { copy(windowToggleCount = windowToggleCount + 1) }
         }
+    }
+
+    /** Removes every global shortcut. */
+    fun resetShortcuts() {
+        shortcutStore.clearAll()
+        reloadMacros()
+        reloadCustomButtons()
+    }
+
+    fun exportShortcuts(path: String) {
+        if (state.shortcuts.isEmpty()) {
+            log("No shortcuts to export")
+            return
+        }
+        runCatching { File(path).writeText(ShortcutFile.encode(state.shortcuts)) }
+            .onSuccess { log("Exported ${state.shortcuts.size} shortcut(s) to $path") }
+            .onFailure { log("Shortcut export failed: ${it.message}") }
+    }
+
+    /** Applies the file on top of the current shortcuts. Entries for unknown actions or taken keys are skipped. */
+    fun importShortcuts(path: String) {
+        val (entries, invalid) = runCatching { ShortcutFile.decode(File(path).readText()) }
+            .getOrElse {
+                log("Shortcut import failed: ${it.message}")
+                return
+            }
+        fun exists(action: ShortcutAction) = when (action) {
+            is ShortcutAction.CustomButton -> state.customButtons.any { it.name == action.name }
+            is ShortcutAction.Macro -> state.macros.any { it.name == action.name }
+            is ShortcutAction.BuiltIn -> BuiltInAction.fromId(action.id) != null
+        }
+        var imported = 0
+        entries.forEach { (action, shortcut) ->
+            val owner = state.shortcuts[shortcut]
+            when {
+                !exists(action) -> log("Skipped ${action.label()}: it does not exist here")
+                owner != null && owner != action -> log("Skipped $shortcut for ${action.label()}: used by ${owner.label()}")
+                else -> {
+                    shortcutStore.set(action, shortcut)
+                    imported++
+                    updateHotkeys()
+                }
+            }
+        }
+        reloadMacros()
+        reloadCustomButtons()
+        log("Imported $imported shortcut(s) from $path" + if (invalid > 0) ", $invalid unreadable line(s) skipped" else "")
     }
 
     fun setMacroShortcut(name: String, shortcut: Shortcut?) {

@@ -15,6 +15,7 @@ import store.AppStore
 import ui.navigation.sidebar.MenuItemId
 import ui.sections.AdbLogsPage
 import ui.sections.CustomButtonsPage
+import ui.sections.ShortcutsPage
 import ui.sections.DevicePropsPage
 import ui.sections.MacrosPage
 import ui.sections.PermissionsPage
@@ -61,6 +62,7 @@ fun SelectedPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) 
             MenuItemId.MISC -> MiscPage(pageModifier)
             MenuItemId.MACROS -> MacrosPage(pageModifier)
             MenuItemId.CUSTOM_BUTTONS -> CustomButtonsPage(pageModifier)
+            MenuItemId.SHORTCUTS -> ShortcutsPage(pageModifier)
             MenuItemId.SHELL -> ShellPage(pageModifier)
             MenuItemId.SETTINGS -> SettingsPage(pageModifier)
         }

@@ -18,7 +18,10 @@ import java.awt.event.KeyEvent as AwtKeyEvent
 
 /** Captures a global shortcut: click, then press a key with at least one modifier. Backspace or Delete clears it. */
 @Composable
-fun ShortcutField(shortcut: Shortcut?, onChange: (Shortcut?) -> Unit, modifier: Modifier = Modifier) {
+fun ShortcutField(shortcut: Shortcut?, onChange: (Shortcut?) -> Unit,
+    modifier: Modifier = Modifier,
+    label: String = "Keyboard shortcut (click, then press keys)",
+) {
     TextFieldX(
         modifier = modifier.fillMaxWidth().onPreviewKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
@@ -41,7 +44,7 @@ fun ShortcutField(shortcut: Shortcut?, onChange: (Shortcut?) -> Unit, modifier: 
             key != "TAB"
         },
         value = TextFieldValue(shortcut?.toString() ?: ""),
-        label = "Keyboard shortcut (click, then press keys)",
+        label = label,
         onValueChange = {},
     )
 }

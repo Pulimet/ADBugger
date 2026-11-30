@@ -8,6 +8,7 @@
         <string name="side_ports">Ports</string>
         <string name="side_macros">Macros</string>
         <string name="side_custom_buttons">Custom buttons</string>
+        <string name="side_shortcuts">Shortcuts</string>
         <string name="side_shell">Shell</string>
         <string name="side_scaling">Scaling</string>
         <string name="side_logcat">Logcat</string>

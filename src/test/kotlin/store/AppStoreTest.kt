@@ -881,6 +881,25 @@ class AppStoreTest {
     }
 
     @Test
+    fun `shortcuts export, clear all and import skip taken or unknown entries`() = run {
+        val f7 = model.Shortcut(alt = true, key = "F7")
+        val f8 = model.Shortcut(alt = true, key = "F8")
+        store.assignShortcut(model.BuiltInAction.HOME.action(), f7)
+        val file = kotlin.io.path.createTempFile().toFile()
+        store.exportShortcuts(file.path)
+        store.resetShortcuts()
+        assertTrue(store.state.shortcuts.isEmpty())
+        store.assignShortcut(model.BuiltInAction.BACK.action(), f7)
+        file.appendText("macro:ghost\tAlt+F8\n")
+        store.importShortcuts(file.path)
+        assertEquals(mapOf<model.Shortcut, model.ShortcutAction>(f7 to model.BuiltInAction.BACK.action()), store.state.shortcuts)
+        assertTrue(logsList.any { "used by action 'BACK'" in it })
+        assertTrue(logsList.any { "macro 'ghost'" in it })
+        store.resetShortcuts()
+        file.delete()
+    }
+
+    @Test
     fun `macros export selected and import`() = run {
         store.onMacroRecordToggle(); store.onBackClick(); store.onMacroRecordToggle()
         store.saveMacro("one")

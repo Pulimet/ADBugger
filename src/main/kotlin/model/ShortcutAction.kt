@@ -32,3 +32,22 @@ sealed interface ShortcutAction {
         }
     }
 }
+
+/** Text format of the shortcuts export: one `action<TAB>shortcut` line per shortcut, `#` starts a comment. */
+object ShortcutFile {
+    fun encode(shortcuts: Map<Shortcut, ShortcutAction>): String =
+        "# ADBugger shortcuts\n" + shortcuts.entries.sortedBy { it.value.encode() }
+            .joinToString("") { "${it.value.encode()}\t${it.key}\n" }
+
+    /** Returns the valid entries and the number of lines that could not be read. */
+    fun decode(text: String): Pair<List<Pair<ShortcutAction, Shortcut>>, Int> {
+        val entries = mutableListOf<Pair<ShortcutAction, Shortcut>>()
+        var invalid = 0
+        text.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.forEach { line ->
+            val action = ShortcutAction.decode(line.substringBefore('\t'))
+            val shortcut = Shortcut.parse(line.substringAfter('\t', ""))
+            if (action != null && shortcut != null) entries += action to shortcut else invalid++
+        }
+        return entries to invalid
+    }
+}

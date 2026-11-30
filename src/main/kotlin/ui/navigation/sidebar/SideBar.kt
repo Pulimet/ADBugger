@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import compose.icons.FontAwesomeIcons
 import compose.icons.Octicons
 import compose.icons.TablerIcons
+import compose.icons.tablericons.Keyboard
 import compose.icons.fontawesomeicons.Regular
 import compose.icons.fontawesomeicons.Solid
 import compose.icons.fontawesomeicons.regular.Keyboard
@@ -75,6 +76,7 @@ import net.alexandroid.adbugger.adbugger.generated.resources.side_permissions
 import net.alexandroid.adbugger.adbugger.generated.resources.side_ports
 import net.alexandroid.adbugger.adbugger.generated.resources.side_scaling
 import net.alexandroid.adbugger.adbugger.generated.resources.side_shell
+import net.alexandroid.adbugger.adbugger.generated.resources.side_shortcuts
 import net.alexandroid.adbugger.adbugger.generated.resources.side_section_control
 import net.alexandroid.adbugger.adbugger.generated.resources.side_section_debug
 import net.alexandroid.adbugger.adbugger.generated.resources.side_section_device
@@ -93,7 +95,7 @@ import ui.theme.Motion
 import ui.theme.MyColors
 
 enum class MenuItemId {
-    WELCOME, DEVICES, EMULATORS, PACKAGES, PERMISSIONS, KEYBOARD, PORTS, SCALING, LOGCAT, LOGS, PROPS, MISC, SETTINGS, MACROS, CUSTOM_BUTTONS, SHELL;
+    WELCOME, DEVICES, EMULATORS, PACKAGES, PERMISSIONS, KEYBOARD, PORTS, SCALING, LOGCAT, LOGS, PROPS, MISC, SETTINGS, MACROS, CUSTOM_BUTTONS, SHORTCUTS, SHELL;
 
     companion object {
         fun getByOrdinal(ordinal: Int): MenuItemId {
@@ -126,6 +128,7 @@ private val sections = listOf(
             NavItem(MenuItemId.PORTS, TablerIcons.ArrowsRightLeft, Res.string.side_ports),
             NavItem(MenuItemId.MACROS, TablerIcons.PlayerPlay, Res.string.side_macros),
             NavItem(MenuItemId.CUSTOM_BUTTONS, TablerIcons.Terminal, Res.string.side_custom_buttons),
+            NavItem(MenuItemId.SHORTCUTS, TablerIcons.Keyboard, Res.string.side_shortcuts),
             NavItem(MenuItemId.SHELL, TablerIcons.Terminal2, Res.string.side_shell),
             NavItem(MenuItemId.SCALING, TablerIcons.Resize, Res.string.side_scaling),
         )

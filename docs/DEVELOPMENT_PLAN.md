@@ -77,8 +77,8 @@ Current state: `playMacro` runs each step through `CommandLauncher.runAdbShell`,
     - Toggle dark mode, rotation, airplane mode.
     - Switch to next device profile (Phase 4 step 27), bug report bundle (step 19). Not done yet: add these two to `BuiltInAction` when those steps land.
     - Show or hide the app window.
-17. **Shortcuts settings page**
-    - Table of actions with an editable shortcut field (reuse `Shortcut.parse`), conflict warnings, reset to defaults, export and import.
+17. ✅ **Shortcuts settings page**
+    - Table of actions with an editable shortcut field (reuse `Shortcut.parse`), conflict warnings, reset (no shortcut is set by default, so reset clears all), export and import.
 18. **Notifications for background triggers**
     - Show a tray notification when a shortcut fires while the app is hidden (success or error).
 
