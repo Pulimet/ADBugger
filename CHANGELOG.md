@@ -14,6 +14,7 @@
 - Macros: wait condition steps. "Wait for activity" polls the resumed activity, "Wait for UI" polls `uiautomator dump` for a text, resource id or content description, and "Wait for log" waits for a new logcat line matching a regex. The timeout is 10 seconds by default; add `@20s` to the step text to change it. A wait that times out fails the step on that device.
 - Macros: check steps turn a macro into a lightweight UI test. "Check UI" and "Check activity" fail unless the element or activity is shown right now, and "Check no log" fails when a logcat line matching a regex was written since the run started. A failed check marks that device's run as failed with the reason in "Last run".
 - Macros: "Repeat" plays a macro a set number of times or until stopped, and "Speed" (0.5x, 1x, 2x) scales the waits between steps. Both are saved. "Last run" shows the number of runs per device and which run failed, and Copy as CLI wraps the steps in a loop.
+- Macros: a "Run macro" step plays another saved macro in place, so shared parts like logging in live in one macro. Add it from the "Step type" dropdown or with the new button on a saved macro. Missing macros and macros that call themselves are reported before anything runs, failures inside a nested macro point at the step that called it, and Copy as CLI inlines nested macros.
 
 ## 1.0.9 (2026-11-30)
 

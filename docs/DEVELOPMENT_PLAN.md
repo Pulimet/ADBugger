@@ -54,7 +54,7 @@ Current state: `playMacro` runs each step through `CommandLauncher.runAdbShell`,
     - Failures mark the device result as failed; turns macros into lightweight UI tests.
 11. ✅ **Control flow and speed**
     - Repeat count, loop until stopped, speed multiplier (0.5x, 1x, 2x) applied to delays.
-12. **Macro composition**
+12. ✅ **Macro composition**
     - `macro:<name>` step calls another saved macro; detect cycles before running.
 13. **Record from the physical device**
     - Capture touches with `adb shell getevent -lt`, convert to tap and swipe steps using the input device range from `getevent -p`.

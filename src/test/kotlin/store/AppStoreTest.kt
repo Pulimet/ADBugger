@@ -31,6 +31,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class, InternalComposeUiApi::class)
@@ -43,6 +44,7 @@ class AppStoreTest {
     @BeforeTest
     fun setup() {
         Pref.prefs.clear()
+        Pref.prefs.node("macros").clear()
         store = AppStore(terminal, scope)
     }
 
@@ -723,6 +725,42 @@ class AppStoreTest {
         assertEquals(4, store.state.macroRunResults.single().runs)
         assertEquals(model.MacroRunStatus.STOPPED, store.state.macroRunResults.single().status)
         assertFalse(store.state.isMacroPlaying)
+    }
+
+    @Test
+    fun `macro step plays a saved macro inline and reports failures at the calling step`() = run {
+        store.addMacroStep(model.MacroStepType.SHELL, "inner")
+        store.saveMacro("login")
+        store.clearMacroSteps()
+        coEvery { terminal.resolveTargets(emptyList()) } returns listOf("A")
+        coEvery { terminal.runShellParallel(listOf("A"), "first") } returns macroResults("A" to 0)
+        coEvery { terminal.runShellParallel(listOf("A"), "inner") } returns macroResults("A" to 1)
+        store.playMacro(listOf(MacroStep.Command("first"), MacroStep.RunMacro("login")))
+        advanceUntilIdle()
+        coVerify { terminal.runShellParallel(listOf("A"), "inner") }
+        assertEquals(1, store.state.macroRunResults.single().failedStepIndex)
+        selectTarget()
+        assertEquals(
+            "adb -s S1 shell first; adb -s S1 shell inner",
+            store.macroCliCommand(listOf(MacroStep.Command("first"), MacroStep.RunMacro("login")))
+        )
+    }
+
+    @Test
+    fun `macro calling itself or a missing macro is not played`() = run {
+        store.addMacroStep(model.MacroStepType.RUN_MACRO, "b")
+        store.saveMacro("a")
+        store.clearMacroSteps()
+        store.addMacroStep(model.MacroStepType.RUN_MACRO, "a")
+        store.saveMacro("b")
+        store.playMacro(store.state.macros.first { it.name == "a" }.steps)
+        store.playMacro(listOf(MacroStep.RunMacro("nope")))
+        advanceUntilIdle()
+        assertFalse(store.state.isMacroPlaying)
+        coVerify(exactly = 0) { terminal.resolveTargets(any()) }
+        assertTrue(store.state.adbLogs.any { "Macro cycle: b > a > b" in it })
+        assertTrue(store.state.adbLogs.any { "Macro \"nope\" not found" in it })
+        assertNull(store.macroCliCommand(listOf(MacroStep.RunMacro("nope"))))
     }
 
     @Test

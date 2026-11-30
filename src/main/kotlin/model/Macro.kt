@@ -33,6 +33,9 @@ sealed interface MacroStep {
      */
     data class Assert(val condition: Condition, val target: String) : MacroStep
 
+    /** Plays the saved macro [name] in place of this step, see [MacroComposition]. */
+    data class RunMacro(val name: String) : MacroStep
+
     enum class Condition { ACTIVITY, LOG, UI }
 
     fun encode(): String = "${type.prefix}${editText()}"
@@ -59,6 +62,8 @@ sealed interface MacroStep {
                 Condition.LOG -> MacroStepType.ASSERT_LOG_ABSENT
                 Condition.UI -> MacroStepType.ASSERT_UI
             }
+
+            is RunMacro -> MacroStepType.RUN_MACRO
         }
 
     fun label(): String = when (this) {
@@ -82,6 +87,8 @@ sealed interface MacroStep {
             Condition.LOG -> "Check no log /$target/ since the start"
             Condition.UI -> "Check \"$target\" is on screen"
         }
+
+        is RunMacro -> "Run macro \"$name\""
     }
 
     /** The text shown when editing the step; [withEditText] parses it back. */
@@ -97,6 +104,7 @@ sealed interface MacroStep {
         is Screenshot -> name
         is Wait -> if (timeoutSec == DEFAULT_WAIT_SECONDS) target else "$target @${timeoutSec}s"
         is Assert -> target
+        is RunMacro -> name
     }
 
     fun withEditText(text: String): MacroStep? = type.create(text)
@@ -111,7 +119,7 @@ sealed interface MacroStep {
         is Screenshot -> Screenshot(change(name))
         is Wait -> copy(target = change(target))
         is Assert -> copy(target = change(target))
-        is Delay, is Tap, is Swipe -> this
+        is Delay, is Tap, is Swipe, is RunMacro -> this
     }
 
     /** The free text of the step, see [mapText]. */
@@ -120,7 +128,7 @@ sealed interface MacroStep {
     /** The adb shell command for this step on a screen of [screen] size, or null for steps that do not run in adb shell. */
     fun shellCommand(screen: ScreenSize?): String? = when (this) {
         is Command -> command
-        is Delay, is Adb, is Local, is Screenshot, is Wait, is Assert -> null
+        is Delay, is Adb, is Local, is Screenshot, is Wait, is Assert, is RunMacro -> null
         is Tap -> screen?.let { "input tap ${it.xPx(x)} ${it.yPx(y)}" }
         is Swipe -> screen?.let { "input swipe ${it.xPx(x1)} ${it.yPx(y1)} ${it.xPx(x2)} ${it.yPx(y2)} $ms" }
         is LaunchApp -> "monkey -p $packageName -c android.intent.category.LAUNCHER 1"
@@ -162,6 +170,7 @@ sealed interface MacroStep {
                 MacroStepType.ASSERT_ACTIVITY -> value.trim().takeIf { it.isNotEmpty() }?.let { Assert(Condition.ACTIVITY, it) }
                 MacroStepType.ASSERT_LOG_ABSENT -> value.trim().takeIf { it.isNotEmpty() }?.let { Assert(Condition.LOG, it) }
                 MacroStepType.ASSERT_UI -> value.trim().takeIf { it.isNotEmpty() }?.let { Assert(Condition.UI, it) }
+                MacroStepType.RUN_MACRO -> value.trim().takeIf { it.isNotEmpty() }?.let(::RunMacro)
             }
         }
 
@@ -210,7 +219,8 @@ enum class MacroStepType(val prefix: String, val title: String, val hint: String
     WAIT_UI("waitUi:", "Wait for UI", "Text, resource id or content description; add @20s for a longer timeout"),
     ASSERT_UI("assertUi:", "Check UI", "Text, resource id or content description that must be on screen"),
     ASSERT_ACTIVITY("assertActivity:", "Check activity", "Activity that must be shown, e.g. .MainActivity"),
-    ASSERT_LOG_ABSENT("assertLogAbsent:", "Check no log", "Logcat regex that must not appear since the start, e.g. FATAL EXCEPTION");
+    ASSERT_LOG_ABSENT("assertLogAbsent:", "Check no log", "Logcat regex that must not appear since the start, e.g. FATAL EXCEPTION"),
+    RUN_MACRO("macro:", "Run macro", "Name of a saved macro to play here");
 
     /** Builds a step of this type from editor text, or null when the text is not valid for it. */
     fun create(text: String): MacroStep? {
@@ -417,6 +427,8 @@ object MacroCli {
                     val quoted = MacroChecks.quote(MacroChecks.script(withSerial)!!)
                     "adb -s $serial shell " + quoted.replace(Regex("\u0001(\\w+)")) { "'\"\$${it.groupValues[1]}\"'" }
                 }
+                // Expanded by MacroComposition before building the one-liner
+                is MacroStep.RunMacro -> null
                 is MacroStep.Screenshot -> onDevices(serials) { serial ->
                     val prefix = step.name.replace(MacroVariables.SERIAL, "").ifBlank { "macro" }
                         .replace(Regex("[^A-Za-z0-9._\\-\$\u0001]"), "_")
@@ -448,6 +460,34 @@ object MacroCli {
 
     private fun formatSeconds(ms: Long): String =
         if (ms % 1000 == 0L) "${ms / 1000}" else "%d.%03d".format(ms / 1000, ms % 1000).trimEnd('0')
+}
+
+/** Inlines [MacroStep.RunMacro] steps with the steps of the saved macros they name. */
+object MacroComposition {
+    /** [steps] with nested macros inlined; [origins] holds the top-level step index of each expanded step. */
+    data class Expanded(val steps: List<MacroStep>, val origins: List<Int>)
+
+    class Error(message: String) : Exception(message)
+
+    /** Expands [steps] using [lookup] to find saved macros; fails on a missing macro or a cycle. */
+    fun expand(steps: List<MacroStep>, lookup: (String) -> List<MacroStep>?): Result<Expanded> = runCatching {
+        val expanded = mutableListOf<MacroStep>()
+        val origins = mutableListOf<Int>()
+        fun inline(nested: List<MacroStep>, path: List<String>, origin: Int?) {
+            nested.forEachIndexed { index, step ->
+                if (step is MacroStep.RunMacro) {
+                    if (step.name in path) throw Error("Macro cycle: ${(path + step.name).joinToString(" > ")}")
+                    val inner = lookup(step.name) ?: throw Error("Macro \"${step.name}\" not found")
+                    inline(inner, path + step.name, origin ?: index)
+                } else {
+                    expanded += step
+                    origins += origin ?: index
+                }
+            }
+        }
+        inline(steps, emptyList(), null)
+        Expanded(expanded, origins)
+    }
 }
 
 fun <T> List<T>.moved(from: Int, to: Int): List<T> {

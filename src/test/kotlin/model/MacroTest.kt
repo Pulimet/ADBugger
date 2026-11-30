@@ -237,6 +237,27 @@ class MacroTest {
     }
 
     @Test
+    fun `nested macros expand with the calling step as origin and cycles fail`() {
+        val saved = mapOf(
+            "inner" to listOf(MacroStep.Command("b"), MacroStep.Delay(5)),
+            "outer" to listOf(MacroStep.RunMacro("inner"), MacroStep.Command("c")),
+            "loop" to listOf(MacroStep.RunMacro("loop")),
+        )
+        val expanded = MacroComposition.expand(
+            listOf(MacroStep.Command("a"), MacroStep.RunMacro("outer"), MacroStep.Command("d")), saved::get
+        ).getOrThrow()
+        assertEquals(
+            listOf(MacroStep.Command("a"), MacroStep.Command("b"), MacroStep.Delay(5), MacroStep.Command("c"), MacroStep.Command("d")),
+            expanded.steps
+        )
+        assertEquals(listOf(0, 1, 1, 1, 2), expanded.origins)
+        assertEquals("Macro cycle: loop > loop", MacroComposition.expand(listOf(MacroStep.RunMacro("loop")), saved::get).exceptionOrNull()?.message)
+        assertTrue(MacroComposition.expand(listOf(MacroStep.RunMacro("x")), saved::get).isFailure)
+        assertEquals(MacroStep.RunMacro("My macro"), MacroStep.decode("macro: My macro "))
+        assertEquals("macro:My macro", MacroStep.RunMacro("My macro").encode())
+    }
+
+    @Test
     fun `moved reorders and ignores out of range indices`() {
         assertEquals(listOf("b", "c", "a"), listOf("a", "b", "c").moved(0, 2))
         assertEquals(listOf("a", "c", "b"), listOf("a", "b", "c").moved(2, 1))

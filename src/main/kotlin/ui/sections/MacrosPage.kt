@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import compose.icons.TablerIcons
 import compose.icons.tablericons.ArrowDown
 import compose.icons.tablericons.Rocket
+import compose.icons.tablericons.Stack
 import compose.icons.tablericons.ShieldCheck
 import compose.icons.tablericons.Plug
 import compose.icons.tablericons.DeviceDesktop
@@ -223,7 +224,7 @@ private fun RecorderCard(
                 text = "Copy as CLI",
                 icon = TablerIcons.Copy,
                 enabled = state.macroSteps.isNotEmpty(),
-                onClick = { copyToClipboard(model.macroCliCommand(state.macroSteps)) },
+                onClick = { model.macroCliCommand(state.macroSteps)?.let(::copyToClipboard) },
             )
         }
         Row(modifier = Modifier.padding(top = 8.dp)) {
@@ -491,6 +492,7 @@ private fun StepItem(
                 is MacroStep.LaunchApp -> TablerIcons.Rocket
                 is MacroStep.StopApp -> TablerIcons.Ban
                 is MacroStep.Screenshot -> TablerIcons.Camera
+                is MacroStep.RunMacro -> TablerIcons.Stack
                 is MacroStep.Wait -> TablerIcons.Eye
                 is MacroStep.Assert -> TablerIcons.ShieldCheck
             },
@@ -584,8 +586,11 @@ private fun SavedMacrosCard(
                     ) {
                         RowIconButton(TablerIcons.PlayerPlay, "Play", { model.playMacro(macro.steps) }, idle)
                         RowIconButton(TablerIcons.Copy, "Copy as CLI one-liner", {
-                            copyToClipboard(model.macroCliCommand(macro.steps))
+                            model.macroCliCommand(macro.steps)?.let(::copyToClipboard)
                         })
+                        RowIconButton(TablerIcons.Stack, "Add to the recorder as a step that plays this macro", {
+                            model.addMacroStep(MacroStepType.RUN_MACRO, macro.name)
+                        }, idle)
                         RowIconButton(TablerIcons.Pencil, "Load into the recorder to edit", { onEdit(macro) }, idle)
                         RowIconButton(TablerIcons.Trash, "Delete", { model.deleteMacro(macro.name) }, idle)
                     }

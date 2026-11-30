@@ -36,6 +36,7 @@ import model.CustomButtonType
 import model.Macro
 import model.MacroChecks
 import model.MacroCli
+import model.MacroComposition
 import model.MacroFile
 import model.MacroPlayOptions
 import model.MacroPrompt
@@ -259,13 +260,23 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
             is MacroStep.Tap, is MacroStep.Swipe, is MacroStep.Screenshot -> true
             is MacroStep.Wait -> step.target.isNotBlank() && step.timeoutSec > 0
             is MacroStep.Assert -> step.target.isNotBlank()
+            is MacroStep.RunMacro -> step.name.isNotBlank()
         }
         if (!valid) return
         setState { copy(macroSteps = macroSteps.mapIndexed { i, s -> if (i == index) step else s }) }
     }
 
-    fun macroCliCommand(steps: List<MacroStep>): String =
-        MacroCli.oneLiner(steps, state.selectedTargetsList, selectedPackageOrNull(), state.macroPlayOptions)
+    /** The CLI one-liner for [steps], or null when a nested macro is missing or calls itself. */
+    fun macroCliCommand(steps: List<MacroStep>): String? {
+        val expanded = expandMacro(steps) ?: return null
+        return MacroCli.oneLiner(expanded.steps, state.selectedTargetsList, selectedPackageOrNull(), state.macroPlayOptions)
+    }
+
+    /** Inlines `macro:` steps with the saved macros; logs and returns null on a missing macro or a cycle. */
+    private fun expandMacro(steps: List<MacroStep>): MacroComposition.Expanded? =
+        MacroComposition.expand(steps) { name -> state.macros.firstOrNull { it.name == name }?.steps }
+            .onFailure { log("Macro cannot run: ${it.message}") }
+            .getOrNull()
 
     private fun selectedPackageOrNull() = state.selectedPackage.takeIf { it.isNotBlank() && it != PACKAGE_NONE }
 
@@ -326,17 +337,19 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
     /** Plays [steps]; when they use `${text:...}` values that are not in [texts], asks for them first. */
     fun playMacro(steps: List<MacroStep>, texts: Map<String, String> = emptyMap()) {
         if (state.isMacroPlaying || state.isMacroRecording || steps.isEmpty()) return
-        val missing = MacroVariables.textLabels(steps) - texts.keys
+        val expanded = expandMacro(steps) ?: return
+        val missing = MacroVariables.textLabels(expanded.steps) - texts.keys
         if (missing.isNotEmpty()) {
             setState { copy(macroPrompt = MacroPrompt(steps, missing)) }
             return
         }
         val packageName = selectedPackageOrNull()
-        if (packageName == null && MacroVariables.usesPackage(steps)) {
+        if (packageName == null && MacroVariables.usesPackage(expanded.steps)) {
             log("Macro not played: select a package for \${package}")
             return
         }
-        val resolved = steps.map { MacroVariables.resolve(it, packageName, texts) }
+        val resolved = expanded.steps.map { MacroVariables.resolve(it, packageName, texts) }
+        val origins = expanded.origins
         setState { copy(isMacroPlaying = true, macroRunResults = emptyList()) }
         macroPlayJob = launch {
             try {
@@ -352,10 +365,10 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
                 }
                 if (state.isMacroIndependentTimelines) {
                     coroutineScope {
-                        serials.forEach { serial -> launch { replayMacro(resolved, listOf(serial), startedAt) } }
+                        serials.forEach { serial -> launch { replayMacro(resolved, origins, listOf(serial), startedAt) } }
                     }
                 } else {
-                    replayMacro(resolved, serials, startedAt)
+                    replayMacro(resolved, origins, serials, startedAt)
                 }
             } finally {
                 setState {
@@ -377,7 +390,8 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
     }
 
     // With Stop on error a device that fails a step skips the rest of the macro; the others continue
-    private suspend fun replayMacro(steps: List<MacroStep>, serials: List<String>, startedAt: Long) {
+    // [origins] maps each expanded step to the step of the played macro that results report
+    private suspend fun replayMacro(steps: List<MacroStep>, origins: List<Int>, serials: List<String>, startedAt: Long) {
         val options = state.macroPlayOptions
         var active = serials
         // Screen sizes are read once per run, the first time a tap or swipe needs them
@@ -385,7 +399,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         var run = 0
         while (active.isNotEmpty() && (options.loop || run < options.repeat)) {
             run++
-            active = replayMacroOnce(steps, active, startedAt, screens, options, run)
+            active = replayMacroOnce(steps, origins, active, startedAt, screens, options, run)
             active.forEach { updateMacroRun(it) { copy(runs = runs + 1) } }
             yield()
         }
@@ -395,6 +409,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
     /** Plays [steps] once and returns the devices that are still active. */
     private suspend fun replayMacroOnce(
         steps: List<MacroStep>,
+        origins: List<Int>,
         serials: List<String>,
         startedAt: Long,
         screens: MutableMap<String, ScreenSize?>,
@@ -402,10 +417,12 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         run: Int,
     ): List<String> {
         var active = serials
-        for ((index, step) in steps.withIndex()) {
+        for ((expandedIndex, step) in steps.withIndex()) {
             if (active.isEmpty()) break
+            val index = origins[expandedIndex]
             when (step) {
                 is MacroStep.Delay -> delay(options.delayMs(step.ms))
+                is MacroStep.RunMacro -> error("Macro steps are expanded before playback")
                 is MacroStep.Command, is MacroStep.Tap, is MacroStep.Swipe, is MacroStep.Adb, is MacroStep.Local,
                 is MacroStep.LaunchApp, is MacroStep.StopApp, is MacroStep.Screenshot, is MacroStep.Wait,
                 is MacroStep.Assert -> {
@@ -469,7 +486,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
                 return terminal.runScriptPerDevice(serials.associateWith { script }, MacroChecks.hostTimeoutSeconds(step))
             }
 
-            is MacroStep.Delay -> return emptyMap()
+            is MacroStep.Delay, is MacroStep.RunMacro -> return emptyMap()
             is MacroStep.Tap, is MacroStep.Swipe -> {}
         }
         val missing = serials.filter { it !in screens }
