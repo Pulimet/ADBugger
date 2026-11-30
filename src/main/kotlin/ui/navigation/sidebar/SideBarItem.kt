@@ -1,22 +1,35 @@
 package ui.navigation.sidebar
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.unit.dp
 import ui.theme.Dimensions
+import ui.theme.Motion
 import ui.theme.MyColors
 import ui.theme.bounceClick
-import ui.widgets.buttons.BtnIcon
+import ui.theme.hover
+import ui.theme.rememberHoverState
+import ui.widgets.TooltipX
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun SideBarItem(
     icon: ImageVector,
@@ -25,60 +38,41 @@ fun SideBarItem(
     onClick: () -> Unit = {},
     title: String = "",
     visible: Boolean = true,
-    collapsed: Boolean = false
+    collapsed: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
-    var active by remember { mutableStateOf(false) }
+    if (!visible) return
+    val hover = rememberHoverState()
+    val hovered = enabled && hover.isHovered && !toggle
+    val bg by animateColorAsState(if (hovered) MyColors.bgHover else Color.Transparent, Motion.fast())
+    val tint by animateColorAsState(
+        when {
+            toggle -> MyColors.accent
+            hovered -> MyColors.textPrimary
+            else -> MyColors.textSecondary
+        },
+        Motion.fast()
+    )
 
-    Row {
-        if (!collapsed) {
-            Spacer(
-                modifier = Modifier
-                    .height(Dimensions.sideBarItemHeight)
-                    .width(Dimensions.sideBarSpacerWidth)
-                    .background(color = getSpacerBgColor(toggle, active))
-            )
-        }
+    TooltipX(title, enabled = collapsed) {
         Row(
-            modifier = Modifier.fillMaxWidth()
-                .background(color = getBgColor(toggle, active))
-                .onPointerEvent(PointerEventType.Enter) { active = true }
-                .onPointerEvent(PointerEventType.Exit) { active = false }
-                .padding(start = if (collapsed) 8.dp else 12.dp)
+            modifier = modifier.fillMaxWidth()
                 .height(Dimensions.sideBarItemHeight)
-                .bounceClick(onClick, enabled, 0.85f),
+                .clip(RoundedCornerShape(Dimensions.controlCornerRadius))
+                .background(bg)
+                .hover(hover, enabled)
+                .bounceClick(onClick, enabled, 0.9f)
+                .padding(start = 11.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            BtnIcon(
-                icon = icon,
-                enabled = enabled,
-                visible = visible,
-                showTooltip = collapsed,
-                description = title,
-                toggle = toggle,
-                buttonSize = Dimensions.btnSizeSmall,
-                iconSize = Dimensions.btnIconSizeSmall,
-                clickEffect = false,
-                hoverEnabled = false,
-            )
-            if (!collapsed) {
+            Icon(icon, contentDescription = title, tint = tint, modifier = Modifier.size(17.dp))
+            AnimatedVisibility(
+                visible = !collapsed,
+                enter = fadeIn(Motion.medium()) + expandHorizontally(Motion.medium()),
+                exit = fadeOut(Motion.fast()) + shrinkHorizontally(Motion.medium()),
+            ) {
                 SideBarTitle(title = title, isSelected = toggle)
             }
         }
-    }
-}
-
-private fun getBgColor(toggle: Boolean, active: Boolean): Color {
-    return if (toggle) {
-        MyColors.bgSelected
-    } else {
-        if (active) MyColors.bgHover else Color.Transparent
-    }
-}
-
-private fun getSpacerBgColor(toggle: Boolean, active: Boolean): Color {
-    return if (toggle) {
-        MyColors.accent
-    } else {
-        if (active) MyColors.bgHover else Color.Transparent
     }
 }

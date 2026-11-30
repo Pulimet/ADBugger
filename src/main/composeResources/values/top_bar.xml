@@ -1,4 +1,7 @@
 <resources>
     <string name="input">Input</string>
     <string name="logs">Logs</string>
+    <string name="status_target">Target</string>
+    <string name="status_package">Package</string>
+    <string name="status_none">None</string>
 </resources>

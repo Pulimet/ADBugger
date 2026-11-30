@@ -1,26 +1,41 @@
 package ui.navigation.sidebar
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import compose.icons.FontAwesomeIcons
 import compose.icons.Octicons
 import compose.icons.TablerIcons
@@ -29,11 +44,11 @@ import compose.icons.fontawesomeicons.Solid
 import compose.icons.fontawesomeicons.regular.Keyboard
 import compose.icons.fontawesomeicons.solid.Cat
 import compose.icons.octicons.Package24
-import compose.icons.tablericons.ArrowNarrowLeft
-import compose.icons.tablericons.ArrowNarrowRight
 import compose.icons.tablericons.ArrowsRightLeft
 import compose.icons.tablericons.Braces
 import compose.icons.tablericons.BrandAndroid
+import compose.icons.tablericons.ChevronsLeft
+import compose.icons.tablericons.ChevronsRight
 import compose.icons.tablericons.FileInfo
 import compose.icons.tablericons.Home
 import compose.icons.tablericons.Notes
@@ -43,8 +58,10 @@ import compose.icons.tablericons.Settings
 import compose.icons.tablericons.SettingsAutomation
 import net.alexandroid.adbugger.adbugger.generated.resources.Res
 import net.alexandroid.adbugger.adbugger.generated.resources.side_adb_ogs
+import net.alexandroid.adbugger.adbugger.generated.resources.side_collapse
 import net.alexandroid.adbugger.adbugger.generated.resources.side_device
 import net.alexandroid.adbugger.adbugger.generated.resources.side_emulators
+import net.alexandroid.adbugger.adbugger.generated.resources.side_expand
 import net.alexandroid.adbugger.adbugger.generated.resources.side_keyboard
 import net.alexandroid.adbugger.adbugger.generated.resources.side_logcat
 import net.alexandroid.adbugger.adbugger.generated.resources.side_misc
@@ -52,17 +69,22 @@ import net.alexandroid.adbugger.adbugger.generated.resources.side_packages
 import net.alexandroid.adbugger.adbugger.generated.resources.side_permissions
 import net.alexandroid.adbugger.adbugger.generated.resources.side_ports
 import net.alexandroid.adbugger.adbugger.generated.resources.side_scaling
+import net.alexandroid.adbugger.adbugger.generated.resources.side_section_control
+import net.alexandroid.adbugger.adbugger.generated.resources.side_section_debug
+import net.alexandroid.adbugger.adbugger.generated.resources.side_section_device
+import net.alexandroid.adbugger.adbugger.generated.resources.side_section_start
 import net.alexandroid.adbugger.adbugger.generated.resources.side_settings
 import net.alexandroid.adbugger.adbugger.generated.resources.side_targets
 import net.alexandroid.adbugger.adbugger.generated.resources.side_version
 import net.alexandroid.adbugger.adbugger.generated.resources.side_welcome
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import pref.preference
 import store.AppStore
 import ui.theme.Dimensions
+import ui.theme.Motion
 import ui.theme.MyColors
-import ui.widgets.buttons.BtnIcon
 
 enum class MenuItemId {
     WELCOME, DEVICES, EMULATORS, PACKAGES, PERMISSIONS, KEYBOARD, PORTS, SCALING, LOGCAT, LOGS, PROPS, MISC, SETTINGS;
@@ -74,10 +96,45 @@ enum class MenuItemId {
     }
 }
 
+private data class NavItem(val id: MenuItemId, val icon: ImageVector, val title: StringResource)
+private data class NavSection(val title: StringResource, val items: List<NavItem>)
+
+private val sections = listOf(
+    NavSection(
+        Res.string.side_section_start, listOf(
+            NavItem(MenuItemId.WELCOME, TablerIcons.Home, Res.string.side_welcome),
+            NavItem(MenuItemId.DEVICES, TablerIcons.SettingsAutomation, Res.string.side_targets),
+            NavItem(MenuItemId.EMULATORS, TablerIcons.BrandAndroid, Res.string.side_emulators),
+        )
+    ),
+    NavSection(
+        Res.string.side_section_device, listOf(
+            NavItem(MenuItemId.PACKAGES, Octicons.Package24, Res.string.side_packages),
+            NavItem(MenuItemId.PERMISSIONS, TablerIcons.Ruler, Res.string.side_permissions),
+            NavItem(MenuItemId.PROPS, TablerIcons.FileInfo, Res.string.side_device),
+        )
+    ),
+    NavSection(
+        Res.string.side_section_control, listOf(
+            NavItem(MenuItemId.KEYBOARD, FontAwesomeIcons.Regular.Keyboard, Res.string.side_keyboard),
+            NavItem(MenuItemId.PORTS, TablerIcons.ArrowsRightLeft, Res.string.side_ports),
+            NavItem(MenuItemId.SCALING, TablerIcons.Resize, Res.string.side_scaling),
+        )
+    ),
+    NavSection(
+        Res.string.side_section_debug, listOf(
+            NavItem(MenuItemId.LOGCAT, FontAwesomeIcons.Solid.Cat, Res.string.side_logcat),
+            NavItem(MenuItemId.LOGS, TablerIcons.Notes, Res.string.side_adb_ogs),
+            NavItem(MenuItemId.MISC, TablerIcons.Braces, Res.string.side_misc),
+            NavItem(MenuItemId.SETTINGS, TablerIcons.Settings, Res.string.side_settings),
+        )
+    ),
+)
+
 @Composable
 fun SideBar(
     model: AppStore = koinInject(),
-    modifier: Modifier = Modifier.fillMaxHeight().background(MyColors.bg2)
+    modifier: Modifier = Modifier.fillMaxHeight()
 ) {
     val stateVertical = rememberScrollState(0)
     var isBarCollapsed: Boolean by preference("isSideBarCollapsed", false)
@@ -101,128 +158,114 @@ fun SideBar(
         model.showPage(menuItemId)
     }
 
-    fun isSelected(menuItemId: MenuItemId) = menuItemId.ordinal == selected
+    // Keep local selection in sync when pages are changed elsewhere (e.g. menu bar / shortcuts)
+    LaunchedEffect(model.state.menuItemSelected) {
+        selected = model.state.menuItemSelected.ordinal
+    }
 
-    Column(
-        modifier = modifier
-            .width(if (isBarClosedState) Dimensions.sideBarWidthCollapsed else Dimensions.sideBarWidth)
-            .verticalScroll(stateVertical)
+    val width by animateDpAsState(
+        if (isBarClosedState) Dimensions.sideBarWidthCollapsed else Dimensions.sideBarWidth,
+        Motion.medium()
+    )
+    val itemOffsets = remember { mutableStateMapOf<Int, Dp>() }
+    val density = LocalDensity.current
+    val indicatorY by animateDpAsState(itemOffsets[selected] ?: 0.dp, Motion.bouncy())
+
+    Column(modifier = modifier.width(width).padding(bottom = 8.dp)) {
+        Box(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(stateVertical)) {
+            if (itemOffsets.containsKey(selected)) {
+                SelectionIndicator(indicatorY)
+            }
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
+                sections.forEach { section ->
+                    SectionHeader(stringResource(section.title), isBarClosedState)
+                    section.items.forEach { item ->
+                        SideBarItem(
+                            toggle = item.id.ordinal == selected,
+                            icon = item.icon,
+                            title = stringResource(item.title),
+                            onClick = { toggleState(item.id) },
+                            collapsed = isBarClosedState,
+                            modifier = Modifier.onPlaced {
+                                itemOffsets[item.id.ordinal] = with(density) { it.positionInParent().y.toDp() }
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
+        SideBarFooter(
+            collapsed = isBarClosedState,
+            version = stringResource(Res.string.side_version, model.version),
+            onToggle = { toggleBar() },
+        )
+    }
+}
+
+@Composable
+private fun SelectionIndicator(y: Dp) {
+    val shape = RoundedCornerShape(Dimensions.controlCornerRadius)
+    Box(
+        modifier = Modifier
+            .offset(y = y)
+            .padding(horizontal = 10.dp)
+            .fillMaxWidth()
+            .height(Dimensions.sideBarItemHeight)
+            .background(MyColors.bgSelected, shape)
     ) {
-        SideBarItem(
-            toggle = isSelected(MenuItemId.WELCOME),
-            icon = TablerIcons.Home,
-            title = stringResource(Res.string.side_welcome),
-            onClick = { toggleState(MenuItemId.WELCOME) },
-            collapsed = isBarClosedState,
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .width(3.dp)
+                .height(18.dp)
+                .background(MyColors.accentGradient, RoundedCornerShape(2.dp))
         )
-        SideBarItem(
-            toggle = isSelected(MenuItemId.DEVICES),
-            icon = TablerIcons.SettingsAutomation,
-            title = stringResource(Res.string.side_targets),
-            onClick = { toggleState(MenuItemId.DEVICES) },
-            collapsed = isBarClosedState,
-        )
-        SideBarItem(
-            icon = TablerIcons.BrandAndroid,
-            toggle = isSelected(MenuItemId.EMULATORS),
-            onClick = { toggleState(MenuItemId.EMULATORS) },
-            title = stringResource(Res.string.side_emulators),
-            collapsed = isBarClosedState,
-        )
-        SideBarItem(
-            icon = Octicons.Package24,
-            toggle = isSelected(MenuItemId.PACKAGES),
-            onClick = { toggleState(MenuItemId.PACKAGES) },
-            title = stringResource(Res.string.side_packages),
-            collapsed = isBarClosedState,
-        )
-        SideBarItem(
-            icon = TablerIcons.Ruler,
-            toggle = isSelected(MenuItemId.PERMISSIONS),
-            onClick = { toggleState(MenuItemId.PERMISSIONS) },
-            title = stringResource(Res.string.side_permissions),
-            collapsed = isBarClosedState,
-        )
-        SideBarItem(
-            icon = FontAwesomeIcons.Regular.Keyboard,
-            toggle = isSelected(MenuItemId.KEYBOARD),
-            onClick = { toggleState(MenuItemId.KEYBOARD) },
-            title = stringResource(Res.string.side_keyboard),
-            collapsed = isBarClosedState,
-        )
-        SideBarItem(
-            icon = TablerIcons.ArrowsRightLeft,
-            toggle = isSelected(MenuItemId.PORTS),
-            onClick = { toggleState(MenuItemId.PORTS) },
-            title = stringResource(Res.string.side_ports),
-            collapsed = isBarClosedState,
-        )
-        SideBarItem(
-            icon = TablerIcons.Resize,
-            toggle = isSelected(MenuItemId.SCALING),
-            onClick = { toggleState(MenuItemId.SCALING) },
-            title = stringResource(Res.string.side_scaling),
-            collapsed = isBarClosedState,
-        )
-        SideBarItem(
-            icon = FontAwesomeIcons.Solid.Cat,
-            toggle = isSelected(MenuItemId.LOGCAT),
-            onClick = { toggleState(MenuItemId.LOGCAT) },
-            title = stringResource(Res.string.side_logcat),
-            collapsed = isBarClosedState,
-        )
-        SideBarItem(
-            icon = TablerIcons.Notes,
-            toggle = isSelected(MenuItemId.LOGS),
-            onClick = { toggleState(MenuItemId.LOGS) },
-            title = stringResource(Res.string.side_adb_ogs),
-            collapsed = isBarClosedState,
-        )
-        SideBarItem(
-            icon = TablerIcons.FileInfo,
-            toggle = isSelected(MenuItemId.PROPS),
-            onClick = { toggleState(MenuItemId.PROPS) },
-            title = stringResource(Res.string.side_device),
-            collapsed = isBarClosedState,
-        )
-        SideBarItem(
-            icon = TablerIcons.Braces,
-            toggle = isSelected(MenuItemId.MISC),
-            onClick = { toggleState(MenuItemId.MISC) },
-            title = stringResource(Res.string.side_misc),
-            collapsed = isBarClosedState,
-        )
-        SideBarItem(
-            toggle = isSelected(MenuItemId.SETTINGS),
-            icon = TablerIcons.Settings,
-            title = stringResource(Res.string.side_settings),
-            onClick = { toggleState(MenuItemId.SETTINGS) },
-            collapsed = isBarClosedState,
-        )
-        if (!isBarClosedState) {
+    }
+}
+
+@Composable
+private fun SectionHeader(title: String, collapsed: Boolean) {
+    Box(modifier = Modifier.fillMaxWidth().height(30.dp).padding(start = 12.dp, top = 12.dp)) {
+        AnimatedVisibility(!collapsed, enter = fadeIn(Motion.medium()), exit = fadeOut(Motion.fast())) {
             Text(
-                text = stringResource(Res.string.side_version, model.version),
-                fontSize = Dimensions.versionFontSize,
-                textAlign = TextAlign.Center,
-                color = Color.Gray,
-                modifier = Modifier.fillMaxWidth()
+                text = title.uppercase(),
+                fontSize = 10.sp,
+                letterSpacing = 1.2.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MyColors.textMuted,
+                maxLines = 1,
             )
         }
-        Column(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            verticalArrangement = Arrangement.Bottom,
-            horizontalAlignment = Alignment.End
-        ) {
-            BtnIcon(
-                icon = if (isBarClosedState) TablerIcons.ArrowNarrowRight else TablerIcons.ArrowNarrowLeft,
-                onClick = { toggleBar() },
-                modifier = Modifier.padding(
-                    horizontal = if (isBarClosedState) 4.dp else 12.dp,
-                    vertical = 12.dp
-                ),
-                buttonSize = Dimensions.btnSizeSmall,
-                iconSize = Dimensions.btnIconSizeSmall,
-                showTooltip = false
+        if (collapsed) {
+            Box(
+                modifier = Modifier.align(Alignment.Center).padding(end = 12.dp)
+                    .width(16.dp).height(1.dp).background(MyColors.border)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SideBarFooter(collapsed: Boolean, version: String, onToggle: () -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
+        AnimatedVisibility(!collapsed, enter = fadeIn(Motion.medium()), exit = fadeOut(Motion.fast())) {
+            Text(
+                text = version,
+                fontSize = Dimensions.versionFontSize,
+                textAlign = TextAlign.Center,
+                color = MyColors.textMuted,
+                maxLines = 1,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
+            )
+        }
+        Row {
+            SideBarItem(
+                icon = if (collapsed) TablerIcons.ChevronsRight else TablerIcons.ChevronsLeft,
+                title = stringResource(if (collapsed) Res.string.side_expand else Res.string.side_collapse),
+                toggle = false,
+                onClick = onToggle,
+                collapsed = collapsed,
             )
         }
     }

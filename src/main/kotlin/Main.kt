@@ -30,7 +30,7 @@ fun main() = application {
     ) {
         setMinimumSize()
 
-        Surface(color = MyColors.bg) {
+        Surface(color = MyColors.bgDeep) {
             MainContent()
         }
 

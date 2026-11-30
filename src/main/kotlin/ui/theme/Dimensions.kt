@@ -32,24 +32,26 @@ object Dimensions {
     val btnWithTextFontSize = 10.sp
 
     // TopMenu
-    val logoFontSize = 22.sp
-    val topBarHeight = 50.dp
+    val logoFontSize = 20.sp
+    val topBarHeight = 60.dp
 
     // SideBar
-    val sideBarWidth = 134.dp
-    val sideBarWidthCollapsed = 40.dp
-    val sideBarItemHeight = 40.dp
-    val sideMenuFontSize = 12.sp
+    val sideBarWidth = 184.dp
+    val sideBarWidthCollapsed = 60.dp
+    val sideBarItemHeight = 38.dp
+    val sideMenuFontSize = 13.sp
     val sideBarSpacerWidth = 4.dp
 
     // StatusBar
     val statusBarFontSize = 12.sp
 
     // Paddings, corners and elevations
-    val selectedPagePadding = 4.dp
-    val cardPadding = 16.dp
-    val pageElevation = 6.dp
-    val pageCornerRadius = 8.dp
+    val selectedPagePadding = 6.dp
+    val cardPadding = 20.dp
+    val pageElevation = 0.dp
+    val pageCornerRadius = 14.dp
 
-    // Other
+    val controlCornerRadius = 10.dp
+    val pillCornerRadius = 50.dp
+    val statusBarHeight = 28.dp
 }

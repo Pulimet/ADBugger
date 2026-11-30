@@ -1,6 +1,18 @@
 package ui.navigation.topbar
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
+import ui.theme.Dimensions
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -59,78 +71,81 @@ fun TopBarIcons(model: AppStore = koinInject()) {
         model.onChangeAlwaysShowLog(alwaysShowLogsEnabled)
     }
 
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
     Row(
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        modifier = Modifier.fillMaxWidth().background(MyColors.bg2)
-            .horizontalScroll(stateHorizontal),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.horizontalScroll(stateHorizontal).padding(horizontal = 8.dp),
     ) {
-        BtnWithText(
-            icon = Icons.Rounded.Home,
-            onClick = { model.onHomeClick() },
-            description = stringResource(Res.string.home),
-        )
-        BtnWithText(
-            icon = Icons.Rounded.Settings,
-            onClick = { model.onSettingsClick() },
-            description = stringResource(Res.string.settings),
-        )
-        BtnWithText(
-            icon = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-            onClick = { model.onBackClick() },
-            description = stringResource(Res.string.back),
-        )
-        BtnWithText(
-            icon = TablerIcons.LayersSubtract,
-            onClick = { model.onRecentClick() },
-            description = stringResource(Res.string.recent),
-        )
-        BtnWithText(
-            icon = Octicons.ArrowSwitch24,
-            onClick = { model.onTabClick() },
-            description = stringResource(Res.string.tab),
-        )
-        BtnWithText(
-            icon = TablerIcons.ArrowBack,
-            onClick = { model.onEnterClick() },
-            description = stringResource(Res.string.enter),
-        )
-        BtnWithText(
-            icon = TablerIcons.Power,
-            onClick = { model.onPowerClick() },
-            description = stringResource(Res.string.power),
-        )
-        BtnWithText(
-            icon = WeatherIcons.DaySunny,
-            onClick = { model.onDayClick() },
-            description = stringResource(Res.string.day_mode),
-        )
-        BtnWithText(
-            icon = WeatherIcons.NightClear,
-            onClick = { model.onNightClick() },
-            description = stringResource(Res.string.night_mode),
-        )
-        BtnWithText(
-            icon = LineaIcons.Basic.Photo,
-            onClick = { model.onSnapClick() },
-            description = stringResource(Res.string.snapshot),
-        )
-        BtnWithText(
-            icon = TablerIcons.LetterA,
-            onClick = {
-                forwardUserInputState = !forwardUserInputState
-                model.onForwardUserInputToggle(forwardUserInputState)
-            },
-            description = stringResource(Res.string.input),
-            toggle = model.state.isUserForwardInputEnabled,
-        )
-        BtnWithText(
-            icon = TablerIcons.Notes,
-            onClick = {
-                alwaysShowLogsEnabled = !alwaysShowLogsEnabled
-                model.onChangeAlwaysShowLog(alwaysShowLogsEnabled)
-            },
-            description = stringResource(Res.string.logs),
-            toggle = alwaysShowLogsEnabled,
-        )
+        ActionGroup {
+            BarBtn(Icons.Rounded.Home, stringResource(Res.string.home)) { model.onHomeClick() }
+            BarBtn(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, stringResource(Res.string.back)) { model.onBackClick() }
+            BarBtn(TablerIcons.LayersSubtract, stringResource(Res.string.recent)) { model.onRecentClick() }
+            BarBtn(Octicons.ArrowSwitch24, stringResource(Res.string.tab)) { model.onTabClick() }
+            BarBtn(TablerIcons.ArrowBack, stringResource(Res.string.enter)) { model.onEnterClick() }
+        }
+        ActionGroup {
+            BarBtn(Icons.Rounded.Settings, stringResource(Res.string.settings)) { model.onSettingsClick() }
+            BarBtn(TablerIcons.Power, stringResource(Res.string.power)) { model.onPowerClick() }
+            BarBtn(WeatherIcons.DaySunny, stringResource(Res.string.day_mode)) { model.onDayClick() }
+            BarBtn(WeatherIcons.NightClear, stringResource(Res.string.night_mode)) { model.onNightClick() }
+            BarBtn(LineaIcons.Basic.Photo, stringResource(Res.string.snapshot)) { model.onSnapClick() }
+        }
+        ActionGroup {
+            BtnWithText(
+                icon = TablerIcons.LetterA,
+                onClick = {
+                    forwardUserInputState = !forwardUserInputState
+                    model.onForwardUserInputToggle(forwardUserInputState)
+                },
+                description = stringResource(Res.string.input),
+                toggle = model.state.isUserForwardInputEnabled,
+                highlightWhenToggled = true,
+                width = BAR_BTN_WIDTH,
+                height = BAR_BTN_HEIGHT,
+            )
+            BtnWithText(
+                icon = TablerIcons.Notes,
+                onClick = {
+                    alwaysShowLogsEnabled = !alwaysShowLogsEnabled
+                    model.onChangeAlwaysShowLog(alwaysShowLogsEnabled)
+                },
+                description = stringResource(Res.string.logs),
+                toggle = alwaysShowLogsEnabled,
+                highlightWhenToggled = true,
+                width = BAR_BTN_WIDTH,
+                height = BAR_BTN_HEIGHT,
+            )
+        }
+        Spacer(Modifier.width(4.dp))
     }
+    }
+}
+
+private val BAR_BTN_WIDTH = 58.dp
+private val BAR_BTN_HEIGHT = 44.dp
+
+@Composable
+private fun BarBtn(icon: ImageVector, description: String, onClick: () -> Unit) {
+    BtnWithText(
+        icon = icon,
+        onClick = onClick,
+        description = description,
+        width = BAR_BTN_WIDTH,
+        height = BAR_BTN_HEIGHT,
+    )
+}
+
+@Composable
+private fun ActionGroup(content: @Composable RowScope.() -> Unit) {
+    val shape = RoundedCornerShape(Dimensions.controlCornerRadius + 4.dp)
+    Row(
+        modifier = Modifier
+            .clip(shape)
+            .background(MyColors.bg2)
+            .border(1.dp, MyColors.border, shape)
+            .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        content = content,
+    )
 }

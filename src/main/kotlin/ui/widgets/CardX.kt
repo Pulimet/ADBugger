@@ -10,9 +10,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import ui.theme.Dimensions
 import ui.theme.MyColors
-
 
 @Composable
 fun CardX(
@@ -20,7 +20,7 @@ fun CardX(
     shape: Shape = RoundedCornerShape(Dimensions.pageCornerRadius),
     backgroundColor: Color = MyColors.bg2,
     contentColor: Color = contentColorFor(backgroundColor),
-    border: BorderStroke? = null,
+    border: BorderStroke? = BorderStroke(1.dp, MyColors.border),
     elevation: Dp = Dimensions.pageElevation,
     content: @Composable () -> Unit
 ) {

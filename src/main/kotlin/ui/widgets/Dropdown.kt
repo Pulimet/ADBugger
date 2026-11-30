@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ui.theme.Dimensions
 import ui.theme.MyColors
 
 @Composable
@@ -41,11 +42,11 @@ fun Dropdown(
     minWidth: Dp = 80.dp,
     modifier: Modifier = Modifier,
     contentModifier: Modifier = Modifier,
-    titleBgColor: Color = MyColors.bg,
+    titleBgColor: Color = MyColors.bg2,
 ) {
     if (options.isEmpty()) return
 
-    Surface(modifier = modifier) {
+    Surface(modifier = modifier, color = Color.Transparent) {
         DropdownContent(options, optionsDetails, onOptionSelected, minWidth, contentModifier)
         DropdownTitle(title, titleBgColor)
     }
@@ -69,13 +70,14 @@ private fun DropdownContent(
         modifier = modifier
             .padding(6.dp)
             .widthIn(minWidth)
-            .clip(RoundedCornerShape(4.dp))
-            .border(BorderStroke(1.dp, Color.Gray), RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(Dimensions.controlCornerRadius))
+            .background(MyColors.bg)
+            .border(BorderStroke(1.dp, MyColors.border), RoundedCornerShape(Dimensions.controlCornerRadius))
             .clickable { expanded = !expanded },
     ) {
         DropdownSelected(selectedText, iconModifier = Modifier.align(Alignment.CenterEnd))
         DropdownMenu(expanded = expanded,
-            modifier = Modifier.background(MyColors.bg),
+            modifier = Modifier.background(MyColors.surfaceRaised),
             onDismissRequest = { expanded = false }) {
             options.forEachIndexed { index, selectionOption ->
                 DropdownMenuItem(onClick = {
@@ -100,7 +102,7 @@ private fun DropdownTitle(title: String, bgColor: Color) {
             text = title,
             fontSize = 10.sp,
             lineHeight = 10.sp,
-            color = Color.White,
+            color = MyColors.textSecondary,
             modifier = Modifier.padding(start = 16.dp, bottom = 0.dp).background(bgColor)
                 .padding(horizontal = 4.dp)
         )

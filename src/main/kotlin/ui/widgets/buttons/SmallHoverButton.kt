@@ -1,42 +1,51 @@
 package ui.widgets.buttons
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
-import androidx.compose.material.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import ui.theme.Dimensions
+import ui.theme.Motion
 import ui.theme.MyColors
 import ui.theme.bounceClick
+import ui.theme.hover
+import ui.theme.rememberHoverState
 
 /**
- * Regular button that changes color on hover.
+ * Compact chip-style button that highlights on hover.
  */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun SmallHoverButton(enabled: Boolean, onClick: () -> Unit, text: String, modifier: Modifier = Modifier) {
-    var active by remember { mutableStateOf(false) }
-    val color = if (enabled && active) MyColors.accent else Color.LightGray
+    val hover = rememberHoverState()
+    val hovered = enabled && hover.isHovered
+    val color by animateColorAsState(if (hovered) MyColors.accent else MyColors.textSecondary, Motion.fast())
+    val bg by animateColorAsState(if (hovered) MyColors.accentSoft else MyColors.surfaceRaised, Motion.fast())
+    val borderColor by animateColorAsState(if (hovered) MyColors.accent.copy(alpha = 0.5f) else MyColors.border, Motion.fast())
+    val shape = RoundedCornerShape(Dimensions.pillCornerRadius)
 
-    TextButton(
+    Text(
+        text = text,
+        color = color,
+        fontSize = Dimensions.subtitleFontSize,
+        fontWeight = FontWeight.Medium,
+        maxLines = 1,
         modifier = modifier
-            .onPointerEvent(PointerEventType.Enter) { active = true }
-            .onPointerEvent(PointerEventType.Exit) { active = false }
-            .bounceClick(),
-        enabled = enabled,
-        onClick = onClick) {
-        Text(
-            text = text,
-            color = color,
-            fontSize = Dimensions.subtitleFontSize,
-            maxLines = 1,
-        )
-    }
+            .padding(4.dp)
+            .alpha(if (enabled) 1f else 0.38f)
+            .clip(shape)
+            .background(bg)
+            .border(1.dp, borderColor, shape)
+            .hover(hover, enabled)
+            .bounceClick(onClick, enabled, 0.85f)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    )
 }

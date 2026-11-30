@@ -1,5 +1,12 @@
 package ui.widgets.tabs
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.togetherWith
+import ui.theme.Motion
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,8 +44,20 @@ fun Tabs(
                 selectedTabPref = it
             }
         }
-        Box(modifier = Modifier.fillMaxSize().padding(top = 4.dp)) {
-            content(selectedIndex)
+        AnimatedContent(
+            targetState = selectedIndex,
+            modifier = Modifier.fillMaxSize().padding(top = if (showTabs) 12.dp else 0.dp),
+            transitionSpec = {
+                val dir = if (targetState > initialState) 1 else -1
+                (fadeIn(tween(Motion.MEDIUM, easing = Motion.emphasized)) +
+                        slideInHorizontally(tween(Motion.SLOW, easing = Motion.emphasized)) { dir * it / 20 })
+                    .togetherWith(fadeOut(tween(Motion.FAST)))
+            },
+            label = "tabs",
+        ) { index ->
+            Box(modifier = Modifier.fillMaxSize()) {
+                content(index)
+            }
         }
     }
 }

@@ -1,24 +1,18 @@
 package ui.widgets.buttons
 
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.height
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.Button
-import androidx.compose.material.ButtonDefaults
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.Icon
-import androidx.compose.material.MaterialTheme.colors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import compose.icons.TablerIcons
@@ -27,10 +21,12 @@ import compose.icons.tablericons.Fall
 import compose.icons.tablericons.QuestionMark
 import store.Status
 import ui.theme.Dimensions
+import ui.theme.Motion
 import ui.theme.MyColors
 import ui.theme.bounceClick
+import ui.theme.hover
+import ui.theme.rememberHoverState
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun StatusIcon(
     status: Status = Status.UNKNOWN,
@@ -40,37 +36,33 @@ fun StatusIcon(
     buttonSize: Dp = Dimensions.btnSizeSmall,
     iconSize: Dp = Dimensions.btnIconSizeSmall,
 ) {
-    var active by remember { mutableStateOf(false) }
-    val icon = when (status) {
-        Status.UNKNOWN -> TablerIcons.QuestionMark
-        Status.OK -> TablerIcons.Check
-        Status.FAIL -> TablerIcons.Fall
+    val hover = rememberHoverState()
+    val (fg, bgTarget) = when (status) {
+        Status.UNKNOWN -> (if (hover.isHovered) MyColors.accent else MyColors.textSecondary) to
+                (if (hover.isHovered) MyColors.accentSoft else MyColors.surfaceRaised)
+        Status.OK -> MyColors.ok to MyColors.ok.copy(alpha = 0.18f)
+        Status.FAIL -> MyColors.fail to MyColors.fail.copy(alpha = 0.18f)
     }
+    val bg by animateColorAsState(bgTarget, Motion.medium())
+    val tint by animateColorAsState(fg, Motion.medium())
 
-    val bgColor = when (status) {
-        Status.UNKNOWN -> if (active) MyColors.accent else colors.primary
-        Status.OK -> MyColors.ok
-        Status.FAIL -> MyColors.fail
-    }
-
-    Button(
+    Box(
+        contentAlignment = Alignment.Center,
         modifier = modifier
-            .onPointerEvent(PointerEventType.Enter) { active = true }
-            .onPointerEvent(PointerEventType.Exit) { active = false }
-            .width(buttonSize)
-            .height(buttonSize)
+            .size(buttonSize)
             .padding(2.dp)
-            .bounceClick(onClick, true, 0.85f),
-        onClick = {},
-        shape = RoundedCornerShape(50.dp),
-        contentPadding = PaddingValues(0.dp),
-        colors = ButtonDefaults.buttonColors(backgroundColor = bgColor)
-    )
-    {
-        Icon(
-            icon,
-            modifier = Modifier.size(iconSize),
-            contentDescription = description
-        )
+            .clip(CircleShape)
+            .background(bg)
+            .hover(hover)
+            .bounceClick(onClick, true, 0.85f)
+    ) {
+        Crossfade(status, animationSpec = Motion.medium()) {
+            val icon = when (it) {
+                Status.UNKNOWN -> TablerIcons.QuestionMark
+                Status.OK -> TablerIcons.Check
+                Status.FAIL -> TablerIcons.Fall
+            }
+            Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(iconSize))
+        }
     }
 }

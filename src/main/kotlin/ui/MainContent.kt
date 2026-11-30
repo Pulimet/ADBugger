@@ -1,16 +1,17 @@
 package ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material.MaterialTheme
-import androidx.compose.material.darkColors
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Modifier
 import org.koin.compose.koinInject
 import store.AppStore
 import ui.navigation.sidebar.SideBar
 import ui.navigation.topbar.TopBar
+import ui.theme.AppTheme
 import ui.theme.MyColors
 
 @Composable
@@ -19,8 +20,8 @@ fun MainContent(model: AppStore = koinInject()) {
         model.onLaunchedEffect()
     }
 
-    MaterialTheme(colors = darkColors(background = MyColors.bg, primary = Color.White, secondary = Color.White)) {
-        Column {
+    AppTheme {
+        Column(modifier = Modifier.fillMaxSize().background(MyColors.bgDeep)) {
             TopBar()
             Row {
                 SideBar()
@@ -29,9 +30,3 @@ fun MainContent(model: AppStore = koinInject()) {
         }
     }
 }
-
-
-
-
-
-

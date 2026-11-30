@@ -1,5 +1,8 @@
 package ui.widgets
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import ui.theme.Dimensions
+import ui.theme.MyColors
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
@@ -40,8 +43,8 @@ fun TextFieldX(
     isError: Boolean = false,
     maxLines: Int = 1,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
-    shape: Shape = TextFieldDefaults.OutlinedTextFieldShape,
-    colors: TextFieldColors = TextFieldDefaults.outlinedTextFieldColors(),
+    shape: Shape = RoundedCornerShape(Dimensions.controlCornerRadius),
+    colors: TextFieldColors = textFieldXColors(),
     keyboardType: KeyboardType = KeyboardType.Text,
     maxLength: Int = -1,
     saveValueKey: String = "",
@@ -64,7 +67,7 @@ fun TextFieldX(
         },
         maxLines = maxLines,
         value = value,
-        textStyle = TextStyle(color = Color.White),
+        textStyle = TextStyle(color = MyColors.textPrimary, fontSize = 13.sp),
         singleLine = singleLine,
         onValueChange = {
             if (maxLength > -1 && it.text.length > maxLength) return@BasicTextField
@@ -74,7 +77,7 @@ fun TextFieldX(
                 inputValuePref = it.text
             }
         },
-        cursorBrush = SolidColor(Color.White),
+        cursorBrush = SolidColor(MyColors.accent),
         decorationBox = @Composable { innerTextField ->
             TextFieldDefaults.OutlinedTextFieldDecorationBox(
                 value = value.text,
@@ -84,8 +87,8 @@ fun TextFieldX(
                 enabled = enabled,
                 label = { TextFieldLabel(label) },
                 interactionSource = interactionSource,
-                colors = TextFieldDefaults.outlinedTextFieldColors(),
-                contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 0.dp),
+                colors = colors,
+                contentPadding = PaddingValues(14.dp, 0.dp, 14.dp, 0.dp),
                 border = {
                     TextFieldDefaults.BorderBox(enabled, isError, interactionSource, colors, shape)
                 }
@@ -103,7 +106,20 @@ private fun TextFieldLabel(title: String) {
             text = title,
             fontSize = 10.sp,
             lineHeight = 10.sp,
-            color = Color.LightGray,
+            color = MyColors.textSecondary,
         )
     }
 }
+
+@Composable
+fun textFieldXColors(): TextFieldColors = TextFieldDefaults.outlinedTextFieldColors(
+    textColor = MyColors.textPrimary,
+    backgroundColor = MyColors.bg,
+    cursorColor = MyColors.accent,
+    focusedBorderColor = MyColors.accent,
+    unfocusedBorderColor = MyColors.border,
+    disabledBorderColor = MyColors.border.copy(alpha = 0.5f),
+    focusedLabelColor = MyColors.accent,
+    unfocusedLabelColor = MyColors.textSecondary,
+    placeholderColor = MyColors.textMuted,
+)

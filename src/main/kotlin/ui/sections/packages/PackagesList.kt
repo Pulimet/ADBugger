@@ -18,7 +18,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import model.Package
 import net.alexandroid.adbugger.adbugger.generated.resources.Res
@@ -26,6 +27,8 @@ import net.alexandroid.adbugger.adbugger.generated.resources.packages_search_vie
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import store.AppStore
+import ui.theme.Dimensions
+import ui.theme.MyColors
 import ui.widgets.SearchView
 
 @Composable
@@ -57,7 +60,9 @@ fun PackagesList(
     }
 
     Box(
-        modifier = Modifier.fillMaxWidth().border(BorderStroke(1.dp, color = Color.DarkGray))
+        modifier = Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(Dimensions.controlCornerRadius))
+            .border(BorderStroke(1.dp, color = MyColors.border), RoundedCornerShape(Dimensions.controlCornerRadius))
     ) {
         LazyColumn(state = listState) {
             items(filteredList) { item ->

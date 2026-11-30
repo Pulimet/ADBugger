@@ -1,5 +1,16 @@
 package ui.widgets
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import ui.theme.Motion
+import ui.theme.hover
+import ui.theme.rememberHoverState
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -82,12 +93,17 @@ fun TableHeader(
     weight: List<Float>,
     deleteAction: ((List<String>) -> Unit)?
 ) {
-    Row(Modifier.background(MyColors.bg)) {
+    Row(
+        Modifier.fillMaxWidth()
+            .padding(bottom = 4.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(MyColors.surfaceRaised)
+    ) {
         headerTitles.forEachIndexed { index, item ->
-            TableCell(text = item, weight = weight[index])
+            TableCell(text = item.uppercase(), weight = weight[index], header = true)
         }
         deleteAction?.let {
-            TableCell(text = "Delete", 0f)
+            TableCell(text = "DELETE", 0f, header = true)
         }
     }
 }
@@ -100,8 +116,23 @@ fun TableRow(
     copyColumnsList: List<Int>,
     deleteAction: ((List<String>) -> Unit)?
 ) {
+    val hover = rememberHoverState()
+    val bg by animateColorAsState(if (hover.isHovered) MyColors.bgHover else Color.Transparent, Motion.fast())
     Row(
-        Modifier.fillMaxWidth().clickable { onRowClock(copyColumnsList, items, clipboard) }
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(bg)
+            .hover(hover)
+            .clickable { onRowClock(copyColumnsList, items, clipboard) }
+            .drawBehind {
+                drawLine(
+                    MyColors.border,
+                    Offset(0f, size.height),
+                    Offset(size.width, size.height),
+                    strokeWidth = 1f
+                )
+            },
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         items.forEachIndexed { index, item ->
             if (index < weight.size) {
@@ -128,25 +159,21 @@ private fun onRowClock(copyColumnsList: List<Int>, list: List<String>, clipboard
 }
 
 @Composable
-fun RowScope.TableCell(text: String, weight: Float) {
+fun RowScope.TableCell(text: String, weight: Float, header: Boolean = false) {
     val modifier = if (weight > 0f) {
-        Modifier
-            .border(0.5.dp, Color.Gray)
-            .weight(weight)
-            .padding(4.dp)
+        Modifier.weight(weight).padding(horizontal = 10.dp, vertical = 8.dp)
     } else {
-        Modifier
-            .border(0.5.dp, Color.Gray)
-            .width(60.dp)
-            .padding(4.dp)
+        Modifier.width(60.dp).padding(horizontal = 10.dp, vertical = 8.dp)
     }
 
     Text(
         text = text,
         modifier = modifier,
-        fontSize = Dimensions.subtitleFontSize,
-        lineHeight = Dimensions.subtitleFontSize,
-        color = Color.LightGray
+        fontSize = if (header) 10.sp else Dimensions.subtitleFontSize,
+        lineHeight = if (header) 12.sp else 16.sp,
+        letterSpacing = if (header) 0.8.sp else 0.sp,
+        fontWeight = if (header) FontWeight.SemiBold else FontWeight.Normal,
+        color = if (header) MyColors.textMuted else MyColors.textPrimary
     )
 }
 
@@ -154,7 +181,7 @@ fun RowScope.TableCell(text: String, weight: Float) {
 fun DeleteButton(deleteAction: ((List<String>) -> Unit)?, items: List<String>) {
     deleteAction?.let {
         Row(
-            modifier = Modifier.width(60.dp).border(0.5.dp, Color.Gray),
+            modifier = Modifier.width(60.dp),
             horizontalArrangement = Arrangement.Center
         ) {
             BtnIcon(

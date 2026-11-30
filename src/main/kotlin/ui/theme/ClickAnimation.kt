@@ -19,7 +19,12 @@ enum class ButtonState { Pressed, Idle }
 fun Modifier.bounceClick(onClick: () -> Unit = {}, enabled: Boolean = true, level: Float = 0.70f) = composed {
     if(!enabled) return@composed this
     var buttonState by remember { mutableStateOf(ButtonState.Idle) }
-    val scale by animateFloatAsState(if (buttonState == ButtonState.Pressed) level else 1f)
+    // Softened press depth with a springy release for a modern, tactile feel
+    val pressedScale = 1f - (1f - level) * 0.4f
+    val scale by animateFloatAsState(
+        targetValue = if (buttonState == ButtonState.Pressed) pressedScale else 1f,
+        animationSpec = spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium)
+    )
 
     this
         .graphicsLayer {
