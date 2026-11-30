@@ -12,8 +12,8 @@ import androidx.compose.material.CheckboxDefaults
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Close
@@ -178,13 +178,13 @@ fun MacrosPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
                     modifier = Modifier.weight(1f)
                 )
                 BtnWithText(
-                    icon = Icons.Rounded.ArrowForward,
+                    icon = Icons.AutoMirrored.Rounded.ArrowForward,
                     description = stringResource(Res.string.macros_btn_export),
                     enabled = idle && state.macros.isNotEmpty(),
                     onClick = { dialogMode = AwtFileDialog.SAVE },
                 )
                 BtnWithText(
-                    icon = Icons.Rounded.ArrowBack,
+                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
                     description = stringResource(Res.string.macros_btn_import),
                     enabled = idle,
                     onClick = { dialogMode = AwtFileDialog.LOAD },

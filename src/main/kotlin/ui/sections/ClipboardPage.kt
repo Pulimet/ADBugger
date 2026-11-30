@@ -23,8 +23,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.asAwtTransferable
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import java.awt.datatransfer.DataFlavor
+import java.awt.datatransfer.StringSelection
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,8 +46,10 @@ import ui.widgets.TextFieldX
 import ui.widgets.buttons.BtnIcon
 
 @Composable
+@OptIn(ExperimentalComposeUiApi::class)
 fun ClipboardPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
     var label by remember { mutableStateOf(TextFieldValue("")) }
     var text by remember { mutableStateOf(TextFieldValue("")) }
     var editing by remember { mutableStateOf<String?>(null) }
@@ -84,7 +93,14 @@ fun ClipboardPage(modifier: Modifier = Modifier, model: AppStore = koinInject())
                 )
                 BtnIcon(
                     icon = Icons.Rounded.Refresh,
-                    onClick = { clipboard.getText()?.text?.let { text = TextFieldValue(it) } },
+                    onClick = {
+                        scope.launch {
+                            val pasted = clipboard.getClipEntry()?.asAwtTransferable
+                                ?.takeIf { it.isDataFlavorSupported(DataFlavor.stringFlavor) }
+                                ?.getTransferData(DataFlavor.stringFlavor) as? String
+                            pasted?.let { text = TextFieldValue(it) }
+                        }
+                    },
                     description = "Paste from system clipboard",
                 )
                 BtnIcon(
@@ -114,7 +130,7 @@ fun ClipboardPage(modifier: Modifier = Modifier, model: AppStore = koinInject())
                             icon = TablerIcons.Copy,
                             buttonSize = Dimensions.btnSizeSmall,
                             iconSize = Dimensions.btnIconSizeSmall,
-                            onClick = { clipboard.setText(AnnotatedString(entry.text)) },
+                            onClick = { scope.launch { clipboard.setClipEntry(ClipEntry(StringSelection(entry.text))) } },
                             description = "Copy to system clipboard",
                         )
                         Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
