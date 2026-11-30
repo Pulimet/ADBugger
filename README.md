@@ -1,4 +1,4 @@
-[![Stable version](https://img.shields.io/badge/Stable_Version-1.0.7-blue)](https://github.com/Pulimet/ADBugger/releases/latest)
+[![Stable version](https://img.shields.io/badge/Stable_Version-1.0.8-blue)](https://github.com/Pulimet/ADBugger/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-brightgreen.svg)](https://github.com/Pulimet/ADBugger/blob/master/LICENSE)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-green.svg)](https://kotlinlang.org/docs/releases.html)
 [![Compose](https://img.shields.io/badge/Compose-1.12.2-green.svg)](https://github.com/JetBrains/compose-multiplatform/releases/latest)
@@ -13,12 +13,15 @@ ADBugger is a desktop tool for debugging and QA of Android devices and emulators
 
 *Core Functionality*
 
-- **Device Management:** List connected devices and emulators, and start and stop emulators.
+- **Device Management:** List connected devices and emulators, and create, start and stop emulators.
 - **Package Management:** Install APKs, list installed apps, and grant and revoke permissions.
 - **ADB Commands:** Execute ADB commands on selected targets.
 - **Log Management:** View and filter Android device logs (Logcat).
 - **Input Simulation:** Send input events (buttons, keyboard) to devices.
 - **Macros:** Record input sequences with delays, save them and replay on selected targets.
+- **Custom Buttons:** Save commands as buttons, optionally with global shortcuts.
+- **Shell:** Run commands on your computer with live output.
+- **Shared Buffer:** Keep several named texts and copy them to the clipboard.
 - **Port Forwarding:** List and reverse specific ports.
 - **One To All:** Execute commands simultaneously on multiple devices.
 - **Educating:** Display the underlying commands used.

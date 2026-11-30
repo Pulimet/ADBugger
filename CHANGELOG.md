@@ -1,16 +1,16 @@
 # Changelog
 
-## Unreleased
+## 1.0.8 (2026-11-30)
 
+- Shell: new page to run commands on the host computer with live streamed output, a Stop button, command history (Up/Down) and `cd` support.
+- Custom buttons: new page to save adb shell, local shell or Terminal window commands as buttons (with sample buttons), each with an optional system wide shortcut that works while other apps are focused (macOS needs the Accessibility permission).
 - Emulators: Create Device tab (avdmanager, from installed system images), delete button with confirmation, and an Extra arguments field appended to the emulator launch command.
 - Shared buffer: new page to hold several named texts (for example logins of different test users), copy any to the system clipboard, edit and delete them. Entries persist.
 
 ## 1.0.7 (2026-11-30)
 
 - Linux support: added a DEB package target (`./gradlew packageDeb`) and a Linux job in the release workflow that publishes `ADBugger-<version>.deb` (issue #37).
-- Shell: new page to run commands on the host computer with live streamed output, a Stop button, command history (Up/Down) and `cd` support.
 - Macros: new Macros page records taps, swipes, keys and text with the timing between them (plus manual delays), and saves, edits, plays and deletes macros on the selected targets. Macros can be exported to a text file (checked ones, or all) and imported back.
-- Custom buttons: new page to save adb shell, local shell or Terminal window commands as buttons (with sample buttons), each with an optional system wide shortcut that works while other apps are focused (macOS needs the Accessibility permission).
 - Screen recording: a Record/Stop button in the top bar and tray runs `adb shell screenrecord` on the selected targets (up to 180 seconds), then pulls the MP4 to the Desktop.
 - Windows: fixed SDK paths missing a separator before the `adb` and `emulator` commands (issue #40).
 

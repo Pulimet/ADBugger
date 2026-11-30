@@ -50,7 +50,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         const val MAX_SHELL_HISTORY = 100
     }
 
-    val version = "1.0.7"
+    val version = "1.0.8"
 
     var state: AppState by mutableStateOf(initialState())
         private set
