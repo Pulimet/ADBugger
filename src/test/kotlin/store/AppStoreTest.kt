@@ -1016,4 +1016,17 @@ class AppStoreTest {
         advanceUntilIdle()
         assertEquals("14 (API 34)", store.state.deviceInfo["A"]?.androidVersion)
     }
+
+    @Test
+    fun `developer options and animation scale run on the selected targets`() = run {
+        selectTarget()
+        store.setDeveloperOption(model.DeveloperOption.LAYOUT_BOUNDS, true)
+        store.setAnimationScale("0")
+        advanceUntilIdle()
+        coVerify {
+            terminal.runShell(listOf(target.serial), "setprop debug.layout true")
+            terminal.runShell(listOf(target.serial), "service call activity 1599295570")
+            terminal.runShell(listOf(target.serial), "settings put global animator_duration_scale 0")
+        }
+    }
 }

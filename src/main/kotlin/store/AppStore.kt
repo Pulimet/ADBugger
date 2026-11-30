@@ -19,6 +19,8 @@ import kotlinx.coroutines.yield
 import model.BuiltInAction
 import model.Annotation
 import model.Annotator
+import model.AnimationScale
+import model.DeveloperOption
 import model.DeviceInfo
 import model.ExtraType
 import model.Gallery
@@ -1603,6 +1605,14 @@ class AppStore(
 
     fun onWifiOff() {
         launch { terminal.onWifiOff(state.selectedTargetsList) }
+    }
+
+    fun setDeveloperOption(option: DeveloperOption, enabled: Boolean) {
+        launch { option.commands(enabled).forEach { terminal.runShell(state.selectedTargetsList, it) } }
+    }
+
+    fun setAnimationScale(scale: String) {
+        launch { AnimationScale.commands(scale).forEach { terminal.runShell(state.selectedTargetsList, it) } }
     }
 
     fun onGpsOn() {

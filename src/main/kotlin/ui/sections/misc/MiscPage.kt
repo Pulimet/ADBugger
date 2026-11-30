@@ -126,6 +126,8 @@ fun MiscPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
             HelpText("Locking an orientation turns auto-rotate off first, otherwise Android ignores it.")
         }
 
+        DeveloperOptionsCard(model)
+
         SectionCard(
             title = "Bug report bundle",
             icon = TablerIcons.Bug,
