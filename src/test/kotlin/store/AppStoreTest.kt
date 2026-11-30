@@ -485,6 +485,19 @@ class AppStoreTest {
     }
 
     @Test
+    fun `macro with independent timelines replays steps per device`() = run {
+        coEvery { terminal.resolveTargets(emptyList()) } returns listOf("A", "B")
+        store.setMacroIndependentTimelines(true)
+        store.playMacro(listOf(model.MacroStep.Command("input keyevent 4"), model.MacroStep.Delay(100)))
+        advanceUntilIdle()
+        coVerify { terminal.runShellParallel(listOf("A"), "input keyevent 4") }
+        coVerify { terminal.runShellParallel(listOf("B"), "input keyevent 4") }
+        coVerify(exactly = 0) { terminal.runShellParallel(listOf("A", "B"), any()) }
+        assertFalse(store.state.isMacroPlaying)
+        assertTrue(AppStore(terminal, scope).state.isMacroIndependentTimelines)
+    }
+
+    @Test
     fun `macro is not played when no device is connected`() = run {
         coEvery { terminal.resolveTargets(emptyList()) } returns emptyList()
         store.playMacro(listOf(model.MacroStep.Command("input keyevent 4")))

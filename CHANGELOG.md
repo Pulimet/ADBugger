@@ -4,6 +4,7 @@
 
 - Macros: the target devices are resolved once when playback starts (instead of querying `adb devices` before every step), and playback stops with a log message when no device is connected.
 - Macros: each step runs on all target devices at the same time, so recorded timing stays the same on every device instead of drifting with each extra device.
+- Macros: new "Independent timelines" switch (saved). Each device replays the whole macro at its own pace, so a slow device does not hold back the others.
 
 ## 1.0.9 (2026-11-30)
 

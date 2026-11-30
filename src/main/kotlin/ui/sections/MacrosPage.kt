@@ -16,6 +16,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.Icon
+import androidx.compose.material.Switch
+import androidx.compose.material.SwitchDefaults
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -176,6 +178,21 @@ private fun RecorderCard(
                 enabled = state.macroSteps.isNotEmpty(),
                 onClick = { copyToClipboard(model.macroCliCommand(state.macroSteps)) },
             )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+            Switch(
+                checked = state.isMacroIndependentTimelines,
+                onCheckedChange = model::setMacroIndependentTimelines,
+                enabled = !state.isMacroPlaying,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = MyColors.accent,
+                    checkedTrackColor = MyColors.accent,
+                ),
+            )
+            Column(Modifier.padding(start = 4.dp)) {
+                Text("Independent timelines", color = MyColors.textPrimary, fontSize = 13.sp)
+                HelpText("Each device replays at its own pace, so a slow device does not hold back the others.")
+            }
         }
 
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp)) {

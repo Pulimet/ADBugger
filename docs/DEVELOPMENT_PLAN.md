@@ -22,7 +22,7 @@ Current state: `playMacro` runs each step through `CommandLauncher.runAdbShell`,
 2. ✅ **Run steps in parallel across devices**
    - Add `Terminal.runShellParallel(serials, command)` using `coroutineScope { serials.map { async { runAdbShellCommand(it, command) } }.awaitAll() }`.
    - Keeps recorded timing consistent on all devices.
-3. **Per-device playback mode (optional setting)**
+3. ✅ **Per-device playback mode (optional setting)**
    - Option "Independent timelines": launch one coroutine per device that replays the full step list, so a slow device does not delay others.
 4. **Fix CLI export with no selection**
    - `MacroCli.oneLiner` with empty serials should emit a loop over `adb devices` instead of plain `adb shell`, which fails with more than one device.

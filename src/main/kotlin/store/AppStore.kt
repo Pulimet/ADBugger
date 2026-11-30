@@ -10,6 +10,7 @@ import androidx.compose.ui.input.key.type
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import model.ExtraType
@@ -56,6 +57,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
     val version = "1.0.9"
 
     private var shellLoadZshPref: Boolean by preference("shellLoadZsh", true)
+    private var macroIndependentTimelinesPref: Boolean by preference("macroIndependentTimelines", false)
     var state: AppState by mutableStateOf(initialState())
         private set
 
@@ -98,7 +100,10 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
     fun onAppExit() = hotkeys.stop()
 
     // State
-    private fun initialState() = AppState(isShellLoadingZsh = shellLoadZshPref)
+    private fun initialState() = AppState(
+        isShellLoadingZsh = shellLoadZshPref,
+        isMacroIndependentTimelines = macroIndependentTimelinesPref,
+    )
 
     private inline fun setState(update: AppState.() -> AppState) {
         state = state.update()
@@ -132,6 +137,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         val launchExtras: List<Extras> = listOf(),
         val isMacroRecording: Boolean = false,
         val isMacroPlaying: Boolean = false,
+        val isMacroIndependentTimelines: Boolean = false,
         val macroSteps: List<MacroStep> = listOf(),
         val macros: List<Macro> = listOf(),
         val customButtons: List<CustomButton> = listOf(),
@@ -280,16 +286,29 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
                     log("Macro not played: no device connected")
                     return@launch
                 }
-                steps.forEach {
-                    when (it) {
-                        is MacroStep.Delay -> delay(it.ms)
-                        is MacroStep.Command -> terminal.runShellParallel(serials, it.command)
-                    }
+                if (state.isMacroIndependentTimelines) {
+                    coroutineScope { serials.forEach { serial -> launch { replayMacro(steps, listOf(serial)) } } }
+                } else {
+                    replayMacro(steps, serials)
                 }
             } finally {
                 setState { copy(isMacroPlaying = false) }
             }
         }
+    }
+
+    private suspend fun replayMacro(steps: List<MacroStep>, serials: List<String>) {
+        steps.forEach {
+            when (it) {
+                is MacroStep.Delay -> delay(it.ms)
+                is MacroStep.Command -> terminal.runShellParallel(serials, it.command)
+            }
+        }
+    }
+
+    fun setMacroIndependentTimelines(enabled: Boolean) {
+        macroIndependentTimelinesPref = enabled
+        setState { copy(isMacroIndependentTimelines = enabled) }
     }
 
     fun stopMacro() {
