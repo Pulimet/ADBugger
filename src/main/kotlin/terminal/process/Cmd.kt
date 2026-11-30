@@ -79,6 +79,8 @@ class Cmd(private val processCreation: ProcessCreation) {
             reader.lines().collect(Collectors.toList()) as List<String>
         }
 
+    fun joinPath(path: String, command: String): String = processCreation.joinPath(path, command)
+
     suspend fun stream(command: String, workDir: String?, onLine: (String) -> Unit): Int =
         processCreation.streamCommand(command, workDir, onLine)
 
