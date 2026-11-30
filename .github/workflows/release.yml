@@ -44,7 +44,7 @@ jobs:
         run: echo "Using version ${{ env.VERSION }}"
 
       - name: Setup Java 18
-        uses: actions/setup-java@v4  # Uses the setup-java action to set up JDK 18
+        uses: actions/setup-java@v6  # Uses the setup-java action to set up JDK 18
         with:
           java-version: 18  # Specifies the version of Java to set up
           architecture: x64  # Specifies the architecture of Java to set up
@@ -97,7 +97,7 @@ jobs:
         run: echo "Using version ${{ env.VERSION }}"
 
       - name: Setup Java 18
-        uses: actions/setup-java@v4  # Uses the setup-java action to set up JDK 18
+        uses: actions/setup-java@v6  # Uses the setup-java action to set up JDK 18
         with:
           java-version: 18  # Specifies the version of Java to set up
           architecture: x64  # Specifies the architecture of Java to set up
@@ -141,7 +141,7 @@ jobs:
         run: echo "Using version ${{ env.VERSION }}"
 
       - name: Setup Java 18
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: 18
           architecture: x64
