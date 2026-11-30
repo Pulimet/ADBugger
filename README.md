@@ -33,7 +33,7 @@ ADBugger is a desktop tool for debugging and QA of Android devices and emulators
 
 - Kotlin 2.4.21 (JVM) with Compose Multiplatform Desktop 1.12.2
 - Koin 4.2.2 for dependency injection
-- Gradle 9.9.3 (wrapper), packaged as DMG (macOS) and MSI (Windows)
+- Gradle 9.9.3 (wrapper), packaged as DMG (macOS), MSI (Windows) and DEB (Linux)
 - Requires a JDK and the Android SDK platform-tools (`adb`) on the machine
 
 **Documentation**
@@ -75,7 +75,10 @@ Typical flow: a page in `ui/sections` calls an `AppStore` method, which builds a
 ./gradlew run         # launch the app
 ./gradlew packageDmg  # macOS installer
 ./gradlew packageMsi  # Windows installer
+./gradlew packageDeb  # Linux (Ubuntu/Debian) package
 ```
+
+Linux: install the release `.deb` with `sudo apt install ./ADBugger-<version>.deb`, and make sure `adb` is on your PATH.
 
 Changelog: see [CHANGELOG.md](CHANGELOG.md).
 

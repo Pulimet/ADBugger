@@ -73,7 +73,7 @@ compose.desktop {
 
         nativeDistributions {
             outputBaseDir.set(getLayout().buildDirectory.dir("output"))
-            targetFormats(TargetFormat.Dmg, TargetFormat.Msi)
+            targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             // Required by java.util.prefs and process handling in the packaged runtime
             modules("java.prefs")
             packageName = "ADBugger"
@@ -144,6 +144,14 @@ compose.desktop {
 
                 // Icon
                 iconFile.set(iconsRoot.resolve("adbugger.ico"))
+            }
+            linux {
+                // a version only for the deb package
+                debPackageVersion = appVersion
+                packageName = "adbugger"
+                menuGroup = "Development"
+                appCategory = "Development"
+                iconFile.set(iconsRoot.resolve("icon.png"))
             }
         }
     }
