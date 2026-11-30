@@ -14,6 +14,7 @@
     <string name="welcome_v1_0_6_desc">    - New modern UI with grouped sidebar, new top bar and status bar, and animated transitions.
     - Added a light theme, switchable in Settings.
     - Send taps and swipes to the selected targets from the Input page.
+    - Screen recording from the top bar and tray.
     - New Features tab listing device features.
     - Fixed install timeout, emulator launch, network device connection, permissions input, and launch component names.
     - Updated dependencies.</string>
