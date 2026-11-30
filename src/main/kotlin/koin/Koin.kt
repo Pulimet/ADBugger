@@ -18,7 +18,7 @@ val mainKoinModule = module {
     singleOf(::Cmd)
     singleOf(::CommandLauncher)
     singleOf(::Terminal)
-    singleOf(::AppStore)
+    single { AppStore(get(), get()) }
 
     single { CoroutineScope(Dispatchers.IO + SupervisorJob()) }
 

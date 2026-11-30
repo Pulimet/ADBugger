@@ -2,6 +2,7 @@ package model
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -339,6 +340,22 @@ class MacroTest {
         """.trimIndent().lines()
         val touches = lines.mapNotNull(recorder::feed)
         assertEquals(listOf(MacroStep.Tap(5000, 5000), MacroStep.Swipe(5000, 7935, 5000, 4883, 381)), touches.map { it.step })
+    }
+
+    @Test
+    fun `macro store keeps shortcuts apart from the steps`() {
+        val node = java.util.prefs.Preferences.userRoot().node("adbuggerTestMacros14")
+        val shortcuts = node.node("shortcuts")
+        node.clear(); shortcuts.clear()
+        val store = pref.MacroStore(node, shortcuts)
+        store.save(Macro("m", listOf(MacroStep.Command("true")), Shortcut(alt = true, key = "F5")))
+        assertNull(store.loadAll().single().shortcut)
+        store.setShortcut("m", Shortcut(alt = true, key = "F5"))
+        assertEquals(Macro("m", listOf(MacroStep.Command("true")), Shortcut(alt = true, key = "F5")), store.loadAll().single())
+        store.delete("m")
+        assertEquals(emptyList<Macro>(), store.loadAll())
+        assertEquals(0, shortcuts.keys().size)
+        node.removeNode()
     }
 
     @Test

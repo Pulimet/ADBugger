@@ -40,12 +40,18 @@ class AppStoreTest {
     private val scope = TestScope()
     private lateinit var store: AppStore
     private val target = TargetInfo("S1", "device")
+    private val hotkeys = mockk<utils.GlobalHotkeys>(relaxed = true)
+    private var onHotkey: (model.Shortcut) -> Unit = {}
+
+    // Never registers a real native keyboard hook
+    private fun newStore() = AppStore(terminal, scope) { onHotkey = it; hotkeys }
 
     @BeforeTest
     fun setup() {
         Pref.prefs.clear()
         Pref.prefs.node("macros").clear()
-        store = AppStore(terminal, scope)
+        Pref.prefs.node("macroShortcuts").clear()
+        store = newStore()
     }
 
     private fun run(block: suspend TestScope.() -> Unit) = scope.runTest {
@@ -89,7 +95,7 @@ class AppStoreTest {
         selectTarget()
         selectPackage("com.fav")
         store.addPackageNameToFavorites("com.fav")
-        store = AppStore(terminal, scope)
+        store = newStore()
         store.onLaunchedEffect()
         advanceUntilIdle()
 
@@ -503,7 +509,7 @@ class AppStoreTest {
         coVerify { terminal.runShellParallel(listOf("B"), "input keyevent 4") }
         coVerify(exactly = 0) { terminal.runShellParallel(listOf("A", "B"), any()) }
         assertFalse(store.state.isMacroPlaying)
-        assertTrue(AppStore(terminal, scope).state.isMacroIndependentTimelines)
+        assertTrue(newStore().state.isMacroIndependentTimelines)
     }
 
     private fun macroResults(vararg results: Pair<String, Int>) =
@@ -693,7 +699,7 @@ class AppStoreTest {
         assertEquals(1500, currentTime - start)
         assertEquals(listOf(3, 3), store.state.macroRunResults.map { it.runs })
         assertEquals(listOf(model.MacroRunStatus.PASSED, model.MacroRunStatus.PASSED), store.state.macroRunResults.map { it.status })
-        assertEquals(model.MacroPlayOptions(3, 2f), AppStore(terminal, scope).state.macroPlayOptions)
+        assertEquals(model.MacroPlayOptions(3, 2f), newStore().state.macroPlayOptions)
     }
 
     @Test
@@ -782,13 +788,40 @@ class AppStoreTest {
         advanceUntilIdle()
         assertEquals(listOf(MacroStep.Tap(4995, 4998)), store.state.macroSteps)
         store.onMacroRecordToggle()
-        assertTrue(AppStore(terminal, scope).state.isMacroRecordTouches)
+        assertTrue(newStore().state.isMacroRecordTouches)
 
         store.setMacroRecordTouches(false)
         store.onMacroRecordToggle()
         advanceUntilIdle()
         store.onMacroRecordToggle()
         coVerify(exactly = 1) { terminal.streamTouches(any(), any(), any()) }
+    }
+
+    @Test
+    fun `macro shortcut is saved, kept on resave, checked for clashes and plays the macro`() = run {
+        val ctrlM = model.Shortcut(ctrl = true, key = "M")
+        coEvery { terminal.resolveTargets(emptyList()) } returns listOf("A")
+        store.addMacroStep(model.MacroStepType.SHELL, "input keyevent 4")
+        store.saveMacro("one")
+        store.saveMacro("two")
+        store.setMacroShortcut("one", ctrlM)
+        store.saveMacro("one")
+        assertEquals(ctrlM, pref.MacroStore().loadAll().first { it.name == "one" }.shortcut)
+        io.mockk.verify { hotkeys.update(match { ctrlM in it }, any()) }
+
+        store.setMacroShortcut("two", ctrlM)
+        assertNull(store.state.macros.first { it.name == "two" }.shortcut)
+        assertTrue(logsList.any { "already used by macro 'one'" in it })
+        store.saveCustomButton(model.CustomButton("b", model.CustomButtonType.ADB_SHELL, "true", ctrlM))
+        assertTrue(store.state.customButtons.none { it.name == "b" })
+
+        onHotkey(ctrlM)
+        advanceUntilIdle()
+        coVerify { terminal.runShellParallel(listOf("A"), "input keyevent 4") }
+
+        store.deleteMacro("one")
+        store.saveMacro("one")
+        assertNull(store.state.macros.first { it.name == "one" }.shortcut)
     }
 
     @Test

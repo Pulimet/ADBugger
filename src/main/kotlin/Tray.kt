@@ -26,7 +26,10 @@ import net.alexandroid.adbugger.adbugger.generated.resources.snapshot
 import net.alexandroid.adbugger.adbugger.generated.resources.tab
 import net.alexandroid.adbugger.adbugger.generated.resources.tray_basic_controls
 import net.alexandroid.adbugger.adbugger.generated.resources.tray_package_commands
+import net.alexandroid.adbugger.adbugger.generated.resources.tray_macros
+import net.alexandroid.adbugger.adbugger.generated.resources.tray_no_macros
 import net.alexandroid.adbugger.adbugger.generated.resources.tray_quit
+import net.alexandroid.adbugger.adbugger.generated.resources.tray_stop_macro
 import net.alexandroid.adbugger.adbugger.generated.resources.tray_show_hide
 import net.alexandroid.adbugger.adbugger.generated.resources.uninstall
 import org.jetbrains.compose.resources.painterResource
@@ -45,6 +48,7 @@ fun ApplicationScope.ApplicationTray(state: WindowState, model: AppStore = koinI
         menu = {
             BasicControls(model)
             PackageCommands(model)
+            Macros(model)
             Separator()
             Item(
                 stringResource(Res.string.tray_show_hide),
@@ -85,5 +89,24 @@ private fun MenuScope.PackageCommands(model: AppStore) {
         Item(stringResource(Res.string.clear_restart), onClick = { model.onHomeClick() })
         Item(stringResource(Res.string.uninstall), onClick = { model.onHomeClick() })
         Item(stringResource(Res.string.install), onClick = { model.onHomeClick() })
+    }
+}
+
+@Composable
+private fun MenuScope.Macros(model: AppStore) {
+    val state = model.state
+    Menu(stringResource(Res.string.tray_macros)) {
+        if (state.isMacroPlaying) {
+            Item(stringResource(Res.string.tray_stop_macro), onClick = { model.stopMacro() })
+            Separator()
+        }
+        if (state.macros.isEmpty()) Item(stringResource(Res.string.tray_no_macros), enabled = false, onClick = {})
+        state.macros.forEach { macro ->
+            Item(
+                text = macro.shortcut?.let { "${macro.name}  ($it)" } ?: macro.name,
+                enabled = !state.isMacroPlaying && !state.isMacroRecording,
+                onClick = { model.playMacro(macro.steps) }
+            )
+        }
     }
 }

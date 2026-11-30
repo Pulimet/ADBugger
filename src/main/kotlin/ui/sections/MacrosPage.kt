@@ -40,6 +40,7 @@ import compose.icons.TablerIcons
 import compose.icons.tablericons.ArrowDown
 import compose.icons.tablericons.Rocket
 import compose.icons.tablericons.Stack
+import compose.icons.tablericons.Keyboard
 import compose.icons.tablericons.ShieldCheck
 import compose.icons.tablericons.Plug
 import compose.icons.tablericons.DeviceDesktop
@@ -77,6 +78,7 @@ import model.MacroStepType
 import org.koin.compose.koinInject
 import store.AppStore
 import ui.theme.MyColors
+import ui.widgets.ShortcutField
 import ui.widgets.ActionButton
 import ui.widgets.Dropdown
 import ui.widgets.FileDialog
@@ -558,6 +560,7 @@ private fun SavedMacrosCard(
 ) {
     val state = model.state
     val idle = !state.isMacroRecording && !state.isMacroPlaying
+    var shortcutFor by remember { mutableStateOf<String?>(null) }
 
     SectionCard(
         title = "Saved macros",
@@ -589,22 +592,40 @@ private fun SavedMacrosCard(
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(state.macros, key = { it.name }) { macro ->
                     val isSelected = macro.name in selected
-                    ListRowCard(
-                        title = macro.name,
-                        subtitle = "${macro.steps.size} steps, about ${formatDuration(macro.steps)}",
-                        icon = if (isSelected) TablerIcons.SquareCheck else TablerIcons.Square,
-                        selected = isSelected,
-                        modifier = Modifier.clickable { onToggle(macro.name) },
-                    ) {
-                        RowIconButton(TablerIcons.PlayerPlay, "Play", { model.playMacro(macro.steps) }, idle)
-                        RowIconButton(TablerIcons.Copy, "Copy as CLI one-liner", {
-                            model.macroCliCommand(macro.steps)?.let(::copyToClipboard)
-                        })
-                        RowIconButton(TablerIcons.Stack, "Add to the recorder as a step that plays this macro", {
-                            model.addMacroStep(MacroStepType.RUN_MACRO, macro.name)
-                        }, idle)
-                        RowIconButton(TablerIcons.Pencil, "Load into the recorder to edit", { onEdit(macro) }, idle)
-                        RowIconButton(TablerIcons.Trash, "Delete", { model.deleteMacro(macro.name) }, idle)
+                    val shortcut = macro.shortcut?.let { " · $it" } ?: ""
+                    Column {
+                        ListRowCard(
+                            title = macro.name,
+                            subtitle = "${macro.steps.size} steps, about ${formatDuration(macro.steps)}$shortcut",
+                            icon = if (isSelected) TablerIcons.SquareCheck else TablerIcons.Square,
+                            selected = isSelected,
+                            modifier = Modifier.clickable { onToggle(macro.name) },
+                        ) {
+                            RowIconButton(TablerIcons.PlayerPlay, "Play", { model.playMacro(macro.steps) }, idle)
+                            RowIconButton(TablerIcons.Copy, "Copy as CLI one-liner", {
+                                model.macroCliCommand(macro.steps)?.let(::copyToClipboard)
+                            })
+                            RowIconButton(TablerIcons.Stack, "Add to the recorder as a step that plays this macro", {
+                                model.addMacroStep(MacroStepType.RUN_MACRO, macro.name)
+                            }, idle)
+                            RowIconButton(TablerIcons.Keyboard, "Set a global keyboard shortcut that plays this macro", {
+                                shortcutFor = macro.name.takeIf { it != shortcutFor }
+                            })
+                            RowIconButton(TablerIcons.Pencil, "Load into the recorder to edit", { onEdit(macro) }, idle)
+                            RowIconButton(TablerIcons.Trash, "Delete", { model.deleteMacro(macro.name) }, idle)
+                        }
+                        if (shortcutFor == macro.name) {
+                            ShortcutField(
+                                shortcut = macro.shortcut,
+                                onChange = { model.setMacroShortcut(macro.name, it) },
+                                modifier = Modifier.padding(top = 6.dp),
+                            )
+                            HelpText(
+                                "Works system wide, also from the tray. Backspace clears it. " +
+                                    "On macOS allow ADBugger in Privacy & Security > Accessibility.",
+                                Modifier.padding(top = 4.dp)
+                            )
+                        }
                     }
                 }
             }

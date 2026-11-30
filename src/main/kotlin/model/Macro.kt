@@ -362,7 +362,7 @@ object MacroFile {
     }
 }
 
-data class Macro(val name: String, val steps: List<MacroStep>) {
+data class Macro(val name: String, val steps: List<MacroStep>, val shortcut: Shortcut? = null) {
     fun encodeSteps(): String = steps.joinToString("\n") { it.encode() }
 
     fun toCliCommand(serials: List<String> = emptyList()): String = MacroCli.oneLiner(steps, serials)

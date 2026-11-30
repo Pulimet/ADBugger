@@ -70,6 +70,7 @@ Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**.
 - Repeat a macro a set number of times or until stopped, and play it at 0.5x, 1x or 2x speed.
 - Call one saved macro from another with a "Run macro" step; cycles and missing macros are caught before the run.
 - Record taps, swipes and long presses made directly on the device screen with "Record device touches" (first finger only, natural orientation).
+- Give a saved macro a global keyboard shortcut, or play it from the tray Macros menu.
 - Reorder and edit steps, and add any step type by hand after recording.
 - Variables in step text: `${package}` (the selected package), `${serial}` (each device) and `${text:Label}` (asked in a dialog before each run, or read in the terminal by the CLI one-liner).
 - Copy a macro as a one-line shell command (`adb -s <serial> shell ...; sleep ...`) that supports every step type for the selected targets, or for every connected device when none is selected. Commands run on several devices in parallel.

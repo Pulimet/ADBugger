@@ -1,6 +1,9 @@
 <resources>
     <string name="tray_basic_controls">Basic Controls</string>
     <string name="tray_package_commands">Package Commands</string>
+    <string name="tray_macros">Macros</string>
+    <string name="tray_no_macros">No saved macros</string>
+    <string name="tray_stop_macro">Stop macro</string>
     <string name="tray_show_hide">Show/Hide</string>
     <string name="tray_quit">Quit</string>
 </resources>

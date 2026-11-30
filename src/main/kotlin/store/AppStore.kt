@@ -34,6 +34,7 @@ import model.DeepLink
 import terminal.commands.EmulatorCommands
 import model.CustomButtonType
 import model.Macro
+import model.Shortcut
 import model.MacroChecks
 import model.MacroCli
 import model.MacroComposition
@@ -56,7 +57,11 @@ import terminal.commands.AmCommands
 import terminal.commands.InputCommands
 import kotlin.coroutines.CoroutineContext
 
-class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) : CoroutineScope {
+class AppStore(
+    private val terminal: Terminal,
+    coroutineScope: CoroutineScope,
+    hotkeysFactory: ((Shortcut) -> Unit) -> GlobalHotkeys = ::GlobalHotkeys,
+) : CoroutineScope {
     override val coroutineContext: CoroutineContext = coroutineScope.coroutineContext
 
     companion object {
@@ -82,8 +87,9 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
     private val macroStore by lazy { MacroStore() }
     private val customButtonStore by lazy { CustomButtonStore() }
     private val deepLinkStore by lazy { DeepLinkStore() }
-    private val hotkeys = GlobalHotkeys { shortcut ->
+    private val hotkeys = hotkeysFactory { shortcut ->
         state.customButtons.filter { it.shortcut == shortcut }.forEach(::runCustomButton)
+        state.macros.firstOrNull { it.shortcut == shortcut }?.let { playMacro(it.steps) }
     }
     private var macroPlayJob: Job? = null
     private var macroTouchJob: Job? = null
@@ -111,7 +117,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         launch { getEnvironmentVariables() }
         setState { copy(favoritePackages = convertToPackageList(favoritePackagesPref)) }
         setState { copy(selectedPackage = selectedPackagePref) }
-        setState { copy(macros = macroStore.loadAll()) }
+        reloadMacros()
         customButtonStore.seedSamples()
         reloadCustomButtons()
         setState { copy(savedDeepLinks = deepLinkStore.loadAll()) }
@@ -331,12 +337,37 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
             log("Macro is too long or its name is invalid")
             return
         }
+        reloadMacros()
+    }
+
+    private fun reloadMacros() {
         setState { copy(macros = macroStore.loadAll()) }
+        updateHotkeys()
+    }
+
+    private fun updateHotkeys() {
+        hotkeys.update(state.customButtons.mapNotNull { it.shortcut } + state.macros.mapNotNull { it.shortcut }, ::log)
+    }
+
+    /** Who already uses [shortcut], ignoring the custom button or macro called [except]. */
+    private fun shortcutOwner(shortcut: Shortcut, except: String?): String? =
+        state.customButtons.firstOrNull { it.shortcut == shortcut && it.name != except }?.let { "button '${it.name}'" }
+            ?: state.macros.firstOrNull { it.shortcut == shortcut && it.name != except }?.let { "macro '${it.name}'" }
+
+    fun setMacroShortcut(name: String, shortcut: Shortcut?) {
+        if (state.macros.none { it.name == name }) return
+        val owner = shortcut?.let { shortcutOwner(it, name) }
+        if (owner != null) {
+            log("Shortcut $shortcut is already used by $owner")
+            return
+        }
+        macroStore.setShortcut(name, shortcut)
+        reloadMacros()
     }
 
     fun deleteMacro(name: String) {
         macroStore.delete(name)
-        setState { copy(macros = macroStore.loadAll()) }
+        reloadMacros()
     }
 
     fun exportMacros(names: Set<String>, path: String) {
@@ -359,7 +390,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         val saved = imported.count { macroStore.save(it) }
         if (saved < imported.size) log("${imported.size - saved} macro(s) skipped: too long or invalid name")
         log("Imported $saved macro(s) from $path (existing macros with the same name were replaced)")
-        setState { copy(macros = macroStore.loadAll()) }
+        reloadMacros()
     }
 
     fun loadMacroToEditor(macro: Macro) {
@@ -565,7 +596,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
     private fun reloadCustomButtons() {
         val buttons = customButtonStore.loadAll()
         setState { copy(customButtons = buttons) }
-        hotkeys.update(buttons.mapNotNull { it.shortcut }, ::log)
+        updateHotkeys()
     }
 
     fun saveCustomButton(button: CustomButton, replacedName: String? = null) {
@@ -573,11 +604,13 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
             log("Custom button needs a name and a command")
             return
         }
-        val clash = state.customButtons.firstOrNull {
-            button.shortcut != null && it.shortcut == button.shortcut && it.name != replacedName
+        val owner = button.shortcut?.let { shortcut ->
+            state.customButtons.firstOrNull { it.shortcut == shortcut && it.name != replacedName }
+                ?.let { "button '${it.name}'" }
+                ?: state.macros.firstOrNull { it.shortcut == shortcut }?.let { "macro '${it.name}'" }
         }
-        if (clash != null) {
-            log("Shortcut ${button.shortcut} is already used by '${clash.name}'")
+        if (owner != null) {
+            log("Shortcut ${button.shortcut} is already used by $owner")
             return
         }
         if (!customButtonStore.save(button)) {

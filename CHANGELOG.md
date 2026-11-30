@@ -16,6 +16,7 @@
 - Macros: "Repeat" plays a macro a set number of times or until stopped, and "Speed" (0.5x, 1x, 2x) scales the waits between steps. Both are saved. "Last run" shows the number of runs per device and which run failed, and Copy as CLI wraps the steps in a loop.
 - Macros: a "Run macro" step plays another saved macro in place, so shared parts like logging in live in one macro. Add it from the "Step type" dropdown or with the new button on a saved macro. Missing macros and macros that call themselves are reported before anything runs, failures inside a nested macro point at the step that called it, and Copy as CLI inlines nested macros.
 - Macros: the "Record device touches" switch also records taps, swipes and long presses made on the first target's screen (read with getevent). Only the first finger is recorded, and the device should be in its natural orientation.
+- Macros: saved macros can have a global keyboard shortcut (keyboard button on the row), checked for clashes with custom buttons. The tray menu has a Macros submenu to play or stop a macro.
 
 ## 1.0.9 (2026-11-30)
 

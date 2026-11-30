@@ -58,8 +58,9 @@ Current state: `playMacro` runs each step through `CommandLauncher.runAdbShell`,
     - `macro:<name>` step calls another saved macro; detect cycles before running.
 13. ✅ **Record from the physical device**
     - Capture touches with `adb shell getevent -lt`, convert to tap and swipe steps using the input device range from `getevent -p`.
-14. **Macro shortcuts and tray entry**
+14. ✅ **Macro shortcuts and tray entry**
     - Add optional `Shortcut` to `Macro` (stored in `MacroStore`), list macros in the tray menu. Depends on Phase 3 step 15.
+    - Done on the existing `GlobalHotkeys` before step 15; move macro shortcuts to the generalized registry there.
 
 ## Phase 3: Global shortcuts for more features
 
