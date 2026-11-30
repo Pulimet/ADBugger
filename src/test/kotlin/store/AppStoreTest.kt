@@ -457,6 +457,32 @@ class AppStoreTest {
     }
 
     @Test
+    fun `macro records commands and delays, saves and plays`() = run {
+        selectTarget()
+        store.onMacroRecordToggle()
+        store.onBackClick()
+        store.addMacroDelay(250)
+        store.onTapClick(1, 2)
+        store.onMacroRecordToggle()
+        assertEquals(
+            listOf(
+                model.MacroStep.Command("input keyevent 4"),
+                model.MacroStep.Delay(250),
+                model.MacroStep.Command("input tap 1 2"),
+            ),
+            store.state.macroSteps
+        )
+        store.saveMacro("m1")
+        assertEquals(listOf("m1"), store.state.macros.map { it.name })
+        store.playMacro(store.state.macroSteps)
+        advanceUntilIdle()
+        coVerify { terminal.runShell(listOf("S1"), "input tap 1 2") }
+        assertFalse(store.state.isMacroPlaying)
+        store.deleteMacro("m1")
+        assertTrue(store.state.macros.isEmpty())
+    }
+
+    @Test
     fun `empty deep link is logged`() = run {
         selectTarget(); selectPackage()
         store.onOpenDeepLink("  ")

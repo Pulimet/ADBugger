@@ -322,6 +322,10 @@ class Terminal(private val launcher: CommandLauncher) {
         launcher.runAdbShell(selectedTarget, InputCommands.sendInputCommand(value))
     }
 
+    suspend fun runShell(selectedTarget: List<String>, command: String) {
+        launcher.runAdbShell(selectedTarget, command)
+    }
+
     suspend fun sendTap(selectedTarget: List<String>, x: Int, y: Int) {
         launcher.runAdbShell(selectedTarget, InputCommands.getTap(x, y))
     }

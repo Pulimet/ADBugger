@@ -6,6 +6,7 @@
         <string name="side_permissions">Permissions</string>
         <string name="side_keyboard">Keyboard</string>
         <string name="side_ports">Ports</string>
+        <string name="side_macros">Macros</string>
         <string name="side_scaling">Scaling</string>
         <string name="side_logcat">Logcat</string>
         <string name="side_adb_ogs">ADB Logs</string>

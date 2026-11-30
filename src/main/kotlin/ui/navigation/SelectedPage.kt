@@ -15,6 +15,7 @@ import store.AppStore
 import ui.navigation.sidebar.MenuItemId
 import ui.sections.AdbLogsPage
 import ui.sections.DevicePropsPage
+import ui.sections.MacrosPage
 import ui.sections.PermissionsPage
 import ui.sections.PortsPage
 import ui.sections.ScalingPage
@@ -56,6 +57,7 @@ fun SelectedPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) 
             MenuItemId.LOGS -> AdbLogsPage(pageModifier)
             MenuItemId.PROPS -> DevicePropsPage(pageModifier)
             MenuItemId.MISC -> MiscPage(pageModifier)
+            MenuItemId.MACROS -> MacrosPage(pageModifier)
             MenuItemId.SETTINGS -> SettingsPage(pageModifier)
         }
     }

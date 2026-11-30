@@ -3,6 +3,7 @@
 ## 1.0.6 (2026-11-30)
 
 - Linux support: added a DEB package target (`./gradlew packageDeb`) and a Linux job in the release workflow that publishes `ADBugger-<version>.deb` (issue #37).
+- Macros: new Macros page records taps, swipes, keys and text with the timing between them (plus manual delays), and saves, edits, plays and deletes macros on the selected targets.
 - Screen recording: a Record/Stop button in the top bar and tray runs `adb shell screenrecord` on the selected targets (up to 180 seconds), then pulls the MP4 to the Desktop.
 - Theme switching: added a light theme. Toggle it in Settings; the choice is saved. Colors now come from switchable palettes in `MyColors`, and hardcoded white/gray text colors were replaced with theme tokens.
 - Input page: send taps and swipes (pixel coordinates, swipe duration) to the selected targets via `input tap` and `input swipe`. A phone-shaped card sends a tap on click and a swipe on drag, scaled to the device resolution (editable, default 1080x2400).

@@ -1,0 +1,20 @@
+<resources>
+    <string name="macros_title">Macros</string>
+    <string name="macros_hint">Press Record, then use the Keyboard page or the top bar buttons. Taps, swipes, keys and text are captured with the time between them.</string>
+    <string name="macros_btn_record">Record</string>
+    <string name="macros_btn_stop_record">Stop</string>
+    <string name="macros_btn_play">Play</string>
+    <string name="macros_btn_stop_play">Stop</string>
+    <string name="macros_btn_clear">Clear</string>
+    <string name="macros_btn_save">Save</string>
+    <string name="macros_btn_edit">Edit</string>
+    <string name="macros_btn_delete">Delete</string>
+    <string name="macros_btn_add_delay">Add delay</string>
+    <string name="macros_label_delay">Delay ms</string>
+    <string name="macros_label_name">Macro name</string>
+    <string name="macros_steps">Steps (%1$d)</string>
+    <string name="macros_saved">Saved macros</string>
+    <string name="macros_saved_item">%1$s (%2$d steps)</string>
+    <string name="macros_empty_steps">No steps yet</string>
+    <string name="macros_empty_saved">No saved macros</string>
+</resources>

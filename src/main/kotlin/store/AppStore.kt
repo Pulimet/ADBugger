@@ -19,7 +19,13 @@ import model.TargetInfo
 import pref.preference
 import terminal.Terminal
 import ui.navigation.sidebar.MenuItemId
+import utils.Escaping
 import utils.KeysConverter
+import model.Macro
+import model.MacroStep
+import pref.MacroStore
+import terminal.commands.AmCommands
+import terminal.commands.InputCommands
 import kotlin.coroutines.CoroutineContext
 
 class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) : CoroutineScope {
@@ -29,6 +35,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         const val ALL_DEVICES = "All Devices / Emulators"
         const val PACKAGE_NONE = "Target not selected"
         const val EMULATOR_NONE = "Emulator not selected"
+        const val MIN_RECORDED_DELAY_MS = 100L
     }
 
     val version = "1.0.6"
@@ -36,6 +43,9 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
     var state: AppState by mutableStateOf(initialState())
         private set
 
+    private val macroStore by lazy { MacroStore() }
+    private var macroPlayJob: Job? = null
+    private var lastMacroStepAt = 0L
     private var logcatJob: Job? = null
     private var logcatActivitiesJob: Job? = null
     private var favoritePackagesPref: List<String> by preference("favoritePackages", emptyList())
@@ -58,6 +68,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         launch { getEnvironmentVariables() }
         setState { copy(favoritePackages = convertToPackageList(favoritePackagesPref)) }
         setState { copy(selectedPackage = selectedPackagePref) }
+        setState { copy(macros = macroStore.loadAll()) }
     }
 
     // State
@@ -92,7 +103,11 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         val deviceProps: List<String> = listOf(),
         val deviceFeatures: List<String> = listOf(),
         val permissions: List<String> = listOf(),
-        val launchExtras: List<Extras> = listOf()
+        val launchExtras: List<Extras> = listOf(),
+        val isMacroRecording: Boolean = false,
+        val isMacroPlaying: Boolean = false,
+        val macroSteps: List<MacroStep> = listOf(),
+        val macros: List<Macro> = listOf()
     )
 
     // Logs
@@ -104,6 +119,87 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         val newList = ArrayList(state.adbLogs)
         newList.add(log)
         setState { copy(adbLogs = newList) }
+    }
+
+    // Macros
+    private fun textCommand(value: String) =
+        InputCommands.sendTextCommand("\"${Escaping.escapeForAdbShellInputText(value)}\"")
+
+    private fun recordMacroCommand(command: String) {
+        if (!state.isMacroRecording) return
+        val now = System.currentTimeMillis()
+        val gap = now - lastMacroStepAt
+        lastMacroStepAt = now
+        val steps = ArrayList(state.macroSteps)
+        if (steps.isNotEmpty() && gap >= MIN_RECORDED_DELAY_MS) steps.add(MacroStep.Delay(gap))
+        steps.add(MacroStep.Command(command))
+        setState { copy(macroSteps = steps) }
+    }
+
+    fun onMacroRecordToggle() {
+        if (state.isMacroRecording) {
+            setState { copy(isMacroRecording = false) }
+            return
+        }
+        lastMacroStepAt = System.currentTimeMillis()
+        setState { copy(isMacroRecording = true, macroSteps = emptyList()) }
+    }
+
+    fun addMacroDelay(ms: Long) {
+        if (ms <= 0) return
+        setState { copy(macroSteps = macroSteps + MacroStep.Delay(ms)) }
+    }
+
+    fun removeMacroStep(index: Int) {
+        if (index !in state.macroSteps.indices) return
+        setState { copy(macroSteps = macroSteps.filterIndexed { i, _ -> i != index }) }
+    }
+
+    fun clearMacroSteps() {
+        setState { copy(macroSteps = emptyList()) }
+    }
+
+    fun saveMacro(name: String) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty() || state.macroSteps.isEmpty()) {
+            log("Macro needs a name and at least one step")
+            return
+        }
+        if (!macroStore.save(Macro(trimmed, state.macroSteps))) {
+            log("Macro is too long or its name is invalid")
+            return
+        }
+        setState { copy(macros = macroStore.loadAll()) }
+    }
+
+    fun deleteMacro(name: String) {
+        macroStore.delete(name)
+        setState { copy(macros = macroStore.loadAll()) }
+    }
+
+    fun loadMacroToEditor(macro: Macro) {
+        setState { copy(macroSteps = macro.steps, isMacroRecording = false) }
+    }
+
+    fun playMacro(steps: List<MacroStep>) {
+        if (state.isMacroPlaying || state.isMacroRecording || steps.isEmpty()) return
+        setState { copy(isMacroPlaying = true) }
+        macroPlayJob = launch {
+            try {
+                steps.forEach {
+                    when (it) {
+                        is MacroStep.Delay -> delay(it.ms)
+                        is MacroStep.Command -> terminal.runShell(state.selectedTargetsList, it.command)
+                    }
+                }
+            } finally {
+                setState { copy(isMacroPlaying = false) }
+            }
+        }
+    }
+
+    fun stopMacro() {
+        macroPlayJob?.cancel()
     }
 
     // Navigation
@@ -263,30 +359,37 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
     }
 
     fun onHomeClick() {
+        recordMacroCommand(AmCommands.getShowHome())
         launch { terminal.showHome(state.selectedTargetsList) }
     }
 
     fun onSettingsClick() {
+        recordMacroCommand(AmCommands.getShowSettings())
         launch { terminal.showSettings(state.selectedTargetsList) }
     }
 
     fun onRecentClick() {
+        recordMacroCommand(InputCommands.getShowRecentApps())
         launch { terminal.showRecentApps(state.selectedTargetsList) }
     }
 
     fun onBackClick() {
+        recordMacroCommand(InputCommands.getPressBack())
         launch { terminal.pressBack(state.selectedTargetsList) }
     }
 
     fun onTabClick() {
+        recordMacroCommand(InputCommands.getPressTab())
         launch { terminal.pressTab(state.selectedTargetsList) }
     }
 
     fun onEnterClick() {
+        recordMacroCommand(InputCommands.getPressEnter())
         launch { terminal.pressEnter(state.selectedTargetsList) }
     }
 
     fun onPowerClick() {
+        recordMacroCommand(InputCommands.getPressPower())
         launch { terminal.pressPower(state.selectedTargetsList) }
     }
 
@@ -318,50 +421,60 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
     }
 
     fun onUpClick() {
+        recordMacroCommand(InputCommands.getUp())
         launch { terminal.pressUp(state.selectedTargetsList) }
     }
 
     fun onDownClick() {
+        recordMacroCommand(InputCommands.getDown())
         launch { terminal.pressDown(state.selectedTargetsList) }
     }
 
     fun onLeftClick() {
+        recordMacroCommand(InputCommands.getLeft())
         launch { terminal.pressLeft(state.selectedTargetsList) }
     }
 
     fun onRightClick() {
+        recordMacroCommand(InputCommands.getRight())
         launch { terminal.pressRight(state.selectedTargetsList) }
     }
 
 
     fun onBackSpaceClick() {
+        recordMacroCommand(InputCommands.getDelete())
         launch { terminal.pressDelete(state.selectedTargetsList) }
     }
 
 
     fun onSendTextClick(value: String) {
+        recordMacroCommand(textCommand(value))
         launch { terminal.sendText(state.selectedTargetsList, value) }
     }
 
     fun onSendInputClick(value: Int) {
+        recordMacroCommand(InputCommands.sendInputCommand(value))
         launch { terminal.sendInput(state.selectedTargetsList, value) }
     }
 
     fun onTapClick(x: Int, y: Int) {
+        recordMacroCommand(InputCommands.getTap(x, y))
         launch { terminal.sendTap(state.selectedTargetsList, x, y) }
     }
 
     fun onSwipeClick(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Int) {
+        recordMacroCommand(InputCommands.getSwipe(x1, y1, x2, y2, durationMs))
         launch { terminal.sendSwipe(state.selectedTargetsList, x1, y1, x2, y2, durationMs) }
     }
 
     fun onNumberClick(i: Int) {
+        recordMacroCommand(InputCommands.sendInputCommand(i + 7))
         launch { terminal.sendInputNum(state.selectedTargetsList, i) }
     }
 
     fun onLetterClick(letter: String) {
         val key = KeysConverter.convertLetterToKeyCode(letter)
-
+        recordMacroCommand(InputCommands.sendInputCommand(key))
         launch { terminal.sendInput(state.selectedTargetsList, key) }
     }
 
@@ -379,11 +492,13 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         }
         val key: Int = KeysConverter.covertEventKeyToKeyCode(event)
         if (key != -1) {
+            recordMacroCommand(InputCommands.sendInputCommand(key))
             launch { terminal.sendInput(state.selectedTargetsList, key) }
             return true
         }
         val char = KeysConverter.convertEventKeyToChar(event)
         if (char.isNotEmpty()) {
+            recordMacroCommand(textCommand(char))
             launch { terminal.sendText(state.selectedTargetsList, char) }
             return true
         }
