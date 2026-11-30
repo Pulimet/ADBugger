@@ -64,7 +64,7 @@ Current state: `playMacro` runs each step through `CommandLauncher.runAdbShell`,
 
 ## Phase 3: Global shortcuts for more features
 
-15. **Generalize the hotkey registry**
+15. ✅ **Generalize the hotkey registry**
     - New sealed type `ShortcutAction { CustomButton(name), Macro(name), BuiltIn(id) }`.
     - New `ShortcutStore` mapping `Shortcut` to `ShortcutAction`; one clash check across all actions.
     - `GlobalHotkeys` dispatches to `AppStore.runShortcutAction`.

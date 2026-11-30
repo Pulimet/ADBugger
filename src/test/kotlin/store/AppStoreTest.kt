@@ -51,6 +51,8 @@ class AppStoreTest {
         Pref.prefs.clear()
         Pref.prefs.node("macros").clear()
         Pref.prefs.node("macroShortcuts").clear()
+        Pref.prefs.node("shortcuts").clear()
+        Pref.prefs.node("customButtons").clear()
         store = newStore()
     }
 
@@ -806,7 +808,7 @@ class AppStoreTest {
         store.saveMacro("two")
         store.setMacroShortcut("one", ctrlM)
         store.saveMacro("one")
-        assertEquals(ctrlM, pref.MacroStore().loadAll().first { it.name == "one" }.shortcut)
+        assertEquals(ctrlM, pref.ShortcutStore().loadAll().entries.first { it.value == model.ShortcutAction.Macro("one") }.key)
         io.mockk.verify { hotkeys.update(match { ctrlM in it }, any()) }
 
         store.setMacroShortcut("two", ctrlM)
@@ -822,6 +824,29 @@ class AppStoreTest {
         store.deleteMacro("one")
         store.saveMacro("one")
         assertNull(store.state.macros.first { it.name == "one" }.shortcut)
+    }
+
+    @Test
+    fun `legacy shortcuts are migrated and a renamed button keeps its shortcut`() = run {
+        val f5 = model.Shortcut(alt = true, key = "F5")
+        val f6 = model.Shortcut(alt = true, key = "F6")
+        Pref.prefs.node("customButtons").put("old", "ADB_SHELL|Ctrl+B|true")
+        Pref.prefs.node("macroShortcuts").put("mac", "Alt+F5")
+        pref.MacroStore().save(model.Macro("mac", listOf(MacroStep.Command("true"))))
+        store = newStore()
+        store.onLaunchedEffect()
+        assertEquals(model.ShortcutAction.CustomButton("old"), store.state.shortcuts[model.Shortcut(ctrl = true, key = "B")])
+        assertEquals(f5, store.state.macros.single { it.name == "mac" }.shortcut)
+        assertEquals(0, Pref.prefs.node("macroShortcuts").keys().size)
+        assertTrue(Pref.prefs.node("customButtons").get("old", "").startsWith("ADB_SHELL||"))
+
+        val renamed = store.state.customButtons.first { it.name == "old" }.copy(name = "new", shortcut = model.Shortcut(ctrl = true, key = "B"))
+        store.saveCustomButton(renamed, replacedName = "old")
+        assertEquals(model.ShortcutAction.CustomButton("new"), store.state.shortcuts[model.Shortcut(ctrl = true, key = "B")])
+        assertTrue(store.assignShortcut(model.ShortcutAction.BuiltIn("X"), f6))
+        assertFalse(store.assignShortcut(model.ShortcutAction.Macro("mac"), f6))
+        store.deleteMacro("mac"); store.deleteCustomButton("new")
+        assertEquals(setOf(f6), store.state.shortcuts.keys)
     }
 
     @Test

@@ -343,19 +343,28 @@ class MacroTest {
     }
 
     @Test
-    fun `macro store keeps shortcuts apart from the steps`() {
-        val node = java.util.prefs.Preferences.userRoot().node("adbuggerTestMacros14")
-        val shortcuts = node.node("shortcuts")
-        node.clear(); shortcuts.clear()
-        val store = pref.MacroStore(node, shortcuts)
-        store.save(Macro("m", listOf(MacroStep.Command("true")), Shortcut(alt = true, key = "F5")))
-        assertNull(store.loadAll().single().shortcut)
-        store.setShortcut("m", Shortcut(alt = true, key = "F5"))
-        assertEquals(Macro("m", listOf(MacroStep.Command("true")), Shortcut(alt = true, key = "F5")), store.loadAll().single())
-        store.delete("m")
-        assertEquals(emptyList<Macro>(), store.loadAll())
-        assertEquals(0, shortcuts.keys().size)
-        node.removeNode()
+    fun `shortcut store keeps one shortcut per action, renames and migrates legacy data`() {
+        val root = java.util.prefs.Preferences.userRoot().node("adbuggerTestShortcuts15")
+        val node = root.node("shortcuts"); val legacy = root.node("legacy")
+        node.clear(); legacy.clear()
+        legacy.put("m", "Alt+F5")
+        val store = pref.ShortcutStore(node, legacy)
+        val button = CustomButton("b", CustomButtonType.ADB_SHELL, "true", Shortcut(ctrl = true, key = "B"))
+        assertTrue(store.migrateLegacy(listOf(button)))
+        assertFalse(store.migrateLegacy(listOf(button)))
+        assertEquals(0, legacy.keys().size)
+        val macro = ShortcutAction.Macro("m")
+        assertEquals(
+            mapOf(Shortcut(ctrl = true, key = "B") to ShortcutAction.CustomButton("b"), Shortcut(alt = true, key = "F5") to macro),
+            store.loadAll()
+        )
+        store.set(macro, Shortcut(alt = true, key = "F6"))
+        store.rename(macro, ShortcutAction.Macro("n"))
+        assertEquals(Shortcut(alt = true, key = "F6"), store.loadAll().entries.first { it.value == ShortcutAction.Macro("n") }.key)
+        assertEquals(2, store.loadAll().size)
+        assertEquals(ShortcutAction.BuiltIn("X"), ShortcutAction.decode(ShortcutAction.BuiltIn("X").encode()))
+        assertNull(ShortcutAction.decode("bogus:x"))
+        root.removeNode()
     }
 
     @Test

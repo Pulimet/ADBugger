@@ -52,7 +52,8 @@ data class CustomButton(
     val command: String,
     val shortcut: Shortcut? = null
 ) {
-    fun encode() = "${type.name}|${shortcut ?: ""}|$command"
+    // The shortcut is owned by ShortcutStore, the middle field is only read to migrate old data
+    fun encode() = "${type.name}||$command"
 
     companion object {
         fun decode(name: String, raw: String): CustomButton? {

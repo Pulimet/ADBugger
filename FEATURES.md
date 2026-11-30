@@ -53,7 +53,7 @@ Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**.
 
 ### Custom buttons
 - Save adb shell, local shell or Terminal window commands as buttons, seeded with samples.
-- Optional global shortcuts (modifier plus letter, digit or F1-F12) work while other apps are focused. macOS needs the Accessibility permission.
+- Optional global shortcuts (modifier plus letter, digit or F1-F12) work while other apps are focused. macOS needs the Accessibility permission. All shortcuts live in one registry, so a shortcut can only belong to one action (custom button, macro or built-in action).
 
 ### Shell
 - Run any command on this computer from the Shell page: output (stdout and stderr) streams live, Stop kills the process, Up/Down recall history, and `cd` changes the working directory for later commands. Every command runs in one long lived zsh session, so `cd`, `export`, aliases and functions (for example `prx`) carry over. The session loads `~/.zprofile` and `~/.zshrc` when they exist; a switch at the top turns this off and restarts the session. Typing `exit` ends the session and the next command starts a new one.

@@ -53,6 +53,8 @@ import model.TouchRecorder
 import pref.CustomButtonStore
 import pref.DeepLinkStore
 import pref.MacroStore
+import pref.ShortcutStore
+import model.ShortcutAction
 import terminal.commands.AmCommands
 import terminal.commands.InputCommands
 import kotlin.coroutines.CoroutineContext
@@ -87,10 +89,8 @@ class AppStore(
     private val macroStore by lazy { MacroStore() }
     private val customButtonStore by lazy { CustomButtonStore() }
     private val deepLinkStore by lazy { DeepLinkStore() }
-    private val hotkeys = hotkeysFactory { shortcut ->
-        state.customButtons.filter { it.shortcut == shortcut }.forEach(::runCustomButton)
-        state.macros.firstOrNull { it.shortcut == shortcut }?.let { playMacro(it.steps) }
-    }
+    private val shortcutStore by lazy { ShortcutStore() }
+    private val hotkeys = hotkeysFactory { shortcut -> state.shortcuts[shortcut]?.let(::runShortcutAction) }
     private var macroPlayJob: Job? = null
     private var macroTouchJob: Job? = null
     private var lastMacroStepAt = 0L
@@ -117,8 +117,9 @@ class AppStore(
         launch { getEnvironmentVariables() }
         setState { copy(favoritePackages = convertToPackageList(favoritePackagesPref)) }
         setState { copy(selectedPackage = selectedPackagePref) }
-        reloadMacros()
         customButtonStore.seedSamples()
+        migrateLegacyShortcuts()
+        reloadMacros()
         reloadCustomButtons()
         setState { copy(savedDeepLinks = deepLinkStore.loadAll()) }
     }
@@ -175,6 +176,7 @@ class AppStore(
         val macroSteps: List<MacroStep> = listOf(),
         val macros: List<Macro> = listOf(),
         val customButtons: List<CustomButton> = listOf(),
+        val shortcuts: Map<Shortcut, ShortcutAction> = mapOf(),
         val customButtonResult: CustomButtonResult? = null,
         val savedDeepLinks: List<DeepLink> = listOf(),
         val computerShellOutput: List<String> = listOf(),
@@ -341,32 +343,60 @@ class AppStore(
     }
 
     private fun reloadMacros() {
-        setState { copy(macros = macroStore.loadAll()) }
+        val shortcuts = shortcutStore.loadAll()
+        setState { copy(macros = macroStore.loadAll().map { it.withShortcut(shortcuts) }) }
         updateHotkeys()
     }
 
-    private fun updateHotkeys() {
-        hotkeys.update(state.customButtons.mapNotNull { it.shortcut } + state.macros.mapNotNull { it.shortcut }, ::log)
+    private fun Macro.withShortcut(all: Map<Shortcut, ShortcutAction>) =
+        copy(shortcut = all.entries.firstOrNull { it.value == ShortcutAction.Macro(name) }?.key)
+
+    private fun CustomButton.withShortcut(all: Map<Shortcut, ShortcutAction>) =
+        copy(shortcut = all.entries.firstOrNull { it.value == ShortcutAction.CustomButton(name) }?.key)
+
+    // Shortcuts of buttons and macros used to be stored with them, move them to the ShortcutStore once
+    private fun migrateLegacyShortcuts() {
+        val buttons = customButtonStore.loadAll()
+        if (shortcutStore.migrateLegacy(buttons)) {
+            buttons.filter { it.shortcut != null }.forEach { customButtonStore.save(it) }
+        }
     }
 
-    /** Who already uses [shortcut], ignoring the custom button or macro called [except]. */
-    private fun shortcutOwner(shortcut: Shortcut, except: String?): String? =
-        state.customButtons.firstOrNull { it.shortcut == shortcut && it.name != except }?.let { "button '${it.name}'" }
-            ?: state.macros.firstOrNull { it.shortcut == shortcut && it.name != except }?.let { "macro '${it.name}'" }
+    private fun updateHotkeys() {
+        val shortcuts = shortcutStore.loadAll()
+        setState { copy(shortcuts = shortcuts) }
+        hotkeys.update(shortcuts.keys, ::log)
+    }
+
+    /** Gives [action] the [shortcut] or removes it when null. Returns false when another action owns it. */
+    fun assignShortcut(action: ShortcutAction, shortcut: Shortcut?): Boolean {
+        val owner = shortcut?.let { state.shortcuts[it] }
+        if (owner != null && owner != action) {
+            log("Shortcut $shortcut is already used by ${owner.label()}")
+            return false
+        }
+        shortcutStore.set(action, shortcut)
+        reloadMacros()
+        reloadCustomButtons()
+        return true
+    }
+
+    fun runShortcutAction(action: ShortcutAction) {
+        when (action) {
+            is ShortcutAction.CustomButton -> state.customButtons.firstOrNull { it.name == action.name }?.let(::runCustomButton)
+            is ShortcutAction.Macro -> state.macros.firstOrNull { it.name == action.name }?.let { playMacro(it.steps) }
+            is ShortcutAction.BuiltIn -> log("Unknown action '${action.id}'")
+        }
+    }
 
     fun setMacroShortcut(name: String, shortcut: Shortcut?) {
         if (state.macros.none { it.name == name }) return
-        val owner = shortcut?.let { shortcutOwner(it, name) }
-        if (owner != null) {
-            log("Shortcut $shortcut is already used by $owner")
-            return
-        }
-        macroStore.setShortcut(name, shortcut)
-        reloadMacros()
+        assignShortcut(ShortcutAction.Macro(name), shortcut)
     }
 
     fun deleteMacro(name: String) {
         macroStore.delete(name)
+        shortcutStore.clear(ShortcutAction.Macro(name))
         reloadMacros()
     }
 
@@ -594,7 +624,8 @@ class AppStore(
 
     // Custom buttons
     private fun reloadCustomButtons() {
-        val buttons = customButtonStore.loadAll()
+        val shortcuts = shortcutStore.loadAll()
+        val buttons = customButtonStore.loadAll().map { it.withShortcut(shortcuts) }
         setState { copy(customButtons = buttons) }
         updateHotkeys()
     }
@@ -604,25 +635,27 @@ class AppStore(
             log("Custom button needs a name and a command")
             return
         }
-        val owner = button.shortcut?.let { shortcut ->
-            state.customButtons.firstOrNull { it.shortcut == shortcut && it.name != replacedName }
-                ?.let { "button '${it.name}'" }
-                ?: state.macros.firstOrNull { it.shortcut == shortcut }?.let { "macro '${it.name}'" }
-        }
-        if (owner != null) {
-            log("Shortcut ${button.shortcut} is already used by $owner")
+        val action = ShortcutAction.CustomButton(button.name)
+        val owner = button.shortcut?.let { state.shortcuts[it] }
+        if (owner != null && owner != action && owner != replacedName?.let { ShortcutAction.CustomButton(it) }) {
+            log("Shortcut ${button.shortcut} is already used by ${owner.label()}")
             return
         }
         if (!customButtonStore.save(button)) {
             log("Custom button is too long or its name is invalid")
             return
         }
-        if (replacedName != null && replacedName != button.name) customButtonStore.delete(replacedName)
+        if (replacedName != null && replacedName != button.name) {
+            customButtonStore.delete(replacedName)
+            shortcutStore.clear(ShortcutAction.CustomButton(replacedName))
+        }
+        shortcutStore.set(action, button.shortcut)
         reloadCustomButtons()
     }
 
     fun deleteCustomButton(name: String) {
         customButtonStore.delete(name)
+        shortcutStore.clear(ShortcutAction.CustomButton(name))
         reloadCustomButtons()
     }
 

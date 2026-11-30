@@ -21,8 +21,10 @@ class CustomButtonTest {
 
     @Test
     fun encodeDecodeKeepsPipesInCommand() {
-        val b = CustomButton("a", CustomButtonType.LOCAL_SHELL, "ls | grep x", Shortcut(shift = true, key = "1"))
+        val b = CustomButton("a", CustomButtonType.LOCAL_SHELL, "ls | grep x")
         assertEquals(b, CustomButton.decode("a", b.encode()))
+        // Old format with the shortcut inside is still read, for migration
+        assertEquals(Shortcut(shift = true, key = "1"), CustomButton.decode("a", "LOCAL_SHELL|Shift+1|ls")?.shortcut)
     }
 
     @Test
