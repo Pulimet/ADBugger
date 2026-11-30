@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## Unreleased (planned for 1.0.9)
 
 - UI and UX (user experience) pass over most pages: card based layouts with icons and short explanations of when to use what.
   - Welcome: slightly larger text.
