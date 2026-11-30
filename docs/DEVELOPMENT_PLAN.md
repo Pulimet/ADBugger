@@ -68,14 +68,14 @@ Current state: `playMacro` runs each step through `CommandLauncher.runAdbShell`,
     - New sealed type `ShortcutAction { CustomButton(name), Macro(name), BuiltIn(id) }`.
     - New `ShortcutStore` mapping `Shortcut` to `ShortcutAction`; one clash check across all actions.
     - `GlobalHotkeys` dispatches to `AppStore.runShortcutAction`.
-16. **Built-in actions catalog** (`BuiltInAction` enum, each mapped to an existing `AppStore` method)
+16. ✅ **Built-in actions catalog** (`BuiltInAction` enum, each mapped to an existing `AppStore` method)
     - Play or stop macro, toggle macro recording.
     - Screenshot, start or stop screen recording.
     - Restart selected app, clear data and restart.
     - Back, Home, Recents, Power.
     - Open deep link from clipboard, type clipboard text on device.
     - Toggle dark mode, rotation, airplane mode.
-    - Switch to next device profile (Phase 4 step 27), bug report bundle (step 19).
+    - Switch to next device profile (Phase 4 step 27), bug report bundle (step 19). Not done yet: add these two to `BuiltInAction` when those steps land.
     - Show or hide the app window.
 17. **Shortcuts settings page**
     - Table of actions with an editable shortcut field (reuse `Shortcut.parse`), conflict warnings, reset to defaults, export and import.

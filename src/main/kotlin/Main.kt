@@ -1,4 +1,5 @@
 import androidx.compose.material.Surface
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
@@ -20,6 +21,9 @@ fun main() = application {
     val model = remember { appStore }
 
     WindowPosition(windowState)
+    LaunchedEffect(model.state.windowToggleCount) {
+        if (model.state.windowToggleCount > 0) windowState.isMinimized = !windowState.isMinimized
+    }
     ApplicationTray(windowState)
 
     Window(

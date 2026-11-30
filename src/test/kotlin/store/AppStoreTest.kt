@@ -850,6 +850,37 @@ class AppStoreTest {
     }
 
     @Test
+    fun `built in actions run from shortcuts, toggles alternate and the clipboard is used`() = run {
+        selectTarget()
+        val ctrlB = model.Shortcut(ctrl = true, key = "B")
+        assertTrue(store.assignShortcut(model.BuiltInAction.BACK.action(), ctrlB))
+        onHotkey(ctrlB)
+        advanceUntilIdle()
+        coVerify { terminal.pressBack(listOf("S1")) }
+
+        store.clipboardReader = { "hello" }
+        store.runBuiltInAction(model.BuiltInAction.TYPE_CLIPBOARD_TEXT)
+        advanceUntilIdle()
+        coVerify { terminal.sendText(listOf("S1"), "hello") }
+
+        store.runBuiltInAction(model.BuiltInAction.TOGGLE_DARK_MODE)
+        store.runBuiltInAction(model.BuiltInAction.TOGGLE_DARK_MODE)
+        advanceUntilIdle()
+        coVerifyOrder {
+            terminal.setDarkModeOn(listOf("S1"))
+            terminal.setDarkModeOff(listOf("S1"))
+        }
+
+        store.clipboardReader = { null }
+        store.runBuiltInAction(model.BuiltInAction.TYPE_CLIPBOARD_TEXT)
+        assertTrue(logsList.any { "clipboard has no text" in it })
+
+        store.runBuiltInAction(model.BuiltInAction.TOGGLE_WINDOW)
+        assertEquals(1, store.state.windowToggleCount)
+        store.assignShortcut(model.BuiltInAction.BACK.action(), null)
+    }
+
+    @Test
     fun `macros export selected and import`() = run {
         store.onMacroRecordToggle(); store.onBackClick(); store.onMacroRecordToggle()
         store.saveMacro("one")

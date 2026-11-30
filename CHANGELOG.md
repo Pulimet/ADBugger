@@ -18,6 +18,7 @@
 - Macros: the "Record device touches" switch also records taps, swipes and long presses made on the first target's screen (read with getevent). Only the first finger is recorded, and the device should be in its natural orientation.
 - Macros: saved macros can have a global keyboard shortcut (keyboard button on the row), checked for clashes with custom buttons. The tray menu has a Macros submenu to play or stop a macro.
 - Shortcuts: one registry (`ShortcutStore`) now owns every global shortcut and maps it to an action (custom button, macro or built-in). A shortcut can belong to only one action, and existing custom button and macro shortcuts are migrated automatically.
+- Shortcuts: built-in actions catalog (`BuiltInAction`) that can be bound to global shortcuts: play or stop the editor macro, toggle macro recording, screenshot, toggle screen recording, restart app, clear data and restart, Back, Home, Recents, Power, open deep link from clipboard, type clipboard text, toggle dark mode, auto rotation and airplane mode, and show or hide the window. Switch device profile and bug report bundle will be added with Phase 4 steps 27 and 19.
 
 ## 1.0.9 (2026-11-30)
 

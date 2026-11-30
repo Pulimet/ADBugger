@@ -16,7 +16,10 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
+import model.BuiltInAction
 import model.ExtraType
+import java.awt.Toolkit
+import java.awt.datatransfer.DataFlavor
 import model.Extras
 import model.Package
 import model.RunEmulatorParams
@@ -177,6 +180,8 @@ class AppStore(
         val macros: List<Macro> = listOf(),
         val customButtons: List<CustomButton> = listOf(),
         val shortcuts: Map<Shortcut, ShortcutAction> = mapOf(),
+        /** Main.kt shows or hides the window each time this changes. */
+        val windowToggleCount: Int = 0,
         val customButtonResult: CustomButtonResult? = null,
         val savedDeepLinks: List<DeepLink> = listOf(),
         val computerShellOutput: List<String> = listOf(),
@@ -385,7 +390,52 @@ class AppStore(
         when (action) {
             is ShortcutAction.CustomButton -> state.customButtons.firstOrNull { it.name == action.name }?.let(::runCustomButton)
             is ShortcutAction.Macro -> state.macros.firstOrNull { it.name == action.name }?.let { playMacro(it.steps) }
-            is ShortcutAction.BuiltIn -> log("Unknown action '${action.id}'")
+            is ShortcutAction.BuiltIn -> BuiltInAction.fromId(action.id)?.let(::runBuiltInAction)
+                ?: log("Unknown action '${action.id}'")
+        }
+    }
+
+    // Toggles are remembered here because the device state is not read back
+    private var darkModeOn = false
+    private var autoRotationOn = true
+    private var airplaneModeOn = false
+
+    internal var clipboardReader: () -> String? = {
+        runCatching {
+            Toolkit.getDefaultToolkit().systemClipboard.getData(DataFlavor.stringFlavor) as? String
+        }.getOrNull()
+    }
+
+    fun runBuiltInAction(action: BuiltInAction) {
+        when (action) {
+            BuiltInAction.PLAY_STOP_MACRO -> if (state.isMacroPlaying) stopMacro() else playMacro(state.macroSteps)
+            BuiltInAction.TOGGLE_MACRO_RECORDING -> onMacroRecordToggle()
+            BuiltInAction.SCREENSHOT -> onSnapClick()
+            BuiltInAction.TOGGLE_SCREEN_RECORDING -> onRecordClick()
+            BuiltInAction.RESTART_APP -> onRestartClick()
+            BuiltInAction.CLEAR_DATA_AND_RESTART -> onClearAndRestartClick()
+            BuiltInAction.BACK -> onBackClick()
+            BuiltInAction.HOME -> onHomeClick()
+            BuiltInAction.RECENTS -> onRecentClick()
+            BuiltInAction.POWER -> onPowerClick()
+            BuiltInAction.OPEN_DEEP_LINK_FROM_CLIPBOARD -> onOpenDeepLink(clipboardReader().orEmpty())
+            BuiltInAction.TYPE_CLIPBOARD_TEXT -> {
+                val text = clipboardReader()
+                if (text.isNullOrEmpty()) log("The clipboard has no text") else onSendTextClick(text)
+            }
+            BuiltInAction.TOGGLE_DARK_MODE -> {
+                darkModeOn = !darkModeOn
+                if (darkModeOn) onNightClick() else onDayClick()
+            }
+            BuiltInAction.TOGGLE_ROTATION -> {
+                autoRotationOn = !autoRotationOn
+                if (autoRotationOn) onRotationAutoTurnOn() else onRotationAutoTurnOff()
+            }
+            BuiltInAction.TOGGLE_AIRPLANE_MODE -> {
+                airplaneModeOn = !airplaneModeOn
+                if (airplaneModeOn) onAirplaneOn() else onAirplaneOff()
+            }
+            BuiltInAction.TOGGLE_WINDOW -> setState { copy(windowToggleCount = windowToggleCount + 1) }
         }
     }
 
