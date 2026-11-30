@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Macros: the target devices are resolved once when playback starts (instead of querying `adb devices` before every step), and playback stops with a log message when no device is connected.
+
 ## 1.0.9 (2026-11-30)
 
 - UI and UX (user experience) pass over most pages: card based layouts with icons and short explanations of when to use what.

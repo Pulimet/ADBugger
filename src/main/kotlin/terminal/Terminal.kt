@@ -349,6 +349,10 @@ class Terminal(private val launcher: CommandLauncher) {
         launcher.runAdbShell(selectedTarget, InputCommands.sendInputCommand(value))
     }
 
+    /** The selected serials, or every connected device when none is selected. */
+    suspend fun resolveTargets(selectedTarget: List<String>): List<String> =
+        selectedTarget.ifEmpty { launcher.devicesInfo().map { it.serial } }
+
     suspend fun runShell(selectedTarget: List<String>, command: String) {
         launcher.runAdbShell(selectedTarget, command)
     }

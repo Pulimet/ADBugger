@@ -239,6 +239,13 @@ class TerminalTest {
     }
 
     @Test
+    fun `resolveTargets keeps the selection or falls back to connected devices`() = runBlocking {
+        devices("A", "B")
+        assertEquals(listOf("S1"), terminal.resolveTargets(sel))
+        assertEquals(listOf("A", "B"), terminal.resolveTargets(emptyList()))
+    }
+
+    @Test
     fun `callbacks are forwarded to launcher`() {
         val logSlot = slot<(String) -> Unit>()
         io.mockk.verify { launcher.setupCallBacks(capture(logSlot), any()) }

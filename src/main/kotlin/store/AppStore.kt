@@ -275,10 +275,15 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         setState { copy(isMacroPlaying = true) }
         macroPlayJob = launch {
             try {
+                val serials = terminal.resolveTargets(state.selectedTargetsList)
+                if (serials.isEmpty()) {
+                    log("Macro not played: no device connected")
+                    return@launch
+                }
                 steps.forEach {
                     when (it) {
                         is MacroStep.Delay -> delay(it.ms)
-                        is MacroStep.Command -> terminal.runShell(state.selectedTargetsList, it.command)
+                        is MacroStep.Command -> terminal.runShell(serials, it.command)
                     }
                 }
             } finally {

@@ -2,6 +2,8 @@
 
 Step by step plan for new features, macro improvements and global shortcuts. Phases are ordered by priority and dependency. Each step follows the existing flow: command builder in `terminal/commands`, logic in `store/AppStore.kt`, UI in `ui/sections`, strings in `composeResources/values`, tests in `src/test/kotlin`, and docs in `FEATURES.md` and `CHANGELOG.md`.
 
+Status: ✅ done. Steps without a mark are not started.
+
 Conventions for every step:
 
 - Use theme tokens (`MyColors`, `Dimensions`, `Motion`) and existing widgets, no hardcoded colors.
@@ -14,7 +16,7 @@ Conventions for every step:
 
 Current state: `playMacro` runs each step through `CommandLauncher.runAdbShell`, which loops over serials one by one.
 
-1. **Resolve targets once per run**
+1. ✅ **Resolve targets once per run**
    - In `AppStore.playMacro`, resolve serials at start: `selectedTargetsList.ifEmpty { devicesInfo().map { it.serial } }`.
    - Avoids one `adb devices` call per step when no target is selected.
 2. **Run steps in parallel across devices**

@@ -474,12 +474,24 @@ class AppStoreTest {
         )
         store.saveMacro("m1")
         assertEquals(listOf("m1"), store.state.macros.map { it.name })
+        coEvery { terminal.resolveTargets(listOf("S1")) } returns listOf("S1")
         store.playMacro(store.state.macroSteps)
         advanceUntilIdle()
+        coVerify(exactly = 1) { terminal.resolveTargets(any()) }
         coVerify { terminal.runShell(listOf("S1"), "input tap 1 2") }
         assertFalse(store.state.isMacroPlaying)
         store.deleteMacro("m1")
         assertTrue(store.state.macros.isEmpty())
+    }
+
+    @Test
+    fun `macro is not played when no device is connected`() = run {
+        coEvery { terminal.resolveTargets(emptyList()) } returns emptyList()
+        store.playMacro(listOf(model.MacroStep.Command("input keyevent 4")))
+        advanceUntilIdle()
+        coVerify(exactly = 0) { terminal.runShell(any(), any()) }
+        assertFalse(store.state.isMacroPlaying)
+        assertTrue(store.state.adbLogs.any { "no device connected" in it })
     }
 
     @Test
