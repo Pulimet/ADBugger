@@ -19,12 +19,12 @@ repositories {
 dependencies {
     implementation(compose.desktop.currentOs)
     implementation("org.jetbrains.compose.components:components-resources:${property("compose.version")}")
-    implementation("org.jetbrains.compose.material:material-icons-core:1.7.3")
+    implementation(libs.material.icons.core)
 
     // Koin
-    implementation("co.touchlab:stately-concurrent-collections:2.1.0")
-    implementation("io.insert-koin:koin-core:4.2.2")
-    implementation("io.insert-koin:koin-compose:4.2.2")
+    implementation(libs.stately.concurrent.collections)
+    implementation(libs.koin.core)
+    implementation(libs.koin.compose)
 
     // Icons Packs
     listOf(
@@ -39,7 +39,7 @@ dependencies {
         "erikflowers-weather-icons",
         "css-gg"
     ).forEach {
-        implementation("br.com.devsrsouza.compose.icons:$it:1.1.1")
+        implementation("br.com.devsrsouza.compose.icons:$it:${libs.versions.composeIcons.get()}")
     }
 }
 
