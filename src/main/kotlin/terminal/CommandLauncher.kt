@@ -40,11 +40,15 @@ class CommandLauncher(private val cmd: Cmd) {
         return cmd.execute(command, log, path, timeoutSeconds).also { printResults(printResults, it) }
     }
 
-    suspend fun stream(command: String, workDir: String?, onLine: (String) -> Unit) =
-        cmd.stream(command, workDir, onLine)
+    suspend fun stream(
+        command: String,
+        workDir: String?,
+        env: Map<String, String> = emptyMap(),
+        onLine: (String) -> Unit,
+    ) = cmd.stream(command, workDir, env, onLine)
 
     suspend fun streamAdbShell(serial: String, command: String, onLine: (String) -> Unit) =
-        cmd.stream(cmd.joinPath(adbPath, "adb -s $serial shell ${quoteForHost(command)}"), null, onLine)
+        cmd.stream(cmd.joinPath(adbPath, "adb -s $serial shell ${quoteForHost(command)}"), null, onLine = onLine)
 
     // Keeps pipes, && and quotes in the command for the device shell instead of the host shell
     private fun quoteForHost(command: String) =

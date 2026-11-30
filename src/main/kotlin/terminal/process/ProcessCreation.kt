@@ -95,11 +95,17 @@ class ProcessCreation {
         else path + (if (PlatformX.isWindows) "\\" else "/") + command
 
     // Runs a shell command with stdout and stderr merged, streaming every line. Cancelling the coroutine kills the process
-    suspend fun streamCommand(command: String, workDir: String?, callback: (String) -> Unit): Int =
+    suspend fun streamCommand(
+        command: String,
+        workDir: String?,
+        env: Map<String, String> = emptyMap(),
+        callback: (String) -> Unit,
+    ): Int =
         withContext(Dispatchers.IO) {
             val builder = createProcessBuilder(command).apply {
                 redirectErrorStream(true)
                 if (workDir != null) directory(java.io.File(workDir))
+                environment().putAll(env)
             }
             val process = builder.start()
             try {

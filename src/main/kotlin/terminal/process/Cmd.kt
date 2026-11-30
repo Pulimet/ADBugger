@@ -81,8 +81,12 @@ class Cmd(private val processCreation: ProcessCreation) {
 
     fun joinPath(path: String, command: String): String = processCreation.joinPath(path, command)
 
-    suspend fun stream(command: String, workDir: String?, onLine: (String) -> Unit): Int =
-        processCreation.streamCommand(command, workDir, onLine)
+    suspend fun stream(
+        command: String,
+        workDir: String?,
+        env: Map<String, String> = emptyMap(),
+        onLine: (String) -> Unit,
+    ): Int = processCreation.streamCommand(command, workDir, env, onLine)
 
     suspend fun getEnvironmentVariables() = withContext(Dispatchers.IO) {
         processCreation.getEnvironmentVariables()
