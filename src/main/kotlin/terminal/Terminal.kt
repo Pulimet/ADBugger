@@ -367,7 +367,15 @@ class Terminal(private val launcher: CommandLauncher) {
     }
 
     suspend fun runShellStreaming(command: String, workDir: String?, onLine: (String) -> Unit): Int =
-        launcher.stream(command, workDir, onLine)
+        launcher.stream(withZshProfile(command), workDir, onLine)
+
+    // Loads ~/.zprofile and ~/.zshrc when they exist, so PATH, aliases and functions match a normal terminal
+    private fun withZshProfile(command: String): String {
+        if (System.getProperty("os.name").lowercase().contains("win")) return command
+        val quoted = "'${command.replace("'", "'\\''")}'"
+        val loader = "[ -f ~/.zprofile ] && . ~/.zprofile; [ -f ~/.zshrc ] && . ~/.zshrc; eval \"\$1\""
+        return "if command -v zsh >/dev/null 2>&1; then zsh -c '$loader' zsh $quoted; else $command; fi"
+    }
 
     /** Streams an adb shell command from each serial in turn, returning the first non-zero exit code. */
     suspend fun runDeviceShellStreaming(serials: List<String>, command: String, onLine: (String) -> Unit): Int {
