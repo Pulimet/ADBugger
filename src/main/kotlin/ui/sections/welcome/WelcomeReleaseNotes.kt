@@ -29,6 +29,8 @@ import net.alexandroid.adbugger.adbugger.generated.resources.welcome_v1_0_7
 import net.alexandroid.adbugger.adbugger.generated.resources.welcome_v1_0_7_desc
 import net.alexandroid.adbugger.adbugger.generated.resources.welcome_v1_0_8
 import net.alexandroid.adbugger.adbugger.generated.resources.welcome_v1_0_8_desc
+import net.alexandroid.adbugger.adbugger.generated.resources.welcome_v1_0_9
+import net.alexandroid.adbugger.adbugger.generated.resources.welcome_v1_0_9_desc
 import org.jetbrains.compose.resources.stringResource
 import ui.theme.Dimensions
 
@@ -41,6 +43,7 @@ fun WelcomeReleaseNotes() {
         color = MyColors.textSecondary,
         modifier = Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 8.dp)
     )
+    WelcomeVersion(Res.string.welcome_v1_0_9, Res.string.welcome_v1_0_9_desc)
     WelcomeVersion(Res.string.welcome_v1_0_8, Res.string.welcome_v1_0_8_desc)
     WelcomeVersion(Res.string.welcome_v1_0_7, Res.string.welcome_v1_0_7_desc)
     WelcomeVersion(Res.string.welcome_v1_0_6, Res.string.welcome_v1_0_6_desc)

@@ -3,6 +3,7 @@
     <string name="welcome_description">ADBugger is a desktop tool for debugging and QA of Android devices and emulators. It simplifies testing, debugging, and performance analysis, offering device management, automated testing, log analysis, and remote control capabilities to ensure smooth app performance across different setups.</string>
     <string name="welcome_release_notes">Release notes</string>
 
+    <string name="welcome_v1_0_9">Version 1.0.9 (30 November 2026)</string>
     <string name="welcome_v1_0_8">Version 1.0.8 (30 November 2026)</string>
     <string name="welcome_v1_0_7">Version 1.0.7 (30 November 2026)</string>
     <string name="welcome_v1_0_6">Version 1.0.6 (30 November 2026)</string>
@@ -12,6 +13,12 @@
     <string name="welcome_v1_0_2">Version 1.0.2 (23 July 2024)</string>
     <string name="welcome_v1_0_1">Version 1.0.1 (17 July 2024)</string>
     <string name="welcome_v1_0_0">Version 1.0.0 (16 July 2024)</string>
+
+    <string name="welcome_v1_0_9_desc">    - Redesigned pages with card layouts, icons and short hints.
+    - Shell now looks like a terminal, with a Device mode (adb shell), separate history per mode and an option to load zprofile and zshrc.
+    - Macros: reorder, edit and add steps, and copy a macro as a CLI command.
+    - Ports: reverse rules use both ports. Removed the Shared buffer page.
+    - New app icon.</string>
 
     <string name="welcome_v1_0_8_desc">    - New Shell page to run commands on your computer with live output and history.
     - Custom buttons with optional global shortcuts.

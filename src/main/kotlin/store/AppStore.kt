@@ -53,7 +53,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         const val MAX_SHELL_HISTORY = 100
     }
 
-    val version = "1.0.8"
+    val version = "1.0.9"
 
     private var shellLoadZshPref: Boolean by preference("shellLoadZsh", true)
     var state: AppState by mutableStateOf(initialState())
