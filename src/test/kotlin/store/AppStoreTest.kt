@@ -764,6 +764,34 @@ class AppStoreTest {
     }
 
     @Test
+    fun `recording with device touches streams getevent from the first target`() = run {
+        val device = model.TouchDevice("/dev/input/event3", 1079, 2399)
+        store.setMacroRecordTouches(true)
+        coEvery { terminal.resolveTargets(emptyList()) } returns listOf("A", "B")
+        coEvery { terminal.touchDevice("A") } returns device
+        coEvery { terminal.streamTouches("A", device, any()) } answers {
+            val onLine = thirdArg<(String) -> Unit>()
+            listOf(
+                "[  1.000000] EV_ABS ABS_MT_TRACKING_ID 00000001",
+                "[  1.000000] EV_ABS ABS_MT_POSITION_X 0000021b",
+                "[  1.000000] EV_ABS ABS_MT_POSITION_Y 000004af",
+                "[  1.050000] EV_ABS ABS_MT_TRACKING_ID ffffffff",
+            ).forEach(onLine)
+        }
+        store.onMacroRecordToggle()
+        advanceUntilIdle()
+        assertEquals(listOf(MacroStep.Tap(4995, 4998)), store.state.macroSteps)
+        store.onMacroRecordToggle()
+        assertTrue(AppStore(terminal, scope).state.isMacroRecordTouches)
+
+        store.setMacroRecordTouches(false)
+        store.onMacroRecordToggle()
+        advanceUntilIdle()
+        store.onMacroRecordToggle()
+        coVerify(exactly = 1) { terminal.streamTouches(any(), any(), any()) }
+    }
+
+    @Test
     fun `macros export selected and import`() = run {
         store.onMacroRecordToggle(); store.onBackClick(); store.onMacroRecordToggle()
         store.saveMacro("one")

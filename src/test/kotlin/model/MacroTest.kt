@@ -258,6 +258,90 @@ class MacroTest {
     }
 
     @Test
+    fun `touch device is read from getevent -lp`() {
+        val lines = listOf(
+            "add device 1: /dev/input/event1",
+            "  name:     \"gpio-keys\"",
+            "    KEY (0001): KEY_VOLUMEDOWN KEY_VOLUMEUP",
+            "add device 2: /dev/input/event3",
+            "  name:     \"touchscreen\"",
+            "    ABS (0003): ABS_MT_SLOT           : value 0, min 0, max 9, fuzz 0, flat 0, resolution 0",
+            "                ABS_MT_POSITION_X     : value 0, min 0, max 1079, fuzz 0, flat 0, resolution 0",
+            "                ABS_MT_POSITION_Y     : value 0, min 0, max 2399, fuzz 0, flat 0, resolution 0",
+        )
+        assertEquals(TouchDevice("/dev/input/event3", 1079, 2399), TouchDevice.parse(lines))
+        assertEquals(null, TouchDevice.parse(lines.take(3)))
+        assertEquals("getevent -lt /dev/input/event3", TouchDevice.parse(lines)!!.streamCommand())
+    }
+
+    private fun touch(t: String, code: String, value: String, type: String = "EV_ABS") =
+        "[   $t] $type       $code       $value"
+
+    @Test
+    fun `touch recorder turns finger events into taps, swipes and long presses`() {
+        val recorder = TouchRecorder(TouchDevice("/dev/input/event3", 1079, 2399))
+        fun gesture(start: String, end: String, from: Pair<Int, Int>, to: Pair<Int, Int>) = listOf(
+            touch(start, "ABS_MT_TRACKING_ID", "00000a1b"),
+            touch(start, "ABS_MT_POSITION_X", "%08x".format(from.first)),
+            touch(start, "ABS_MT_POSITION_Y", "%08x".format(from.second)),
+            touch(start, "BTN_TOUCH", "DOWN", "EV_KEY"),
+            touch(start, "SYN_REPORT", "00000000", "EV_SYN"),
+            touch(end, "ABS_MT_POSITION_X", "%08x".format(to.first)),
+            touch(end, "ABS_MT_POSITION_Y", "%08x".format(to.second)),
+            touch(end, "ABS_MT_TRACKING_ID", "ffffffff"),
+        ).mapNotNull(recorder::feed)
+
+        assertEquals(
+            listOf(RecordedTouch(MacroStep.Tap(4995, 4998), 80)),
+            gesture("100.000000", "100.080000", 539 to 1199, 545 to 1205)
+        )
+        assertEquals(
+            listOf(RecordedTouch(MacroStep.Swipe(4995, 7998, 4995, 1998, 300), 300)),
+            gesture("101.000000", "101.300000", 539 to 1919, 539 to 479)
+        )
+        assertEquals(
+            listOf(RecordedTouch(MacroStep.Swipe(4995, 4998, 4995, 4998, 900), 900)),
+            gesture("102.000000", "102.900000", 539 to 1199, 539 to 1199)
+        )
+        // A second finger in another slot does not end or move the first one
+        val twoFingers = listOf(
+            touch("103.000000", "ABS_MT_TRACKING_ID", "00000001"),
+            touch("103.000000", "ABS_MT_POSITION_X", "0000021b"),
+            touch("103.000000", "ABS_MT_POSITION_Y", "000004af"),
+            touch("103.010000", "ABS_MT_SLOT", "00000001"),
+            touch("103.010000", "ABS_MT_TRACKING_ID", "00000002"),
+            touch("103.010000", "ABS_MT_POSITION_X", "00000010"),
+            touch("103.020000", "ABS_MT_TRACKING_ID", "ffffffff"),
+            touch("103.030000", "ABS_MT_SLOT", "00000000"),
+            touch("103.050000", "ABS_MT_TRACKING_ID", "ffffffff"),
+        ).mapNotNull(recorder::feed)
+        assertEquals(listOf(RecordedTouch(MacroStep.Tap(4995, 4998), 50)), twoFingers)
+        assertEquals(null, recorder.feed("add device 1: /dev/input/event3"))
+    }
+
+    @Test
+    fun `touch recorder keeps the last position when the kernel omits an unchanged axis`() {
+        val recorder = TouchRecorder(TouchDevice("/dev/input/event1", 32767, 32767))
+        val lines = """
+            [   14710.430824] EV_ABS       ABS_MT_TRACKING_ID   00000007
+            [   14710.430824] EV_ABS       ABS_MT_POSITION_X    00004000
+            [   14710.430824] EV_ABS       ABS_MT_POSITION_Y    00004000
+            [   14710.430824] EV_SYN       SYN_REPORT           00000000
+            [   14710.638222] EV_ABS       ABS_MT_TRACKING_ID   ffffffff
+            [   14710.638222] EV_SYN       SYN_REPORT           00000000
+            [   14711.225767] EV_ABS       ABS_MT_TRACKING_ID   00000008
+            [   14711.225767] EV_ABS       ABS_MT_POSITION_Y    00006590
+            [   14711.225767] EV_SYN       SYN_REPORT           00000000
+            [   14711.406480] EV_ABS       ABS_MT_POSITION_Y    00003e80
+            [   14711.406480] EV_SYN       SYN_REPORT           00000000
+            [   14711.606093] EV_ABS       ABS_MT_TRACKING_ID   ffffffff
+            [   14711.606093] EV_SYN       SYN_REPORT           00000000
+        """.trimIndent().lines()
+        val touches = lines.mapNotNull(recorder::feed)
+        assertEquals(listOf(MacroStep.Tap(5000, 5000), MacroStep.Swipe(5000, 7935, 5000, 4883, 381)), touches.map { it.step })
+    }
+
+    @Test
     fun `moved reorders and ignores out of range indices`() {
         assertEquals(listOf("b", "c", "a"), listOf("a", "b", "c").moved(0, 2))
         assertEquals(listOf("a", "c", "b"), listOf("a", "b", "c").moved(2, 1))

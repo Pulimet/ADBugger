@@ -245,6 +245,18 @@ private fun RecorderCard(
                 modifier = Modifier.weight(1f),
             )
         }
+        Row(modifier = Modifier.padding(top = 8.dp)) {
+            OptionSwitch(
+                title = "Record device touches",
+                help = "Taps, swipes and long presses made on the first target's screen are recorded too. " +
+                    "Hold the device in its natural orientation.",
+                checked = state.isMacroRecordTouches,
+                enabled = !state.isMacroRecording,
+                onChange = model::setMacroRecordTouches,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.weight(1f))
+        }
         PlayOptionsRow(state.macroPlayOptions, onChange = model::setMacroPlayOptions)
 
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp)) {

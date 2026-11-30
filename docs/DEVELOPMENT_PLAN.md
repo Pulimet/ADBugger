@@ -56,7 +56,7 @@ Current state: `playMacro` runs each step through `CommandLauncher.runAdbShell`,
     - Repeat count, loop until stopped, speed multiplier (0.5x, 1x, 2x) applied to delays.
 12. ✅ **Macro composition**
     - `macro:<name>` step calls another saved macro; detect cycles before running.
-13. **Record from the physical device**
+13. ✅ **Record from the physical device**
     - Capture touches with `adb shell getevent -lt`, convert to tap and swipe steps using the input device range from `getevent -p`.
 14. **Macro shortcuts and tray entry**
     - Add optional `Shortcut` to `Macro` (stored in `MacroStore`), list macros in the tray menu. Depends on Phase 3 step 15.

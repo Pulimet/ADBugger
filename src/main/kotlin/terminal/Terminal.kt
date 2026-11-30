@@ -4,6 +4,7 @@ import model.Extras
 import model.Package
 import model.RunEmulatorParams
 import model.ScreenSize
+import model.TouchDevice
 import model.TargetInfo
 import pref.preference
 import terminal.commands.AmCommands
@@ -412,6 +413,15 @@ class Terminal(private val launcher: CommandLauncher) {
                 }
             }.awaitAll().toMap()
         }
+
+    /** The touchscreen of [serial] from `getevent -lp`, or null when none reports multi-touch positions. */
+    suspend fun touchDevice(serial: String): TouchDevice? =
+        TouchDevice.parse(launcher.runAdbShellCommand(serial, TouchDevice.LIST_COMMAND))
+
+    /** Streams raw touch events from [device] on [serial] until the calling coroutine is cancelled. */
+    suspend fun streamTouches(serial: String, device: TouchDevice, onLine: (String) -> Unit) {
+        launcher.streamAdbShell(serial, device.streamCommand(), onLine)
+    }
 
     /** Reads each device's screen size with `wm size`, in parallel; null when it cannot be read. */
     suspend fun screenSizes(serials: List<String>): Map<String, ScreenSize?> =

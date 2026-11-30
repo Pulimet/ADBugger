@@ -1,6 +1,9 @@
 package terminal.process
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
@@ -102,16 +105,31 @@ class ProcessCreation {
                 if (workDir != null) directory(java.io.File(workDir))
             }
             val process = builder.start()
+            // readLine blocks while the command is quiet (e.g. getevent), so cancelling kills the process to unblock it
+            val killOnCancel = launch {
+                try {
+                    awaitCancellation()
+                } finally {
+                    if (process.isAlive) process.destroyForcibly()
+                }
+            }
             try {
-                process.inputStream.bufferedReader().use { reader ->
-                    while (true) {
-                        val line = reader.readLine() ?: break
-                        callback(line)
-                        yield()
+                try {
+                    process.inputStream.bufferedReader().use { reader ->
+                        while (true) {
+                            val line = reader.readLine() ?: break
+                            callback(line)
+                            yield()
+                        }
                     }
+                } catch (e: java.io.IOException) {
+                    // The stream closes under readLine when the process is killed on cancel
+                    ensureActive()
+                    throw e
                 }
                 process.waitFor()
             } finally {
+                killOnCancel.cancel()
                 if (process.isAlive) process.destroyForcibly()
             }
         }

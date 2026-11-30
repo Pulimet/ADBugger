@@ -48,6 +48,7 @@ import model.MacroStep
 import model.MacroStepType
 import model.MacroVariables
 import model.ScreenSize
+import model.TouchRecorder
 import pref.CustomButtonStore
 import pref.DeepLinkStore
 import pref.MacroStore
@@ -71,6 +72,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
 
     private var shellLoadZshPref: Boolean by preference("shellLoadZsh", true)
     private var macroIndependentTimelinesPref: Boolean by preference("macroIndependentTimelines", false)
+    private var macroRecordTouchesPref: Boolean by preference("macroRecordTouches", false)
     private var macroRepeatPref: Int by preference("macroRepeat", 1)
     private var macroSpeedPref: Float by preference("macroSpeed", 1f)
     private var macroStopOnErrorPref: Boolean by preference("macroStopOnError", false)
@@ -84,6 +86,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         state.customButtons.filter { it.shortcut == shortcut }.forEach(::runCustomButton)
     }
     private var macroPlayJob: Job? = null
+    private var macroTouchJob: Job? = null
     private var lastMacroStepAt = 0L
     private var macroRecordScreen: ScreenSize? = null
     private var logcatJob: Job? = null
@@ -122,6 +125,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         isMacroIndependentTimelines = macroIndependentTimelinesPref,
         isMacroStopOnError = macroStopOnErrorPref,
         macroPlayOptions = MacroPlayOptions(macroRepeatPref, macroSpeedPref),
+        isMacroRecordTouches = macroRecordTouchesPref,
     )
 
     private inline fun setState(update: AppState.() -> AppState) {
@@ -159,6 +163,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         val isMacroIndependentTimelines: Boolean = false,
         val isMacroStopOnError: Boolean = false,
         val macroPlayOptions: MacroPlayOptions = MacroPlayOptions(),
+        val isMacroRecordTouches: Boolean = false,
         val macroRunResults: List<MacroRunResult> = listOf(),
         val macroPrompt: MacroPrompt? = null,
         val macroSteps: List<MacroStep> = listOf(),
@@ -200,10 +205,11 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
 
     private fun recordMacroCommand(command: String) = recordMacroStep(MacroStep.Command(command))
 
-    private fun recordMacroStep(step: MacroStep) {
+    // [startedAt] is when the action began; a recorded swipe or long press ends later than it starts
+    private fun recordMacroStep(step: MacroStep, startedAt: Long = System.currentTimeMillis()) {
         if (!state.isMacroRecording) return
         val now = System.currentTimeMillis()
-        val gap = now - lastMacroStepAt
+        val gap = startedAt - lastMacroStepAt
         lastMacroStepAt = now
         val steps = ArrayList(state.macroSteps)
         if (steps.isNotEmpty() && gap >= MIN_RECORDED_DELAY_MS) steps.add(MacroStep.Delay(gap))
@@ -212,6 +218,8 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
     }
 
     fun onMacroRecordToggle() {
+        macroTouchJob?.cancel()
+        macroTouchJob = null
         if (state.isMacroRecording) {
             setState { copy(isMacroRecording = false) }
             return
@@ -223,7 +231,31 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         launch {
             val serial = terminal.resolveTargets(state.selectedTargetsList).firstOrNull() ?: return@launch
             macroRecordScreen = terminal.screenSizes(listOf(serial))[serial]
+            if (state.isMacroRecordTouches && state.isMacroRecording) recordDeviceTouches(serial)
         }
+    }
+
+    // Streams getevent from the device until recording stops, turning finger gestures into tap and swipe steps
+    private fun recordDeviceTouches(serial: String) {
+        macroTouchJob = launch {
+            val device = terminal.touchDevice(serial)
+            if (device == null) {
+                log("Touches not recorded: no touchscreen found on $serial (getevent -lp)")
+                return@launch
+            }
+            log("Recording touches made on $serial")
+            val recorder = TouchRecorder(device)
+            terminal.streamTouches(serial, device) { line ->
+                val touch = recorder.feed(line) ?: return@streamTouches
+                val startedAt = System.currentTimeMillis() - touch.durationMs
+                launch { recordMacroStep(touch.step, startedAt) }
+            }
+        }
+    }
+
+    fun setMacroRecordTouches(enabled: Boolean) {
+        macroRecordTouchesPref = enabled
+        setState { copy(isMacroRecordTouches = enabled) }
     }
 
     fun addMacroDelay(ms: Long) {
