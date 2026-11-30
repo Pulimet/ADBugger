@@ -59,6 +59,7 @@ import pref.MacroStore
 import pref.ShortcutStore
 import model.ShortcutAction
 import model.ShortcutFile
+import model.TrayNotice
 import terminal.commands.AmCommands
 import terminal.commands.InputCommands
 import kotlin.coroutines.CoroutineContext
@@ -94,7 +95,7 @@ class AppStore(
     private val customButtonStore by lazy { CustomButtonStore() }
     private val deepLinkStore by lazy { DeepLinkStore() }
     private val shortcutStore by lazy { ShortcutStore() }
-    private val hotkeys = hotkeysFactory { shortcut -> state.shortcuts[shortcut]?.let(::runShortcutAction) }
+    private val hotkeys = hotkeysFactory { shortcut -> state.shortcuts[shortcut]?.let(::onShortcutTriggered) }
     private var macroPlayJob: Job? = null
     private var macroTouchJob: Job? = null
     private var lastMacroStepAt = 0L
@@ -183,6 +184,7 @@ class AppStore(
         val shortcuts: Map<Shortcut, ShortcutAction> = mapOf(),
         /** Main.kt shows or hides the window each time this changes. */
         val windowToggleCount: Int = 0,
+        val trayNotice: TrayNotice? = null,
         val customButtonResult: CustomButtonResult? = null,
         val savedDeepLinks: List<DeepLink> = listOf(),
         val computerShellOutput: List<String> = listOf(),
@@ -387,6 +389,55 @@ class AppStore(
         return true
     }
 
+    /** Main.kt reports whether the window is shown and focused. Shortcuts notify through the tray when it is not. */
+    fun setWindowActive(active: Boolean) {
+        isWindowActive = active
+    }
+
+    private var isWindowActive = true
+    private var noticeCount = 0
+    private var notifyMacroFinish: String? = null
+
+    private fun notify(title: String, message: String, isError: Boolean) {
+        val id = ++noticeCount
+        setState { copy(trayNotice = TrayNotice(id, title, message, isError)) }
+    }
+
+    private fun onShortcutTriggered(action: ShortcutAction) {
+        if (isWindowActive) {
+            runShortcutAction(action)
+            return
+        }
+        val title = action.displayName()
+        val logsBefore = state.adbLogs.size
+        when (action) {
+            is ShortcutAction.CustomButton ->
+                state.customButtons.firstOrNull { it.name == action.name }
+                    ?.let { runCustomButton(it) { ok, text -> notify(title, text, !ok) } }
+                    ?: notify(title, "Button not found", true)
+            is ShortcutAction.Macro -> {
+                notifyMacroFinish = title
+                runShortcutAction(action)
+                if (!state.isMacroPlaying) notifyMacroFinish = null
+            }
+            is ShortcutAction.BuiltIn -> {
+                runShortcutAction(action)
+                val problem = state.adbLogs.drop(logsBefore).lastOrNull()
+                notify(title, problem ?: "Done", problem != null)
+            }
+        }
+    }
+
+    private fun ShortcutAction.displayName() = when (this) {
+        is ShortcutAction.BuiltIn -> BuiltInAction.fromId(id)?.title ?: id
+        is ShortcutAction.CustomButton -> name
+        is ShortcutAction.Macro -> name
+    }
+
+    fun clearTrayNotice() {
+        setState { copy(trayNotice = null) }
+    }
+
     fun runShortcutAction(action: ShortcutAction) {
         when (action) {
             is ShortcutAction.CustomButton -> state.customButtons.firstOrNull { it.name == action.name }?.let(::runCustomButton)
@@ -562,6 +613,11 @@ class AppStore(
                     replayMacro(resolved, origins, serials, startedAt)
                 }
             } finally {
+                notifyMacroFinish?.let { title ->
+                    notifyMacroFinish = null
+                    val failed = state.macroRunResults.count { it.status != MacroRunStatus.PASSED }
+                    notify(title, if (failed == 0) "Macro finished" else "Macro failed on $failed device(s)", failed > 0)
+                }
                 setState {
                     copy(
                         isMacroPlaying = false,
@@ -757,7 +813,7 @@ class AppStore(
         reloadCustomButtons()
     }
 
-    fun runCustomButton(button: CustomButton) {
+    fun runCustomButton(button: CustomButton, onFinished: ((ok: Boolean, text: String) -> Unit)? = null) {
         setState { copy(customButtonResult = CustomButtonResult(button, emptyList(), isRunning = true)) }
         launch {
             val lines = runCatching {
@@ -773,6 +829,7 @@ class AppStore(
                 .filter { it.isNotBlank() }
                 .ifEmpty { listOf("Done, the command printed nothing") }
             setState { copy(customButtonResult = CustomButtonResult(button, lines, isRunning = false)) }
+            onFinished?.invoke(lines.none { it.startsWith("Error:") }, lines.last())
         }
     }
 

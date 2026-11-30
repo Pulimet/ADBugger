@@ -1,4 +1,6 @@
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.window.Notification
 import androidx.compose.ui.window.ApplicationScope
 import androidx.compose.ui.window.MenuScope
 import androidx.compose.ui.window.Tray
@@ -42,6 +44,13 @@ fun ApplicationScope.ApplicationTray(state: WindowState, model: AppStore = koinI
     val trayState = rememberTrayState()
 
     val icon = painterResource(Res.drawable.icon_128)
+    val notice = model.state.trayNotice
+    LaunchedEffect(notice?.id) {
+        if (notice == null) return@LaunchedEffect
+        val message = Notification(notice.title, notice.message, if (notice.isError) Notification.Type.Error else Notification.Type.Info)
+        trayState.sendNotification(message)
+        model.clearTrayNotice()
+    }
     Tray(
         state = trayState,
         icon = icon,

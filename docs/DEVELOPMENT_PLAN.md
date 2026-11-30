@@ -79,7 +79,7 @@ Current state: `playMacro` runs each step through `CommandLauncher.runAdbShell`,
     - Show or hide the app window.
 17. ✅ **Shortcuts settings page**
     - Table of actions with an editable shortcut field (reuse `Shortcut.parse`), conflict warnings, reset (no shortcut is set by default, so reset clears all), export and import.
-18. **Notifications for background triggers**
+18. ✅ **Notifications for background triggers**
     - Show a tray notification when a shortcut fires while the app is hidden (success or error).
 
 ## Phase 4: New features

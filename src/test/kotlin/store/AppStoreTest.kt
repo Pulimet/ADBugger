@@ -900,6 +900,28 @@ class AppStoreTest {
     }
 
     @Test
+    fun `shortcuts notify through the tray only while the window is not active`() = run {
+        selectTarget()
+        val ctrlB = model.Shortcut(ctrl = true, key = "B")
+        store.assignShortcut(model.BuiltInAction.BACK.action(), ctrlB)
+        onHotkey(ctrlB)
+        assertNull(store.state.trayNotice)
+
+        store.setWindowActive(false)
+        onHotkey(ctrlB)
+        assertEquals("Back", store.state.trayNotice?.title)
+        assertFalse(store.state.trayNotice!!.isError)
+        store.clearTrayNotice()
+
+        store.assignShortcut(model.BuiltInAction.OPEN_DEEP_LINK_FROM_CLIPBOARD.action(), model.Shortcut(ctrl = true, key = "L"))
+        store.clipboardReader = { "" }
+        onHotkey(model.Shortcut(ctrl = true, key = "L"))
+        assertTrue(store.state.trayNotice!!.isError)
+        store.setWindowActive(true)
+        store.resetShortcuts()
+    }
+
+    @Test
     fun `macros export selected and import`() = run {
         store.onMacroRecordToggle(); store.onBackClick(); store.onMacroRecordToggle()
         store.saveMacro("one")
