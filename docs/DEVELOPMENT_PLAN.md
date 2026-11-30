@@ -52,7 +52,7 @@ Current state: `playMacro` runs each step through `CommandLauncher.runAdbShell`,
 10. ✅ **Assertions**
     - `assertUi:`, `assertLogAbsent:<regex>`, `assertActivity:`.
     - Failures mark the device result as failed; turns macros into lightweight UI tests.
-11. **Control flow and speed**
+11. ✅ **Control flow and speed**
     - Repeat count, loop until stopped, speed multiplier (0.5x, 1x, 2x) applied to delays.
 12. **Macro composition**
     - `macro:<name>` step calls another saved macro; detect cycles before running.

@@ -15,6 +15,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import model.ExtraType
 import model.Extras
 import model.Package
@@ -36,6 +37,7 @@ import model.Macro
 import model.MacroChecks
 import model.MacroCli
 import model.MacroFile
+import model.MacroPlayOptions
 import model.MacroPrompt
 import model.moved
 import java.io.File
@@ -68,6 +70,8 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
 
     private var shellLoadZshPref: Boolean by preference("shellLoadZsh", true)
     private var macroIndependentTimelinesPref: Boolean by preference("macroIndependentTimelines", false)
+    private var macroRepeatPref: Int by preference("macroRepeat", 1)
+    private var macroSpeedPref: Float by preference("macroSpeed", 1f)
     private var macroStopOnErrorPref: Boolean by preference("macroStopOnError", false)
     var state: AppState by mutableStateOf(initialState())
         private set
@@ -116,6 +120,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         isShellLoadingZsh = shellLoadZshPref,
         isMacroIndependentTimelines = macroIndependentTimelinesPref,
         isMacroStopOnError = macroStopOnErrorPref,
+        macroPlayOptions = MacroPlayOptions(macroRepeatPref, macroSpeedPref),
     )
 
     private inline fun setState(update: AppState.() -> AppState) {
@@ -152,6 +157,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         val isMacroPlaying: Boolean = false,
         val isMacroIndependentTimelines: Boolean = false,
         val isMacroStopOnError: Boolean = false,
+        val macroPlayOptions: MacroPlayOptions = MacroPlayOptions(),
         val macroRunResults: List<MacroRunResult> = listOf(),
         val macroPrompt: MacroPrompt? = null,
         val macroSteps: List<MacroStep> = listOf(),
@@ -259,7 +265,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
     }
 
     fun macroCliCommand(steps: List<MacroStep>): String =
-        MacroCli.oneLiner(steps, state.selectedTargetsList, selectedPackageOrNull())
+        MacroCli.oneLiner(steps, state.selectedTargetsList, selectedPackageOrNull(), state.macroPlayOptions)
 
     private fun selectedPackageOrNull() = state.selectedPackage.takeIf { it.isNotBlank() && it != PACKAGE_NONE }
 
@@ -372,13 +378,34 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
 
     // With Stop on error a device that fails a step skips the rest of the macro; the others continue
     private suspend fun replayMacro(steps: List<MacroStep>, serials: List<String>, startedAt: Long) {
+        val options = state.macroPlayOptions
         var active = serials
         // Screen sizes are read once per run, the first time a tap or swipe needs them
         val screens = mutableMapOf<String, ScreenSize?>()
+        var run = 0
+        while (active.isNotEmpty() && (options.loop || run < options.repeat)) {
+            run++
+            active = replayMacroOnce(steps, active, startedAt, screens, options, run)
+            active.forEach { updateMacroRun(it) { copy(runs = runs + 1) } }
+            yield()
+        }
+        active.forEach { finishMacroRun(it, startedAt) }
+    }
+
+    /** Plays [steps] once and returns the devices that are still active. */
+    private suspend fun replayMacroOnce(
+        steps: List<MacroStep>,
+        serials: List<String>,
+        startedAt: Long,
+        screens: MutableMap<String, ScreenSize?>,
+        options: MacroPlayOptions,
+        run: Int,
+    ): List<String> {
+        var active = serials
         for ((index, step) in steps.withIndex()) {
             if (active.isEmpty()) break
             when (step) {
-                is MacroStep.Delay -> delay(step.ms)
+                is MacroStep.Delay -> delay(options.delayMs(step.ms))
                 is MacroStep.Command, is MacroStep.Tap, is MacroStep.Swipe, is MacroStep.Adb, is MacroStep.Local,
                 is MacroStep.LaunchApp, is MacroStep.StopApp, is MacroStep.Screenshot, is MacroStep.Wait,
                 is MacroStep.Assert -> {
@@ -391,6 +418,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
                         updateMacroRun(serial) {
                             copy(
                                 failedStepIndex = failedStepIndex ?: index.takeIf { !result.isSuccess },
+                                failedRun = failedRun ?: run.takeIf { !result.isSuccess },
                                 // Keep the failing step's output once a device has failed
                                 lastOutput = if (failedStepIndex != null) lastOutput
                                 else result.lines.ifEmpty { lastOutput },
@@ -404,7 +432,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
                 }
             }
         }
-        active.forEach { finishMacroRun(it, startedAt) }
+        return active
     }
 
     private suspend fun runMacroStep(
@@ -467,6 +495,12 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
     fun setMacroStopOnError(enabled: Boolean) {
         macroStopOnErrorPref = enabled
         setState { copy(isMacroStopOnError = enabled) }
+    }
+
+    fun setMacroPlayOptions(options: MacroPlayOptions) {
+        macroRepeatPref = options.repeat
+        macroSpeedPref = options.speed
+        setState { copy(macroPlayOptions = options) }
     }
 
     fun setMacroIndependentTimelines(enabled: Boolean) {

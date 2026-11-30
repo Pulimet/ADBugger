@@ -24,6 +24,7 @@ import androidx.compose.material.Text
 import androidx.compose.material.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -66,6 +67,7 @@ import compose.icons.tablericons.Terminal
 import compose.icons.tablericons.Trash
 import compose.icons.tablericons.X
 import model.Macro
+import model.MacroPlayOptions
 import model.MacroPrompt
 import model.MacroRunResult
 import model.MacroRunStatus
@@ -242,6 +244,7 @@ private fun RecorderCard(
                 modifier = Modifier.weight(1f),
             )
         }
+        PlayOptionsRow(state.macroPlayOptions, onChange = model::setMacroPlayOptions)
 
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp)) {
             SubHeader("Steps")
@@ -249,7 +252,7 @@ private fun RecorderCard(
             Pill("${state.macroSteps.size}")
             if (state.macroSteps.isNotEmpty()) {
                 Spacer(Modifier.width(6.dp))
-                Pill("about ${formatDuration(state.macroSteps)}", MyColors.textSecondary)
+                Pill("about ${formatDuration(state.macroSteps, state.macroPlayOptions)} per run", MyColors.textSecondary)
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -340,6 +343,39 @@ private fun RecorderCard(
     }
 }
 
+// Changes apply from the next run
+@Composable
+private fun PlayOptionsRow(options: MacroPlayOptions, onChange: (MacroPlayOptions) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.padding(top = 8.dp)
+    ) {
+        // Keyed so the dropdowns show the saved values once they load
+        key(options) {
+            Dropdown(
+                options = MacroPlayOptions.REPEATS.map(MacroPlayOptions::repeatLabel),
+                title = "Repeat",
+                initialSelection = MacroPlayOptions.repeatLabel(options.repeat),
+                minWidth = 140.dp,
+                onOptionSelected = { label ->
+                    onChange(options.copy(repeat = MacroPlayOptions.REPEATS.first { MacroPlayOptions.repeatLabel(it) == label }))
+                },
+            )
+            Dropdown(
+                options = MacroPlayOptions.SPEEDS.map(MacroPlayOptions::speedLabel),
+                title = "Speed",
+                initialSelection = MacroPlayOptions.speedLabel(options.speed),
+                minWidth = 90.dp,
+                onOptionSelected = { label ->
+                    onChange(options.copy(speed = MacroPlayOptions.SPEEDS.first { MacroPlayOptions.speedLabel(it) == label }))
+                },
+            )
+        }
+        HelpText("Speed changes the waits between steps. Waits for a condition keep their timeout.", Modifier.weight(1f).padding(bottom = 6.dp))
+    }
+}
+
 @Composable
 private fun OptionSwitch(
     title: String,
@@ -391,7 +427,10 @@ private fun RunResults(results: List<MacroRunResult>) {
                     overflow = TextOverflow.Ellipsis,
                 )
                 val details = buildList {
-                    result.failedStepIndex?.let { add("failed at step ${it + 1}") }
+                    result.failedStepIndex?.let { step ->
+                        add("failed at step ${step + 1}" + (result.failedRun?.takeIf { it > 1 }?.let { " in run $it" } ?: ""))
+                    }
+                    if (result.runs > 1) add("${result.runs} runs")
                     if (result.status != MacroRunStatus.RUNNING) add("%.1f s".format(result.durationMs / 1000.0))
                     result.lastOutput.lastOrNull()?.let { add(it) }
                 }.joinToString(" · ")
@@ -560,7 +599,7 @@ private fun copyToClipboard(text: String) {
     Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
 }
 
-private fun formatDuration(steps: List<MacroStep>): String {
-    val ms = steps.sumOf { (it as? MacroStep.Delay)?.ms ?: 0L }
+private fun formatDuration(steps: List<MacroStep>, options: MacroPlayOptions = MacroPlayOptions()): String {
+    val ms = steps.sumOf { (it as? MacroStep.Delay)?.ms?.let(options::delayMs) ?: 0L }
     return if (ms < 1000) "$ms ms" else "%.1f s".format(ms / 1000.0)
 }

@@ -11,6 +11,8 @@ import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -675,6 +677,52 @@ class AppStoreTest {
             terminal.runScriptPerDevice(mapOf("A" to model.MacroChecks.script(check)!!), 30)
         }
         assertEquals(MacroRunStatus.PASSED, store.state.macroRunResults.single().status)
+    }
+
+    @Test
+    fun `macro repeats the given number of runs with waits scaled by speed`() = run {
+        coEvery { terminal.resolveTargets(emptyList()) } returns listOf("A", "B")
+        coEvery { terminal.runShellParallel(any(), "x") } returns macroResults("A" to 0, "B" to 0)
+        store.setMacroPlayOptions(model.MacroPlayOptions(repeat = 3, speed = 2f))
+        val start = currentTime
+        store.playMacro(listOf(model.MacroStep.Command("x"), model.MacroStep.Delay(1000)))
+        advanceUntilIdle()
+        coVerify(exactly = 3) { terminal.runShellParallel(listOf("A", "B"), "x") }
+        assertEquals(1500, currentTime - start)
+        assertEquals(listOf(3, 3), store.state.macroRunResults.map { it.runs })
+        assertEquals(listOf(model.MacroRunStatus.PASSED, model.MacroRunStatus.PASSED), store.state.macroRunResults.map { it.status })
+        assertEquals(model.MacroPlayOptions(3, 2f), AppStore(terminal, scope).state.macroPlayOptions)
+    }
+
+    @Test
+    fun `macro repeat stops a failing device with stop on error and records the failing run`() = run {
+        coEvery { terminal.resolveTargets(emptyList()) } returns listOf("A", "B")
+        coEvery { terminal.runShellParallel(listOf("A", "B"), "x") } returns macroResults("A" to 0, "B" to 0) andThen
+            macroResults("A" to 0, "B" to 1)
+        coEvery { terminal.runShellParallel(listOf("A"), "x") } returns macroResults("A" to 0)
+        store.setMacroStopOnError(true)
+        store.setMacroPlayOptions(model.MacroPlayOptions(repeat = 3))
+        store.playMacro(listOf(model.MacroStep.Command("x")))
+        advanceUntilIdle()
+        val results = store.state.macroRunResults.associateBy { it.serial }
+        assertEquals(3, results.getValue("A").runs)
+        assertEquals(model.MacroRunStatus.FAILED, results.getValue("B").status)
+        assertEquals(1, results.getValue("B").runs)
+        assertEquals(2, results.getValue("B").failedRun)
+    }
+
+    @Test
+    fun `macro loop runs until stopped`() = run {
+        coEvery { terminal.resolveTargets(emptyList()) } returns listOf("A")
+        coEvery { terminal.runShellParallel(listOf("A"), "x") } returns macroResults("A" to 0)
+        store.setMacroPlayOptions(model.MacroPlayOptions(repeat = 0))
+        store.playMacro(listOf(model.MacroStep.Command("x"), model.MacroStep.Delay(1000)))
+        advanceTimeBy(4500)
+        store.stopMacro()
+        advanceUntilIdle()
+        assertEquals(4, store.state.macroRunResults.single().runs)
+        assertEquals(model.MacroRunStatus.STOPPED, store.state.macroRunResults.single().status)
+        assertFalse(store.state.isMacroPlaying)
     }
 
     @Test

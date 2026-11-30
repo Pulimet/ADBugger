@@ -67,6 +67,7 @@ Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**.
 - Step types: adb shell command, wait, tap, swipe, host adb command (`adb -s <serial> ...`), computer command (runs once on this machine), launch app, stop app and screenshot (saved to the Desktop as `<name>_<serial>_<time>.png`).
 - Wait conditions: wait for an activity, a UI element (text, resource id or content description) or a logcat line (regex), with a per-step timeout (10 s by default, `@20s` to change). A timeout fails the step.
 - Checks (assertions): the screen shows a UI element, an activity is shown, or no logcat line matched a regex since the run started. A failed check fails that device's run, so macros work as lightweight UI tests.
+- Repeat a macro a set number of times or until stopped, and play it at 0.5x, 1x or 2x speed.
 - Reorder and edit steps, and add any step type by hand after recording.
 - Variables in step text: `${package}` (the selected package), `${serial}` (each device) and `${text:Label}` (asked in a dialog before each run, or read in the terminal by the CLI one-liner).
 - Copy a macro as a one-line shell command (`adb -s <serial> shell ...; sleep ...`) that supports every step type for the selected targets, or for every connected device when none is selected. Commands run on several devices in parallel.

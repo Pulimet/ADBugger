@@ -378,6 +378,7 @@ object MacroCli {
         steps: List<MacroStep>,
         serials: List<String> = emptyList(),
         packageName: String? = null,
+        options: MacroPlayOptions = MacroPlayOptions(),
     ): String {
         val hasDeviceSteps = steps.any { it.runsOnDevice }
         // Values that are not known up front are read from the user when the one-liner starts
@@ -393,7 +394,7 @@ object MacroCli {
         // Variables read at the start are marked with \u0001 and become $NAME once quoting is done
         val parts = steps.map { MacroVariables.resolve(it, pkg, texts) }.mapNotNull { step ->
             when (step) {
-                is MacroStep.Delay -> if (step.ms > 0) "sleep ${formatSeconds(step.ms)}" else null
+                is MacroStep.Delay -> options.delayMs(step.ms).takeIf { it > 0 }?.let { "sleep ${formatSeconds(it)}" }
                 is MacroStep.Local ->
                     if (MacroVariables.usesSerial(step)) onDevices(serials) { MacroVariables.withSerial(step, it).texts[0] }
                     else step.command
@@ -426,7 +427,12 @@ object MacroCli {
         val prefix = (if (serials.isEmpty() && hasDeviceSteps) listOf(ALL_DEVICES) else emptyList()) +
             if (MacroChecks.needsStartMark(steps)) listOf(onDevices(serials) { "adb -s $it shell ${MacroChecks.quote(MacroChecks.MARK_START)}" })
             else emptyList()
-        return (prompts + prefix + parts).joinToString("; ").replace("\u0001", "\$")
+        val body = when {
+            parts.isEmpty() || options.repeat == 1 -> parts
+            options.loop -> listOf("while :; do " + parts.joinToString("; ") + "; done")
+            else -> listOf("for i in \$(seq ${options.repeat}); do " + parts.joinToString("; ") + "; done")
+        }
+        return (prompts + prefix + body).joinToString("; ").replace("\u0001", "\$")
     }
 
     private fun px(arg: Int, fraction: Int) = "\$((\$$arg*$fraction/${MacroStep.SCALE}))"

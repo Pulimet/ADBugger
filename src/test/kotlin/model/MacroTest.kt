@@ -218,6 +218,25 @@ class MacroTest {
     }
 
     @Test
+    fun `cli repeats or loops the steps and scales sleeps by speed`() {
+        val steps = listOf(MacroStep.Command("input keyevent 4"), MacroStep.Delay(1000))
+        assertEquals(
+            "for i in \$(seq 3); do adb -s a shell input keyevent 4; sleep 0.5; done",
+            MacroCli.oneLiner(steps, listOf("a"), options = MacroPlayOptions(repeat = 3, speed = 2f))
+        )
+        assertEquals(
+            "while :; do adb -s a shell input keyevent 4; sleep 2; done",
+            MacroCli.oneLiner(steps, listOf("a"), options = MacroPlayOptions(repeat = 0, speed = 0.5f))
+        )
+        assertEquals(
+            "printf 'Package: '; read -r P; while :; do adb -s a shell am force-stop \$P; done",
+            MacroCli.oneLiner(listOf(MacroStep.StopApp("\${package}")), listOf("a"), options = MacroPlayOptions(repeat = 0))
+        )
+        assertEquals("1x", MacroPlayOptions.speedLabel(1f))
+        assertEquals("0.5x", MacroPlayOptions.speedLabel(0.5f))
+    }
+
+    @Test
     fun `moved reorders and ignores out of range indices`() {
         assertEquals(listOf("b", "c", "a"), listOf("a", "b", "c").moved(0, 2))
         assertEquals(listOf("a", "c", "b"), listOf("a", "b", "c").moved(2, 1))
