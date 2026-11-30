@@ -39,6 +39,9 @@ class CommandLauncher(private val cmd: Cmd) {
         return cmd.execute(command, log, path, timeoutSeconds).also { printResults(printResults, it) }
     }
 
+    suspend fun stream(command: String, workDir: String?, onLine: (String) -> Unit) =
+        cmd.stream(command, workDir, onLine)
+
     suspend fun runDetached(command: String, path: String = adbPath) = cmd.launchDetached(command, log, path)
 
     // - Launch regular adb  commands

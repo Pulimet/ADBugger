@@ -79,6 +79,9 @@ class Cmd(private val processCreation: ProcessCreation) {
             reader.lines().collect(Collectors.toList()) as List<String>
         }
 
+    suspend fun stream(command: String, workDir: String?, onLine: (String) -> Unit): Int =
+        processCreation.streamCommand(command, workDir, onLine)
+
     suspend fun getEnvironmentVariables() = withContext(Dispatchers.IO) {
         processCreation.getEnvironmentVariables()
     }

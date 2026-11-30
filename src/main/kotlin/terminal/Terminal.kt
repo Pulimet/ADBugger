@@ -331,6 +331,9 @@ class Terminal(private val launcher: CommandLauncher) {
         logResults(launcher.run(command, path = "", timeoutSeconds = ProcessCreation.NETWORK_TIMEOUT_SECONDS))
     }
 
+    suspend fun runShellStreaming(command: String, workDir: String?, onLine: (String) -> Unit): Int =
+        launcher.stream(command, workDir, onLine)
+
     suspend fun openInTerminal(command: String) {
         val os = System.getProperty("os.name").lowercase()
         val escaped = command.replace("\\", "\\\\").replace("\"", "\\\"")

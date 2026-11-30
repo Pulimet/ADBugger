@@ -55,6 +55,9 @@ Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**.
 - Save adb shell, local shell or Terminal window commands as buttons, seeded with samples.
 - Optional global shortcuts (modifier plus letter, digit or F1-F12) work while other apps are focused. macOS needs the Accessibility permission.
 
+### Shell
+- Run any command on this computer from the Shell page: output (stdout and stderr) streams live, Stop kills the process, Up/Down recall history, and `cd` changes the working directory for later commands.
+
 ### Macros
 - Record taps, swipes, keys and text with the timing between them, add manual delays, then save, edit, play and delete macros on the selected targets.
 - Export macros (checked ones or all) to a text file and import them back.

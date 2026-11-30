@@ -25,6 +25,15 @@ class ProcessCreationTest {
     }
 
     @Test
+    fun `streams merged output in the working directory and returns the exit code`() = runBlocking {
+        val dir = java.io.File(System.getProperty("java.io.tmpdir")).canonicalPath
+        val lines = mutableListOf<String>()
+        val exit = creation.streamCommand("echo out; echo err 1>&2; pwd; exit 3", dir) { lines += it }
+        assertEquals(3, exit)
+        assertEquals(listOf("out", "err", dir), lines)
+    }
+
+    @Test
     fun `runs a command and returns finished process`() {
         val process = creation.createProcessAndWaitForResult("", "echo hello", null)
         assertEquals("hello", process.inputStream.bufferedReader().readLine())

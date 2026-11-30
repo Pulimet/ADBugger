@@ -3,6 +3,7 @@
 ## 1.0.7 (2026-11-30)
 
 - Linux support: added a DEB package target (`./gradlew packageDeb`) and a Linux job in the release workflow that publishes `ADBugger-<version>.deb` (issue #37).
+- Shell: new page to run commands on the host computer with live streamed output, a Stop button, command history (Up/Down) and `cd` support.
 - Macros: new Macros page records taps, swipes, keys and text with the timing between them (plus manual delays), and saves, edits, plays and deletes macros on the selected targets. Macros can be exported to a text file (checked ones, or all) and imported back.
 - Custom buttons: new page to save adb shell, local shell or Terminal window commands as buttons (with sample buttons), each with an optional system wide shortcut that works while other apps are focused (macOS needs the Accessibility permission).
 - Screen recording: a Record/Stop button in the top bar and tray runs `adb shell screenrecord` on the selected targets (up to 180 seconds), then pulls the MP4 to the Desktop.

@@ -8,6 +8,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -42,6 +43,8 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         const val PACKAGE_NONE = "Target not selected"
         const val EMULATOR_NONE = "Emulator not selected"
         const val MIN_RECORDED_DELAY_MS = 100L
+        const val MAX_SHELL_LINES = 5000
+        const val MAX_SHELL_HISTORY = 100
     }
 
     val version = "1.0.7"
@@ -122,7 +125,11 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         val isMacroPlaying: Boolean = false,
         val macroSteps: List<MacroStep> = listOf(),
         val macros: List<Macro> = listOf(),
-        val customButtons: List<CustomButton> = listOf()
+        val customButtons: List<CustomButton> = listOf(),
+        val shellOutput: List<String> = listOf(),
+        val shellHistory: List<String> = listOf(),
+        val shellWorkDir: String = System.getProperty("user.home"),
+        val isShellRunning: Boolean = false
     )
 
     // Logs
@@ -279,6 +286,64 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
                 CustomButtonType.LOCAL_SHELL -> terminal.runLocal(button.command)
                 CustomButtonType.TERMINAL -> terminal.openInTerminal(button.command)
             }
+        }
+    }
+
+    // Shell
+    private var shellJob: Job? = null
+
+    private fun appendShellLines(lines: List<String>) {
+        setState { copy(shellOutput = (shellOutput + lines).takeLast(MAX_SHELL_LINES)) }
+    }
+
+    fun clearShellOutput() {
+        setState { copy(shellOutput = listOf()) }
+    }
+
+    fun runShellCommand(input: String) {
+        val command = input.trim()
+        if (command.isEmpty() || state.isShellRunning) return
+        setState { copy(shellHistory = (shellHistory - command + command).takeLast(MAX_SHELL_HISTORY)) }
+        appendShellLines(listOf("$ $command"))
+
+        if (command == "cd" || command.startsWith("cd ")) {
+            changeShellDir(command.removePrefix("cd").trim())
+            return
+        }
+
+        setState { copy(isShellRunning = true) }
+        shellJob = launch {
+            try {
+                val exitCode = terminal.runShellStreaming(command, state.shellWorkDir) { appendShellLines(listOf(it)) }
+                if (exitCode != 0) appendShellLines(listOf("[exit code $exitCode]"))
+            } catch (e: CancellationException) {
+                appendShellLines(listOf("[stopped]"))
+                throw e
+            } catch (e: Exception) {
+                appendShellLines(listOf("Error: ${e.message}"))
+            } finally {
+                setState { copy(isShellRunning = false) }
+            }
+        }
+    }
+
+    fun stopShellCommand() {
+        shellJob?.cancel()
+    }
+
+    private fun changeShellDir(arg: String) {
+        val home = System.getProperty("user.home")
+        val raw = arg.trim('"', '\'')
+        val target = when {
+            raw.isEmpty() || raw == "~" -> File(home)
+            raw.startsWith("~/") -> File(home, raw.removePrefix("~/"))
+            File(raw).isAbsolute -> File(raw)
+            else -> File(state.shellWorkDir, raw)
+        }.let { runCatching { it.canonicalFile }.getOrDefault(it) }
+        if (target.isDirectory) {
+            setState { copy(shellWorkDir = target.path) }
+        } else {
+            appendShellLines(listOf("cd: no such directory: $raw"))
         }
     }
 

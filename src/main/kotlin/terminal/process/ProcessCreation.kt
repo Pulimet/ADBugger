@@ -94,6 +94,28 @@ class ProcessCreation {
         if (path.isEmpty() || path.endsWith("/") || path.endsWith("\\")) path + command
         else path + (if (PlatformX.isWindows) "\\" else "/") + command
 
+    // Runs a shell command with stdout and stderr merged, streaming every line. Cancelling the coroutine kills the process
+    suspend fun streamCommand(command: String, workDir: String?, callback: (String) -> Unit): Int =
+        withContext(Dispatchers.IO) {
+            val builder = createProcessBuilder(command).apply {
+                redirectErrorStream(true)
+                if (workDir != null) directory(java.io.File(workDir))
+            }
+            val process = builder.start()
+            try {
+                process.inputStream.bufferedReader().use { reader ->
+                    while (true) {
+                        val line = reader.readLine() ?: break
+                        callback(line)
+                        yield()
+                    }
+                }
+                process.waitFor()
+            } finally {
+                if (process.isAlive) process.destroyForcibly()
+            }
+        }
+
     fun getEnvironmentVariables(): Map<String, String> = createProcessBuilder().environment()
 
 
