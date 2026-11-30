@@ -1,5 +1,6 @@
 package ui.sections.welcome
 
+import ui.theme.MyColors
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
@@ -20,14 +21,14 @@ fun WelcomeAndDescription() {
         text = stringResource(Res.string.welcome_title),
         fontSize = Dimensions.titleFontSize,
         textAlign = TextAlign.Center,
-        color = Color.LightGray,
+        color = MyColors.textSecondary,
         modifier = Modifier.fillMaxWidth(),
     )
     Text(
         text = stringResource(Res.string.welcome_description),
         fontSize = Dimensions.subtitleFontSize,
         textAlign = TextAlign.Start,
-        color = Color.LightGray,
+        color = MyColors.textSecondary,
         modifier = Modifier.padding(16.dp),
     )
 }

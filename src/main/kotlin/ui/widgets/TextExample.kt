@@ -1,5 +1,6 @@
 package ui.widgets
 
+import ui.theme.MyColors
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -15,6 +16,6 @@ fun TextExample(description: String, textAlign: TextAlign? = null, modifier: Mod
         textAlign = textAlign,
         lineHeight = 10.sp,
         fontSize = 10.sp,
-        color = Color.Gray,
+        color = MyColors.textMuted,
     )
 }

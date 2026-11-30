@@ -1,5 +1,6 @@
 package ui.sections.welcome
 
+import ui.theme.MyColors
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -19,14 +20,14 @@ fun WelcomeVersion(title: StringResource, description: StringResource) {
         fontSize = Dimensions.releaseNotesFontSize,
         textAlign = TextAlign.Start,
         fontWeight = FontWeight.Bold,
-        color = Color.LightGray,
+        color = MyColors.textSecondary,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
     )
     Text(
         text = stringResource(description),
         fontSize = Dimensions.releaseNotesFontSize,
         textAlign = TextAlign.Start,
-        color = Color.LightGray,
+        color = MyColors.textSecondary,
         modifier = Modifier.padding(horizontal = 16.dp),
     )
 }

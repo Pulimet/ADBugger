@@ -5,10 +5,12 @@ import androidx.compose.foundation.ScrollbarStyle
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
+import androidx.compose.material.Colors
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Shapes
 import androidx.compose.material.Typography
 import androidx.compose.material.darkColors
+import androidx.compose.material.lightColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.text.TextStyle
@@ -16,19 +18,35 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val colors = darkColors(
-    primary = MyColors.accent,
-    primaryVariant = MyColors.accent2,
-    secondary = MyColors.accent,
-    secondaryVariant = MyColors.accent2,
-    background = MyColors.bg,
-    surface = MyColors.bg2,
-    error = MyColors.fail,
-    onPrimary = MyColors.onAccent,
-    onSecondary = MyColors.onAccent,
-    onBackground = MyColors.textPrimary,
-    onSurface = MyColors.textPrimary,
-)
+private fun colors(): Colors = if (MyColors.isLight) {
+    lightColors(
+        primary = MyColors.accent,
+        primaryVariant = MyColors.accent2,
+        secondary = MyColors.accent,
+        secondaryVariant = MyColors.accent2,
+        background = MyColors.bg,
+        surface = MyColors.bg2,
+        error = MyColors.fail,
+        onPrimary = MyColors.onAccent,
+        onSecondary = MyColors.onAccent,
+        onBackground = MyColors.textPrimary,
+        onSurface = MyColors.textPrimary,
+    )
+} else {
+    darkColors(
+        primary = MyColors.accent,
+        primaryVariant = MyColors.accent2,
+        secondary = MyColors.accent,
+        secondaryVariant = MyColors.accent2,
+        background = MyColors.bg,
+        surface = MyColors.bg2,
+        error = MyColors.fail,
+        onPrimary = MyColors.onAccent,
+        onSecondary = MyColors.onAccent,
+        onBackground = MyColors.textPrimary,
+        onSurface = MyColors.textPrimary,
+    )
+}
 
 private val typography = Typography(
     h6 = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 18.sp, letterSpacing = 0.sp),
@@ -46,7 +64,7 @@ private val shapes = Shapes(
     large = RoundedCornerShape(Dimensions.pageCornerRadius),
 )
 
-private val scrollbarStyle = ScrollbarStyle(
+private fun scrollbarStyle() = ScrollbarStyle(
     minimalHeight = 24.dp,
     thickness = 6.dp,
     shape = RoundedCornerShape(3.dp),
@@ -55,17 +73,17 @@ private val scrollbarStyle = ScrollbarStyle(
     hoverColor = MyColors.textSecondary.copy(alpha = 0.6f),
 )
 
-private val selectionColors = TextSelectionColors(
+private fun selectionColors() = TextSelectionColors(
     handleColor = MyColors.accent,
     backgroundColor = MyColors.accent.copy(alpha = 0.3f),
 )
 
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colors = colors, typography = typography, shapes = shapes) {
+    MaterialTheme(colors = colors(), typography = typography, shapes = shapes) {
         CompositionLocalProvider(
-            LocalScrollbarStyle provides scrollbarStyle,
-            LocalTextSelectionColors provides selectionColors,
+            LocalScrollbarStyle provides scrollbarStyle(),
+            LocalTextSelectionColors provides selectionColors(),
             content = content,
         )
     }

@@ -1,5 +1,6 @@
 package ui.sections
 
+import ui.theme.MyColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -167,7 +168,7 @@ private fun Title(title: String) {
     Text(
         text = title,
         fontSize = 14.sp,
-        color = Color.LightGray,
+        color = MyColors.textSecondary,
         textAlign = TextAlign.Start,
         modifier = Modifier
             .width(90.dp)

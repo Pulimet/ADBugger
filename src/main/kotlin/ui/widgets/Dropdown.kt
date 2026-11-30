@@ -114,11 +114,11 @@ private fun DropdownSelected(selectedText: String, iconModifier: Modifier = Modi
     Text(
         text = selectedText,
         fontSize = 13.sp,
-        color = Color.LightGray,
+        color = MyColors.textSecondary,
         modifier = Modifier.padding(10.dp, 2.dp, 24.dp, 8.dp)
     )
     Icon(
-        Icons.Filled.ArrowDropDown, "dropdown", modifier = iconModifier, tint = Color.White
+        Icons.Filled.ArrowDropDown, "dropdown", modifier = iconModifier, tint = MyColors.textPrimary
     )
 }
 
@@ -127,7 +127,7 @@ private fun DropdownMenuItemContent(option: String, optionDescription: String) {
     Column {
         Text(
             text = option,
-            color = Color.LightGray,
+            color = MyColors.textSecondary,
             style = LocalTextStyle.current.copy(
                 fontSize = 13.sp, lineHeight = 0.sp, lineHeightStyle = LineHeightStyle(
                     alignment = LineHeightStyle.Alignment.Center, trim = LineHeightStyle.Trim.Both
@@ -137,7 +137,7 @@ private fun DropdownMenuItemContent(option: String, optionDescription: String) {
         if (optionDescription.isNotEmpty()) {
             Text(
                 text = optionDescription,
-                color = Color.Gray,
+                color = MyColors.textMuted,
                 style = LocalTextStyle.current.copy(
                     fontSize = 10.sp, lineHeight = 0.sp, lineHeightStyle = LineHeightStyle(
                         alignment = LineHeightStyle.Alignment.Center,

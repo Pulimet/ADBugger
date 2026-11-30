@@ -1,5 +1,6 @@
 package ui.sections
 
+import ui.theme.MyColors
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.Divider
+import androidx.compose.material.Switch
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -34,6 +36,7 @@ import org.koin.compose.koinInject
 import pref.preference
 import store.AppStore
 import terminal.DefaultPath
+import net.alexandroid.adbugger.adbugger.generated.resources.settings_light_theme
 import ui.theme.Dimensions
 import ui.widgets.CardX
 import ui.widgets.TextFieldX
@@ -75,7 +78,7 @@ fun SettingsPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) 
                     text = stringResource(Res.string.settings_platform_tools),
                     fontSize = Dimensions.subtitleFontSize,
                     textAlign = TextAlign.Start,
-                    color = Color.LightGray,
+                    color = MyColors.textSecondary,
                     modifier = Modifier.width(200.dp)
                 )
                 TextFieldX(
@@ -100,7 +103,7 @@ fun SettingsPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) 
                     text = stringResource(Res.string.settings_emulators_path),
                     fontSize = Dimensions.subtitleFontSize,
                     textAlign = TextAlign.Start,
-                    color = Color.LightGray,
+                    color = MyColors.textSecondary,
                     modifier = Modifier.width(200.dp)
                 )
                 TextFieldX(
@@ -120,13 +123,27 @@ fun SettingsPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) 
                 )
             }
 
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(Res.string.settings_light_theme),
+                    fontSize = Dimensions.subtitleFontSize,
+                    color = MyColors.textSecondary,
+                    modifier = Modifier.width(200.dp)
+                )
+                Switch(
+                    checked = MyColors.isLight,
+                    onCheckedChange = { MyColors.isLight = it },
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+            }
+
             Divider(thickness = 1.dp)
 
             Text(
                 text = stringResource(Res.string.settings_env_vars),
                 fontSize = Dimensions.titleFontSize,
                 textAlign = TextAlign.Center,
-                color = Color.LightGray,
+                color = MyColors.textSecondary,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
             )
             if (list.value.isNotEmpty()) {

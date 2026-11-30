@@ -135,7 +135,7 @@ fun LogcatTopBar(
         Text(
             text = command,
             fontSize = 12.sp,
-            color = Color.LightGray,
+            color = MyColors.textSecondary,
             modifier = Modifier.padding(start = 16.dp, bottom = 4.dp)
         )
     }

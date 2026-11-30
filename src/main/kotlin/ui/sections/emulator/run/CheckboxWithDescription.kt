@@ -1,5 +1,6 @@
 package ui.sections.emulator.run
 
+import ui.theme.MyColors
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.widthIn
@@ -47,7 +48,7 @@ fun CheckboxWithDescription(
                 text = title,
                 lineHeight = 12.sp,
                 fontSize = 12.sp,
-                color = Color.LightGray,
+                color = MyColors.textSecondary,
             )
         }
     }

@@ -1,5 +1,6 @@
 package ui.sections
 
+import ui.theme.MyColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -136,7 +137,7 @@ private fun DevicePropsTab(modifier: Modifier = Modifier, model: AppStore = koin
                 text = stringResource(Res.string.device_props),
                 fontSize = Dimensions.titleFontSize,
                 textAlign = TextAlign.Center,
-                color = Color.LightGray,
+                color = MyColors.textSecondary,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
             )
 

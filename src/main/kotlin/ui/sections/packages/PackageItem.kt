@@ -49,7 +49,7 @@ fun PackageItem(
         )
         Text(
             text = item.name,
-            color = Color.White,
+            color = MyColors.textPrimary,
             fontSize = 12.sp,
             modifier = Modifier.padding(bottom = 6.dp).weight(1f)
         )

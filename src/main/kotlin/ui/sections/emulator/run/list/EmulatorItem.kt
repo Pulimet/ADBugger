@@ -1,5 +1,6 @@
 package ui.sections.emulator.run.list
 
+import ui.theme.MyColors
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,7 +36,7 @@ fun EmulatorItem(
     ) {
         Text(
             text = emulatorName,
-            color = Color.White,
+            color = MyColors.textPrimary,
             fontSize = Dimensions.emulatorItemFontSize,
             modifier = Modifier.weight(1f).padding(start = 8.dp)
         )

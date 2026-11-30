@@ -1,5 +1,6 @@
 package ui.sections.welcome
 
+import ui.theme.MyColors
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
@@ -31,7 +32,7 @@ fun WelcomeReleaseNotes() {
         text = stringResource(Res.string.welcome_release_notes),
         fontSize = Dimensions.titleFontSize,
         textAlign = TextAlign.Center,
-        color = Color.LightGray,
+        color = MyColors.textSecondary,
         modifier = Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 8.dp)
     )
     WelcomeVersion(Res.string.welcome_v1_0_5, Res.string.welcome_v1_0_5_desc)

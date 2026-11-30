@@ -151,7 +151,7 @@ private fun SuggestionItemContent(option: String, description: String?) {
     }
     Text(
         text = text,
-        color = Color.LightGray,
+        color = MyColors.textSecondary,
         style = LocalTextStyle.current.copy(
             fontSize = 13.sp, lineHeight = 0.sp, lineHeightStyle = LineHeightStyle(
                 alignment = LineHeightStyle.Alignment.Center, trim = LineHeightStyle.Trim.Both

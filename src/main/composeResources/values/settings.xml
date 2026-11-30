@@ -4,4 +4,5 @@
     <string name="settings_desc_refresh">Refresh</string>
     <string name="settings_emulators_path">Emulators path:</string>
     <string name="settings_env_vars">Environment variables</string>
+    <string name="settings_light_theme">Light theme:</string>
 </resources>

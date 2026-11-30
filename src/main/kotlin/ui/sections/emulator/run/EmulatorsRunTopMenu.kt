@@ -170,7 +170,7 @@ private fun BottomRow(
             text = command,
             lineHeight = 12.sp,
             fontSize = 12.sp,
-            color = Color.LightGray,
+            color = MyColors.textSecondary,
             modifier = Modifier.padding(vertical = 8.dp).weight(1f)
         )
 

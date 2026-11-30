@@ -1,5 +1,6 @@
 package ui.sections.misc
 
+import ui.theme.MyColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -120,7 +121,7 @@ private fun SectionTitle(title: String) {
             text = title,
             fontSize = Dimensions.titleFontSize,
             textAlign = TextAlign.Center,
-            color = Color.LightGray,
+            color = MyColors.textSecondary,
             modifier = Modifier.fillMaxWidth()
         )
         Divider(thickness = 1.dp)

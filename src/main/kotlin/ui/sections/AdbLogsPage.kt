@@ -1,5 +1,6 @@
 package ui.sections
 
+import ui.theme.MyColors
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -29,7 +30,7 @@ fun AdbLogsPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
                 Text(
                     text = stringResource(Res.string.adb_logs_no_logs_yet),
                     modifier = Modifier.align(Alignment.Center),
-                    color = Color.White,
+                    color = MyColors.textPrimary,
                     fontSize = Dimensions.titleFontSize
                 )
             }
