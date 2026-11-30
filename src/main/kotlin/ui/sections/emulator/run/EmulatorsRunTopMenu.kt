@@ -154,6 +154,14 @@ private fun SecondRow(
             modifier = Modifier.padding(start = 12.dp),
             showDescription = showDescription
         ) { onParamsChanged(params.copy(partition = it.toIntOrNull() ?: 0)) }
+
+        TextFieldWithDescription(
+            label = "Extra arguments",
+            description = "Appended to the emulator command\nex: -gpu host -no-window",
+            minWidth = 220.dp,
+            modifier = Modifier.padding(start = 12.dp),
+            showDescription = showDescription
+        ) { onParamsChanged(params.copy(extraArgs = it)) }
     }
 }
 

@@ -9,6 +9,20 @@ import kotlin.test.assertTrue
 
 class CommandsTest {
     @Test
+    fun `emulator extra args and avd commands`() {
+        assertTrue(
+            EmulatorCommands.getLaunchEmulator("a", RunEmulatorParams(extraArgs = " -gpu host ")).endsWith(" -gpu host")
+        )
+        assertEquals("avdmanager delete avd -n a", EmulatorCommands.getDeleteAvd("a"))
+        assertEquals(
+            "echo no | \"/sdk/avdmanager\" create avd --force -n a -k \"img\" -d pixel",
+            EmulatorCommands.getCreateAvd("/sdk/", "a", "img", "pixel")
+        )
+        assertTrue(EmulatorCommands.isValidAvdName("Pixel_4.API-30"))
+        assertTrue(!EmulatorCommands.isValidAvdName("a; rm -rf /"))
+    }
+
+    @Test
     fun `adb commands`() {
         assertEquals("adb devices", Commands.getDeviceList())
         assertEquals("pull /sdcard/f.png ~/Desktop/f.png", Commands.getAdbPull("f.png"))

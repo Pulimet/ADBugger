@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Emulators: Create Device tab (avdmanager, from installed system images), delete button with confirmation, and an Extra arguments field appended to the emulator launch command.
+- Shared buffer: new page to hold several named texts (for example logins of different test users), copy any to the system clipboard, edit and delete them. Entries persist.
+
 ## 1.0.7 (2026-11-30)
 
 - Linux support: added a DEB package target (`./gradlew packageDeb`) and a Linux job in the release workflow that publishes `ADBugger-<version>.deb` (issue #37).

@@ -26,10 +26,10 @@ Tabs: **Select**, **Connect**.
 - Wireless connection: `adb tcpip <port>`, `adb connect <ip:port>`, `adb disconnect <ip:port>`, `adb pair <ip:port> <code>`, get device IP.
 
 ### Emulators
-Tabs: **Run Emulator**, **Create Device**, **Install Image**.
+Tabs: **Run Emulator**, **Create Device**.
 - List available AVDs, refresh, kill all running emulators.
-- Launch emulator with expandable launch properties (for example wipe data, proxy options, and other emulator flags; see `RunEmulatorParams`).
-- Create a virtual device (avdmanager) and install system images (sdkmanager).
+- Launch emulator with expandable launch properties (for example wipe data, proxy options, an Extra arguments field appended to the command, and other emulator flags; see `RunEmulatorParams`).
+- Delete a virtual device (with confirmation) and create one with avdmanager from an installed system image and device profile.
 
 ### Packages
 Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**.
@@ -57,6 +57,9 @@ Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**.
 
 ### Shell
 - Run any command on this computer from the Shell page: output (stdout and stderr) streams live, Stop kills the process, Up/Down recall history, and `cd` changes the working directory for later commands.
+
+### Shared buffer
+- Hold several named texts (for example logins of different test users) and copy any of them to the system clipboard with one click; add from the system clipboard, edit and delete. Entries persist in preferences.
 
 ### Macros
 - Record taps, swipes, keys and text with the timing between them, add manual delays, then save, edit, play and delete macros on the selected targets.

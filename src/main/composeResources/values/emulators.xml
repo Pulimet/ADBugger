@@ -4,10 +4,12 @@
     <string-array name="emulators_tabs">
         <item>Run Emulator</item>
         <item>Create Device</item>
-        <item>Install Image</item>
     </string-array>
 
     <!-- Run Emulator Tab -->
+    <string name="emulators_btn_delete">Delete</string>
+    <string name="emulators_btn_cancel">Cancel</string>
+    <string name="emulators_delete_title">Delete this emulator?</string>
     <string name="emulators_launch_props">Launch Properties (Expandable)</string>
     <string name="emulators_btn_refresh_list">Refresh List</string>
     <string name="emulators_btn_kill_all">Kill All</string>

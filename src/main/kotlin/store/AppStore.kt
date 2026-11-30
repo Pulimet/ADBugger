@@ -23,7 +23,10 @@ import ui.navigation.sidebar.MenuItemId
 import utils.Escaping
 import utils.GlobalHotkeys
 import utils.KeysConverter
+import model.ClipboardEntry
 import model.CustomButton
+import pref.ClipboardStore
+import terminal.commands.EmulatorCommands
 import model.CustomButtonType
 import model.Macro
 import model.MacroFile
@@ -54,6 +57,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
 
     private val macroStore by lazy { MacroStore() }
     private val customButtonStore by lazy { CustomButtonStore() }
+    private val clipboardStore by lazy { ClipboardStore() }
     private val hotkeys = GlobalHotkeys { shortcut ->
         state.customButtons.filter { it.shortcut == shortcut }.forEach(::runCustomButton)
     }
@@ -84,6 +88,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         setState { copy(macros = macroStore.loadAll()) }
         customButtonStore.seedSamples()
         reloadCustomButtons()
+        setState { copy(clipboardEntries = clipboardStore.loadAll()) }
     }
 
     fun onAppExit() = hotkeys.stop()
@@ -129,7 +134,11 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         val shellOutput: List<String> = listOf(),
         val shellHistory: List<String> = listOf(),
         val shellWorkDir: String = System.getProperty("user.home"),
-        val isShellRunning: Boolean = false
+        val isShellRunning: Boolean = false,
+        val clipboardEntries: List<ClipboardEntry> = listOf(),
+        val avdDevices: List<String> = listOf(),
+        val systemImages: List<String> = listOf(),
+        val isAvdBusy: Boolean = false
     )
 
     // Logs
@@ -493,6 +502,66 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
 
     fun onWipeAndLaunch(emulatorName: String) {
         launch { terminal.wipeAndLaunchEmulator(emulatorName) }
+    }
+
+    fun loadAvdOptions() {
+        launch {
+            val images = terminal.systemImages()
+            setState { copy(systemImages = images) }
+            val devices = terminal.avdDevices()
+            setState { copy(avdDevices = devices) }
+        }
+    }
+
+    fun onCreateEmulator(name: String, image: String, device: String) {
+        if (!EmulatorCommands.isValidAvdName(name)) {
+            log("Emulator name may contain only letters, digits, dot, underscore and dash")
+            return
+        }
+        if (!EmulatorCommands.isValidSdkId(image) || (device.isNotEmpty() && !EmulatorCommands.isValidSdkId(device))) {
+            log("Invalid system image or device profile")
+            return
+        }
+        launch {
+            setState { copy(isAvdBusy = true) }
+            try {
+                terminal.createAvd(name, image, device)
+            } finally {
+                setState { copy(isAvdBusy = false) }
+            }
+            getEmulatorsListClick()
+        }
+    }
+
+    fun onDeleteEmulator(emulatorName: String) {
+        if (!EmulatorCommands.isValidAvdName(emulatorName)) return
+        launch {
+            terminal.deleteAvd(emulatorName)
+            getEmulatorsListClick()
+        }
+    }
+
+    // Shared clipboard
+    fun saveClipboardEntry(entry: ClipboardEntry, replacedLabel: String? = null) {
+        if (entry.label.isBlank() || entry.text.isEmpty()) {
+            log("Clipboard entry needs a label and a text")
+            return
+        }
+        if (replacedLabel != entry.label && state.clipboardEntries.any { it.label == entry.label }) {
+            log("Clipboard entry '${entry.label}' already exists")
+            return
+        }
+        if (!clipboardStore.save(entry)) {
+            log("Clipboard entry is too long or its label is invalid")
+            return
+        }
+        if (replacedLabel != null && replacedLabel != entry.label) clipboardStore.delete(replacedLabel)
+        setState { copy(clipboardEntries = clipboardStore.loadAll()) }
+    }
+
+    fun deleteClipboardEntry(label: String) {
+        clipboardStore.delete(label)
+        setState { copy(clipboardEntries = clipboardStore.loadAll()) }
     }
 
     fun onKillEmulatorClick(serial: String) {

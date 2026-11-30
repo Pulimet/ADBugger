@@ -22,7 +22,24 @@ object EmulatorCommands {
         val l = if (params.latency == "none") "" else " -netdelay ${params.latency}"
         val s = if (params.speed == "full") "" else " -netspeed ${params.speed}"
 
-        return "emulator -avd $emulatorName$netfast$l$s$pr$r$p$q$b$a$t"
+        val x = params.extraArgs.trim().let { if (it.isEmpty()) "" else " $it" }
+
+        return "emulator -avd $emulatorName$netfast$l$s$pr$r$p$q$b$a$t$x"
+    }
+
+    private val avdNameRegex = Regex("^[A-Za-z0-9._-]+$")
+    private val sdkIdRegex = Regex("^[A-Za-z0-9._;-]+$")
+
+    fun isValidAvdName(name: String) = avdNameRegex.matches(name)
+    fun isValidSdkId(id: String) = sdkIdRegex.matches(id)
+
+    fun getDeleteAvd(name: String) = "avdmanager delete avd -n $name"
+    fun getListDevices() = "avdmanager list device -c"
+
+    // "echo no" answers the custom hardware profile prompt, so the tool path is part of the command
+    fun getCreateAvd(avdManagerDir: String, name: String, image: String, device: String): String {
+        val d = if (device.isEmpty()) "" else " -d $device"
+        return "echo no | \"${avdManagerDir}avdmanager\" create avd --force -n $name -k \"$image\"$d"
     }
 
     // Proxy
@@ -115,9 +132,6 @@ object EmulatorCommands {
 
     // TODO Install tab
     // "install-package": "${ANDROID_HOME}/tools/bin/sdkmanager --install 'system-images;android-31;default;x86_64'",
-
-    // TODO Create tab
-    // "create-avd": "rm -f ${HOME}/.android/avd/${emulatorName}.avd/*.lock && ${ANDROID_HOME}/tools/bin/avdmanager --verbose create avd --force --name 'Pixel_4_API_30' --package 'system-images;android-31;default;x86_64' -d 'pixel_xl'",
 
     // List used above:
     // -cores 2  - Specifies the number of CPU cores to use. The default is 2.

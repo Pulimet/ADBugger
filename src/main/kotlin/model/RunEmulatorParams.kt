@@ -10,4 +10,5 @@ data class RunEmulatorParams(
     val touchMode: String = "touch",
     val bootAnimEnabled: Boolean = true,
     val audioEnabled: Boolean = true,
+    val extraArgs: String = "",
 )

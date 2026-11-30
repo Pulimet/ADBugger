@@ -6,6 +6,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
+import androidx.compose.material.AlertDialog
+import androidx.compose.material.TextButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import net.alexandroid.adbugger.adbugger.generated.resources.emulators_btn_cancel
+import net.alexandroid.adbugger.adbugger.generated.resources.emulators_btn_delete
+import net.alexandroid.adbugger.adbugger.generated.resources.emulators_delete_title
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,6 +41,23 @@ fun EmulatorItem(
     model: AppStore = koinInject(),
     onLaunchEmulatorClick: (String) -> Unit
 ) {
+    var confirmDelete by remember { mutableStateOf(false) }
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(stringResource(Res.string.emulators_delete_title)) },
+            text = { Text(emulatorName) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    model.onDeleteEmulator(emulatorName)
+                }) { Text(stringResource(Res.string.emulators_btn_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) { Text(stringResource(Res.string.emulators_btn_cancel)) }
+            },
+        )
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().height(50.dp)
@@ -42,6 +70,13 @@ fun EmulatorItem(
         )
 
         if (emulatorName != AppStore.EMULATOR_NONE) {
+            BtnWithText(
+                icon = Icons.Rounded.Delete,
+                onClick = { confirmDelete = true },
+                description = stringResource(Res.string.emulators_btn_delete),
+                modifier = Modifier.padding(end = 4.dp),
+                width = Dimensions.btnEmulatorWidth
+            )
             BtnWithText(
                 icon = TablerIcons.Wiper,
                 onClick = { model.onWipeAndLaunch(emulatorName) },
