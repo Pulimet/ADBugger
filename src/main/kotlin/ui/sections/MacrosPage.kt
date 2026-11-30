@@ -35,6 +35,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.icons.TablerIcons
 import compose.icons.tablericons.ArrowDown
+import compose.icons.tablericons.Rocket
+import compose.icons.tablericons.Plug
+import compose.icons.tablericons.DeviceDesktop
+import compose.icons.tablericons.Camera
+import compose.icons.tablericons.Ban
 import compose.icons.tablericons.ArrowUp
 import compose.icons.tablericons.Bookmarks
 import compose.icons.tablericons.Check
@@ -60,10 +65,12 @@ import model.Macro
 import model.MacroRunResult
 import model.MacroRunStatus
 import model.MacroStep
+import model.MacroStepType
 import org.koin.compose.koinInject
 import store.AppStore
 import ui.theme.MyColors
 import ui.widgets.ActionButton
+import ui.widgets.Dropdown
 import ui.widgets.FileDialog
 import ui.widgets.HelpText
 import ui.widgets.ListRowCard
@@ -131,9 +138,9 @@ private fun RecorderCard(
 ) {
     val state = model.state
     val idle = !state.isMacroRecording && !state.isMacroPlaying
-    var delayInput by remember { mutableStateOf(TextFieldValue("1000")) }
-    var commandInput by remember { mutableStateOf(TextFieldValue("")) }
-    val delayMs = delayInput.text.trim().toLongOrNull()?.takeIf { it > 0 }
+    var stepType by remember { mutableStateOf(MacroStepType.SHELL) }
+    var stepInput by remember { mutableStateOf(TextFieldValue("")) }
+    val newStep = stepType.create(stepInput.text)
 
     SectionCard(
         title = "Recorder",
@@ -214,7 +221,7 @@ private fun RecorderCard(
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (state.macroSteps.isEmpty()) {
-                HelpText("No steps yet. Record some, or add a command or a wait below.", Modifier.align(Alignment.Center))
+                HelpText("No steps yet. Record some, or add steps below.", Modifier.align(Alignment.Center))
             }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 itemsIndexed(state.macroSteps) { index, step ->
@@ -236,25 +243,37 @@ private fun RecorderCard(
         }
 
         Row(
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.padding(top = 10.dp)
         ) {
+            Dropdown(
+                options = MacroStepType.entries.map { it.title },
+                title = "Step type",
+                initialSelection = stepType.title,
+                minWidth = 130.dp,
+                onOptionSelected = { title ->
+                    stepType = MacroStepType.entries.first { it.title == title }
+                    stepInput = TextFieldValue(if (stepType == MacroStepType.DELAY) "1000" else "")
+                },
+            )
             TextFieldX(
                 modifier = Modifier.weight(1f),
-                value = commandInput,
-                label = "adb shell command, e.g. input keyevent 4",
+                value = stepInput,
+                label = stepType.hint,
                 singleLine = true,
                 enabled = !state.isMacroPlaying,
-                onValueChange = { commandInput = it },
+                isError = stepInput.text.isNotBlank() && newStep == null,
+                onValueChange = { stepInput = it },
             )
             ActionButton(
-                text = "Add command",
+                text = "Add step",
                 icon = TablerIcons.Plus,
-                enabled = !state.isMacroPlaying && commandInput.text.isNotBlank(),
+                enabled = !state.isMacroPlaying && newStep != null,
                 onClick = {
-                    model.addMacroCommand(commandInput.text)
-                    commandInput = TextFieldValue("")
+                    if (model.addMacroStep(stepType, stepInput.text) && stepType != MacroStepType.DELAY) {
+                        stepInput = TextFieldValue("")
+                    }
                 },
             )
         }
@@ -264,22 +283,6 @@ private fun RecorderCard(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.padding(top = 10.dp)
         ) {
-            TextFieldX(
-                modifier = Modifier.width(140.dp),
-                value = delayInput,
-                label = "Wait ms",
-                singleLine = true,
-                keyboardType = KeyboardType.Number,
-                enabled = !state.isMacroPlaying,
-                onValueChange = { delayInput = it },
-            )
-            ActionButton(
-                text = "Add wait",
-                icon = TablerIcons.Plus,
-                enabled = !state.isMacroPlaying && delayMs != null,
-                onClick = { model.addMacroDelay(delayMs!!) },
-            )
-            Spacer(Modifier.width(8.dp))
             TextFieldX(
                 modifier = Modifier.weight(1f),
                 value = nameInput,
@@ -391,7 +394,7 @@ private fun StepItem(
     val isDelay = step is MacroStep.Delay
     var editValue by remember(step) { mutableStateOf<TextFieldValue?>(null) }
     val editing = editValue != null && enabled
-    val edited = editValue?.text?.let(step::withEditText)?.takeIf { it !is MacroStep.Delay || it.ms > 0 }
+    val edited = editValue?.text?.let(step::withEditText)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -410,6 +413,11 @@ private fun StepItem(
                 is MacroStep.Tap -> TablerIcons.Click
                 is MacroStep.Swipe -> TablerIcons.HandFinger
                 is MacroStep.Command -> TablerIcons.Terminal
+                is MacroStep.Adb -> TablerIcons.Plug
+                is MacroStep.Local -> TablerIcons.DeviceDesktop
+                is MacroStep.LaunchApp -> TablerIcons.Rocket
+                is MacroStep.StopApp -> TablerIcons.Ban
+                is MacroStep.Screenshot -> TablerIcons.Camera
             },
             null,
             tint = if (isDelay) MyColors.textMuted else MyColors.accent,
@@ -420,15 +428,10 @@ private fun StepItem(
             TextFieldX(
                 modifier = Modifier.weight(1f),
                 value = editValue!!,
-                label = when (step) {
-                    is MacroStep.Delay -> "Wait ms"
-                    is MacroStep.Tap -> "x %, y %"
-                    is MacroStep.Swipe -> "x1 %, y1 %, x2 %, y2 %, ms"
-                    is MacroStep.Command -> "Command"
-                },
+                label = step.type.hint,
                 singleLine = true,
                 isError = edited == null,
-                keyboardType = if (step is MacroStep.Command) KeyboardType.Text else KeyboardType.Number,
+                keyboardType = if (step is MacroStep.Delay) KeyboardType.Number else KeyboardType.Text,
                 onValueChange = { editValue = it },
             )
             RowIconButton(TablerIcons.Check, "Apply", {

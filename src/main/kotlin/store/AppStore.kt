@@ -38,6 +38,7 @@ import java.io.File
 import model.MacroRunResult
 import model.MacroRunStatus
 import model.MacroStep
+import model.MacroStepType
 import model.ScreenSize
 import pref.CustomButtonStore
 import pref.DeepLinkStore
@@ -223,6 +224,13 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         setState { copy(macroSteps = macroSteps + MacroStep.Command(trimmed)) }
     }
 
+    /** Adds a step of [type] built from editor [text]; returns false when the text is not valid for that type. */
+    fun addMacroStep(type: MacroStepType, text: String): Boolean {
+        val step = type.create(text) ?: return false
+        setState { copy(macroSteps = macroSteps + step) }
+        return true
+    }
+
     fun moveMacroStep(from: Int, to: Int) {
         setState { copy(macroSteps = macroSteps.moved(from, to)) }
     }
@@ -232,7 +240,11 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         val valid = when (step) {
             is MacroStep.Command -> step.command.isNotBlank()
             is MacroStep.Delay -> step.ms > 0
-            is MacroStep.Tap, is MacroStep.Swipe -> true
+            is MacroStep.Adb -> step.args.isNotBlank()
+            is MacroStep.Local -> step.command.isNotBlank()
+            is MacroStep.LaunchApp -> step.packageName.isNotBlank()
+            is MacroStep.StopApp -> step.packageName.isNotBlank()
+            is MacroStep.Tap, is MacroStep.Swipe, is MacroStep.Screenshot -> true
         }
         if (!valid) return
         setState { copy(macroSteps = macroSteps.mapIndexed { i, s -> if (i == index) step else s }) }
@@ -335,7 +347,8 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
             if (active.isEmpty()) break
             when (step) {
                 is MacroStep.Delay -> delay(step.ms)
-                is MacroStep.Command, is MacroStep.Tap, is MacroStep.Swipe -> {
+                is MacroStep.Command, is MacroStep.Tap, is MacroStep.Swipe, is MacroStep.Adb, is MacroStep.Local,
+                is MacroStep.LaunchApp, is MacroStep.StopApp, is MacroStep.Screenshot -> {
                     val results = runMacroStep(step, active, screens)
                     val failed = results.filterValues { !it.isSuccess }.keys
                     results.forEach { (serial, result) ->
@@ -366,7 +379,25 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         serials: List<String>,
         screens: MutableMap<String, ScreenSize?>,
     ): Map<String, CommandResult> {
-        if (step is MacroStep.Command) return terminal.runShellParallel(serials, step.command)
+        when (step) {
+            is MacroStep.Adb -> return terminal.runAdbParallel(serials, step.args)
+            is MacroStep.Local -> {
+                // Runs once on the computer; its result counts for every device
+                val result = terminal.runLocalWithStatus(step.command)
+                return serials.associateWith { result }
+            }
+
+            is MacroStep.Screenshot -> {
+                val stamp = System.currentTimeMillis()
+                return terminal.screenshots(serials) { step.fileName(it, stamp) }
+            }
+
+            is MacroStep.Command, is MacroStep.LaunchApp, is MacroStep.StopApp ->
+                return terminal.runShellParallel(serials, step.shellCommand(null)!!)
+
+            is MacroStep.Delay -> return emptyMap()
+            is MacroStep.Tap, is MacroStep.Swipe -> {}
+        }
         val missing = serials.filter { it !in screens }
         if (missing.isNotEmpty()) screens.putAll(terminal.screenSizes(missing))
         val ready = serials.mapNotNull { serial -> step.shellCommand(screens[serial])?.let { serial to it } }.toMap()

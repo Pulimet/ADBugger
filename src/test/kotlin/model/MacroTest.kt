@@ -95,6 +95,46 @@ class MacroTest {
     }
 
     @Test
+    fun `new step types round trip and validate editor text`() {
+        val steps = listOf(
+            MacroStep.Adb("install /tmp/app.apk"),
+            MacroStep.Local("echo hi"),
+            MacroStep.LaunchApp("com.example.app"),
+            MacroStep.StopApp("com.example.app"),
+            MacroStep.Screenshot("login"),
+            MacroStep.Screenshot(),
+        )
+        assertEquals(steps, Macro.decodeSteps("m", Macro("m", steps).encodeSteps()).steps)
+        assertEquals(null, MacroStepType.ADB.create("  "))
+        assertEquals(null, MacroStepType.DELAY.create("0"))
+        assertEquals(MacroStep.Tap(5000, 2500), MacroStepType.TAP.create("50, 25"))
+        assertEquals(MacroStep.Screenshot(), MacroStepType.SCREENSHOT.create(""))
+        assertEquals("a_b_S_1_7.png", MacroStep.Screenshot("a b").fileName("S:1", 7))
+        assertEquals("monkey -p p -c android.intent.category.LAUNCHER 1", MacroStep.LaunchApp("p").shellCommand(null))
+    }
+
+    @Test
+    fun `cli one-liner supports host, computer, app and screenshot steps`() {
+        val steps = listOf(
+            MacroStep.Adb("reverse tcp:8081 tcp:8081"),
+            MacroStep.Local("echo hi"),
+            MacroStep.StopApp("p"),
+            MacroStep.Screenshot("x"),
+        )
+        assertEquals(
+            "adb -s A reverse tcp:8081 tcp:8081; echo hi; adb -s A shell am force-stop p; " +
+                "adb -s A exec-out screencap -p > ~/Desktop/x_A_\$(date +%s).png",
+            MacroCli.oneLiner(steps, listOf("A"))
+        )
+        assertEquals("echo hi", MacroCli.oneLiner(listOf(MacroStep.Local("echo hi"))))
+        assertEquals(
+            "S=\$(adb devices | awk 'NR>1 && \$2==\"device\"{print \$1}'); " +
+                "for s in \$S; do adb -s \$s install a.apk & done; wait",
+            MacroCli.oneLiner(listOf(MacroStep.Adb("install a.apk")))
+        )
+    }
+
+    @Test
     fun `moved reorders and ignores out of range indices`() {
         assertEquals(listOf("b", "c", "a"), listOf("a", "b", "c").moved(0, 2))
         assertEquals(listOf("a", "c", "b"), listOf("a", "b", "c").moved(2, 1))

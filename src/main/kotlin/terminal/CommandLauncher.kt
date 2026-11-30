@@ -128,10 +128,27 @@ class CommandLauncher(private val cmd: Cmd) {
     }
 
     /** Like [runAdbShellCommand] but keeps the exit code and error output, so failures can be detected. */
-    suspend fun runAdbShellCommandWithStatus(serial: String, command: String): CommandResult {
-        val commandToExecute = "adb -s $serial shell $command"
+    suspend fun runAdbShellCommandWithStatus(
+        serial: String,
+        command: String,
+        timeoutSeconds: Long = ProcessCreation.DEFAULT_TIMEOUT_SECONDS,
+    ): CommandResult = runAdbCommandWithStatus(serial, "shell $command", timeoutSeconds)
+
+    /** Runs `adb -s <serial> <command>` and keeps the exit code and error output. */
+    suspend fun runAdbCommandWithStatus(
+        serial: String,
+        command: String,
+        timeoutSeconds: Long = ProcessCreation.DEFAULT_TIMEOUT_SECONDS,
+    ): CommandResult {
+        val commandToExecute = "adb -s $serial $command"
         log(commandToExecute)
-        return cmd.executeWithStatus(commandToExecute, adbPath)
+        return cmd.executeWithStatus(commandToExecute, adbPath, timeoutSeconds)
+    }
+
+    /** Runs a command on the computer (not through adb) and keeps the exit code and error output. */
+    suspend fun runWithStatus(command: String, timeoutSeconds: Long): CommandResult {
+        log(command)
+        return cmd.executeWithStatus(command, "", timeoutSeconds)
     }
 
     private fun printResults(printResults: Boolean, resultsList: List<String>) {

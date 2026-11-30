@@ -598,6 +598,27 @@ class AppStoreTest {
     }
 
     @Test
+    fun `macro runs host adb, computer, app and screenshot steps on every device`() = run {
+        coEvery { terminal.resolveTargets(emptyList()) } returns listOf("A", "B")
+        coEvery { terminal.runAdbParallel(listOf("A", "B"), "install a.apk") } returns macroResults("A" to 0, "B" to 0)
+        coEvery { terminal.runLocalWithStatus("make") } returns CommandResult(1, emptyList(), listOf("boom"))
+        coEvery { terminal.runShellParallel(listOf("A", "B"), any()) } returns macroResults("A" to 0, "B" to 0)
+        coEvery { terminal.screenshots(listOf("A", "B"), any()) } returns macroResults("A" to 0, "B" to 0)
+        assertFalse(store.addMacroStep(model.MacroStepType.LAUNCH_APP, " "))
+        assertTrue(store.addMacroStep(model.MacroStepType.ADB, "install a.apk"))
+        store.addMacroStep(model.MacroStepType.LOCAL, "make")
+        store.addMacroStep(model.MacroStepType.LAUNCH_APP, "com.p")
+        store.addMacroStep(model.MacroStepType.SCREENSHOT, "")
+        store.playMacro(store.state.macroSteps)
+        advanceUntilIdle()
+        coVerify { terminal.runShellParallel(listOf("A", "B"), "monkey -p com.p -c android.intent.category.LAUNCHER 1") }
+        coVerify { terminal.screenshots(listOf("A", "B"), any()) }
+        // The computer command fails once, which fails the step on every device
+        assertEquals(listOf(1, 1), store.state.macroRunResults.map { it.failedStepIndex })
+        assertEquals(listOf("boom"), store.state.macroRunResults.first().lastOutput)
+    }
+
+    @Test
     fun `macros export selected and import`() = run {
         store.onMacroRecordToggle(); store.onBackClick(); store.onMacroRecordToggle()
         store.saveMacro("one")

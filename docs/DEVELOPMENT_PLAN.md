@@ -40,7 +40,7 @@ Current state: `playMacro` runs each step through `CommandLauncher.runAdbShell`,
 
 ## Phase 2: Macro capabilities
 
-7. **More step types**
+7. ✅ **More step types**
    - `adb:` host commands (install, reverse, push), `local:` commands, `launchApp`, `stopApp`, `screenshot`.
    - Update `MacroStep.encode/decode`, `MacroCli`, editor dropdown for step type.
 8. **Variables**

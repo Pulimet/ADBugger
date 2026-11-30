@@ -10,18 +10,45 @@ sealed interface MacroStep {
     /** A swipe with positions in hundredths of a percent of the screen (0..9999), see [Tap]. */
     data class Swipe(val x1: Int, val y1: Int, val x2: Int, val y2: Int, val ms: Int) : MacroStep
 
-    fun encode(): String = when (this) {
-        is Command -> "$CMD_PREFIX$command"
-        is Delay -> "$DELAY_PREFIX$ms"
-        is Tap -> "$TAP_PREFIX${editText()}"
-        is Swipe -> "$SWIPE_PREFIX${editText()}"
+    /** A host adb command run for each device, e.g. `install app.apk` becomes `adb -s <serial> install app.apk`. */
+    data class Adb(val args: String) : MacroStep
+
+    /** A command run on the computer, not on the device. */
+    data class Local(val command: String) : MacroStep
+
+    data class LaunchApp(val packageName: String) : MacroStep
+    data class StopApp(val packageName: String) : MacroStep
+
+    /** Saves a screenshot of each device to the Desktop; [name] is the file name prefix. */
+    data class Screenshot(val name: String = "") : MacroStep {
+        fun fileName(serial: String, stamp: Long) = "${safeName(name.ifBlank { "macro" })}_${safeName(serial)}_$stamp.png"
     }
+
+    fun encode(): String = "${type.prefix}${editText()}"
+
+    val type: MacroStepType
+        get() = when (this) {
+            is Command -> MacroStepType.SHELL
+            is Delay -> MacroStepType.DELAY
+            is Tap -> MacroStepType.TAP
+            is Swipe -> MacroStepType.SWIPE
+            is Adb -> MacroStepType.ADB
+            is Local -> MacroStepType.LOCAL
+            is LaunchApp -> MacroStepType.LAUNCH_APP
+            is StopApp -> MacroStepType.STOP_APP
+            is Screenshot -> MacroStepType.SCREENSHOT
+        }
 
     fun label(): String = when (this) {
         is Command -> command
         is Delay -> "Wait $ms ms"
         is Tap -> "Tap ${percent(x)}%, ${percent(y)}%"
         is Swipe -> "Swipe ${percent(x1)}%, ${percent(y1)}% to ${percent(x2)}%, ${percent(y2)}% in $ms ms"
+        is Adb -> "adb $args"
+        is Local -> "Computer: $command"
+        is LaunchApp -> "Launch $packageName"
+        is StopApp -> "Stop $packageName"
+        is Screenshot -> if (name.isBlank()) "Screenshot" else "Screenshot $name"
     }
 
     /** The text shown when editing the step; [withEditText] parses it back. */
@@ -30,52 +57,56 @@ sealed interface MacroStep {
         is Delay -> ms.toString()
         is Tap -> "${percent(x)},${percent(y)}"
         is Swipe -> "${percent(x1)},${percent(y1)},${percent(x2)},${percent(y2)},$ms"
+        is Adb -> args
+        is Local -> command
+        is LaunchApp -> packageName
+        is StopApp -> packageName
+        is Screenshot -> name
     }
 
-    fun withEditText(text: String): MacroStep? {
-        val trimmed = text.trim()
-        return when (this) {
-            is Command -> trimmed.takeIf { it.isNotEmpty() }?.let(::Command)
-            is Delay -> decode(DELAY_PREFIX + trimmed)
-            is Tap -> decode(TAP_PREFIX + trimmed.replace(" ", ""))
-            is Swipe -> decode(SWIPE_PREFIX + trimmed.replace(" ", ""))
-        }
-    }
+    fun withEditText(text: String): MacroStep? = type.create(text)
 
-    /** The shell command for this step on a screen of [screen] size, or null for steps that are not commands. */
+    /** The adb shell command for this step on a screen of [screen] size, or null for steps that do not run in adb shell. */
     fun shellCommand(screen: ScreenSize?): String? = when (this) {
         is Command -> command
-        is Delay -> null
+        is Delay, is Adb, is Local, is Screenshot -> null
         is Tap -> screen?.let { "input tap ${it.xPx(x)} ${it.yPx(y)}" }
         is Swipe -> screen?.let { "input swipe ${it.xPx(x1)} ${it.yPx(y1)} ${it.xPx(x2)} ${it.yPx(y2)} $ms" }
+        is LaunchApp -> "monkey -p $packageName -c android.intent.category.LAUNCHER 1"
+        is StopApp -> "am force-stop $packageName"
     }
 
     val needsScreen: Boolean get() = this is Tap || this is Swipe
 
+    /** False for steps that only run on the computer. */
+    val runsOnDevice: Boolean get() = this !is Delay && this !is Local
+
     companion object {
-        private const val CMD_PREFIX = "cmd:"
-        private const val DELAY_PREFIX = "delay:"
-        private const val TAP_PREFIX = "tap:"
-        private const val SWIPE_PREFIX = "swipe:"
         const val SCALE = 10_000
 
-        fun decode(line: String): MacroStep? = when {
-            line.startsWith(CMD_PREFIX) -> line.removePrefix(CMD_PREFIX).takeIf { it.isNotBlank() }?.let(::Command)
-            line.startsWith(DELAY_PREFIX) -> line.removePrefix(DELAY_PREFIX).toLongOrNull()
-                ?.takeIf { it >= 0 }?.let(::Delay)
+        fun decode(line: String): MacroStep? {
+            val type = MacroStepType.entries.firstOrNull { line.startsWith(it.prefix) } ?: return null
+            val value = line.removePrefix(type.prefix)
+            return when (type) {
+                MacroStepType.SHELL -> value.takeIf { it.isNotBlank() }?.let(::Command)
+                MacroStepType.DELAY -> value.toLongOrNull()?.takeIf { it >= 0 }?.let(::Delay)
+                MacroStepType.TAP -> positions(value, 2)?.let { (x, y) -> Tap(x, y) }
+                MacroStepType.SWIPE -> {
+                    val parts = value.split(',')
+                    val ms = parts.lastOrNull()?.trim()?.toIntOrNull()?.takeIf { it > 0 }
+                    val p = positions(parts.dropLast(1).joinToString(","), 4)
+                    if (ms == null || p == null) null else Swipe(p[0], p[1], p[2], p[3], ms)
+                }
 
-            line.startsWith(TAP_PREFIX) -> positions(line.removePrefix(TAP_PREFIX), 2)
-                ?.let { (x, y) -> Tap(x, y) }
-
-            line.startsWith(SWIPE_PREFIX) -> {
-                val parts = line.removePrefix(SWIPE_PREFIX).split(',')
-                val ms = parts.lastOrNull()?.trim()?.toIntOrNull()?.takeIf { it > 0 }
-                val p = positions(parts.dropLast(1).joinToString(","), 4)
-                if (ms == null || p == null) null else Swipe(p[0], p[1], p[2], p[3], ms)
+                MacroStepType.ADB -> value.trim().takeIf { it.isNotEmpty() }?.let(::Adb)
+                MacroStepType.LOCAL -> value.trim().takeIf { it.isNotEmpty() }?.let(::Local)
+                MacroStepType.LAUNCH_APP -> value.trim().takeIf { it.isNotEmpty() }?.let(::LaunchApp)
+                MacroStepType.STOP_APP -> value.trim().takeIf { it.isNotEmpty() }?.let(::StopApp)
+                MacroStepType.SCREENSHOT -> Screenshot(value.trim())
             }
-
-            else -> null
         }
+
+        fun safeName(text: String) = text.replace(Regex("[^A-Za-z0-9._-]"), "_")
 
         /**
          * Converts a pixel on a screen [size] pixels long into hundredths of a percent.
@@ -94,6 +125,26 @@ sealed interface MacroStep {
 
         private fun percent(value: Int): String =
             java.math.BigDecimal(value).movePointLeft(2).stripTrailingZeros().toPlainString()
+    }
+}
+
+/** Step kinds, with the line prefix used in saved macros and the hint shown when adding one. */
+enum class MacroStepType(val prefix: String, val title: String, val hint: String) {
+    SHELL("cmd:", "adb shell", "adb shell command, e.g. input keyevent 4"),
+    DELAY("delay:", "Wait", "Wait ms, e.g. 1000"),
+    TAP("tap:", "Tap", "x %, y %, e.g. 50,25"),
+    SWIPE("swipe:", "Swipe", "x1 %, y1 %, x2 %, y2 %, ms, e.g. 50,80,50,20,300"),
+    ADB("adb:", "adb", "adb arguments per device, e.g. install /path/app.apk"),
+    LOCAL("local:", "Computer", "Command on this computer, e.g. ./gradlew installDebug"),
+    LAUNCH_APP("launchApp:", "Launch app", "Package, e.g. com.example.app"),
+    STOP_APP("stopApp:", "Stop app", "Package, e.g. com.example.app"),
+    SCREENSHOT("screenshot:", "Screenshot", "File name prefix (optional), saved to the Desktop");
+
+    /** Builds a step of this type from editor text, or null when the text is not valid for it. */
+    fun create(text: String): MacroStep? {
+        val trimmed = text.trim()
+        val value = if (this == TAP || this == SWIPE) trimmed.replace(" ", "") else trimmed
+        return MacroStep.decode(prefix + value)?.takeIf { it !is MacroStep.Delay || it.ms > 0 }
     }
 }
 
@@ -164,29 +215,41 @@ object MacroCli {
      * With no serials it runs on every connected device, like the app does when no target is selected.
      */
     fun oneLiner(steps: List<MacroStep>, serials: List<String> = emptyList()): String {
-        val hasCommands = steps.any { it !is MacroStep.Delay }
+        val hasDeviceSteps = steps.any { it.runsOnDevice }
         val parts = steps.mapNotNull { step ->
             when (step) {
-                is MacroStep.Command -> commandOn(serials, step.command)
                 is MacroStep.Delay -> if (step.ms > 0) "sleep ${formatSeconds(step.ms)}" else null
-                is MacroStep.Tap -> commandOn(serials, "'$READ_SIZE; input tap ${px(1, step.x)} ${px(2, step.y)}'")
-                is MacroStep.Swipe -> commandOn(
+                is MacroStep.Local -> step.command
+                is MacroStep.Command, is MacroStep.LaunchApp, is MacroStep.StopApp ->
+                    shellOn(serials, step.shellCommand(null)!!)
+
+                is MacroStep.Tap -> shellOn(serials, "'$READ_SIZE; input tap ${px(1, step.x)} ${px(2, step.y)}'")
+                is MacroStep.Swipe -> shellOn(
                     serials,
                     "'$READ_SIZE; input swipe ${px(1, step.x1)} ${px(2, step.y1)} " +
                         "${px(1, step.x2)} ${px(2, step.y2)} ${step.ms}'"
                 )
+
+                is MacroStep.Adb -> onDevices(serials) { "adb -s $it ${step.args}" }
+                is MacroStep.Screenshot -> onDevices(serials) { serial ->
+                    val prefix = MacroStep.safeName(step.name.ifBlank { "macro" })
+                    "adb -s $serial exec-out screencap -p > ~/Desktop/${prefix}_${serial}_\$(date +%s).png"
+                }
             }
         }
-        val prefix = if (serials.isEmpty() && hasCommands) listOf(ALL_DEVICES) else emptyList()
+        val prefix = if (serials.isEmpty() && hasDeviceSteps) listOf(ALL_DEVICES) else emptyList()
         return (prefix + parts).joinToString("; ")
     }
 
     private fun px(arg: Int, fraction: Int) = "\$((\$$arg*$fraction/${MacroStep.SCALE}))"
 
-    private fun commandOn(serials: List<String>, command: String): String = when (serials.size) {
-        0 -> "for s in \$S; do adb -s \$s shell $command & done; wait"
-        1 -> "adb -s ${serials[0]} shell $command"
-        else -> serials.joinToString(" & ", postfix = " & wait") { "adb -s $it shell $command" }
+    private fun shellOn(serials: List<String>, command: String) = onDevices(serials) { "adb -s $it shell $command" }
+
+    // Runs the command built for each serial at the same time; with no serials it loops over $S
+    private fun onDevices(serials: List<String>, build: (String) -> String): String = when (serials.size) {
+        0 -> "for s in \$S; do ${build("\$s")} & done; wait"
+        1 -> build(serials[0])
+        else -> serials.joinToString(" & ", postfix = " & wait") { build(it) }
     }
 
     private fun formatSeconds(ms: Long): String =

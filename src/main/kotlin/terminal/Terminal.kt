@@ -373,6 +373,38 @@ class Terminal(private val launcher: CommandLauncher) {
             }.awaitAll().toMap()
         }
 
+    /** Runs `adb -s <serial> <args>` (install, push, reverse...) on every serial at the same time. */
+    suspend fun runAdbParallel(serials: List<String>, args: String): Map<String, CommandResult> =
+        coroutineScope {
+            serials.map { serial ->
+                async {
+                    serial to launcher.runAdbCommandWithStatus(serial, args, ProcessCreation.INSTALL_TIMEOUT_SECONDS)
+                }
+            }.awaitAll().toMap()
+        }
+
+    /** Runs a command on the computer and returns its result. */
+    suspend fun runLocalWithStatus(command: String): CommandResult =
+        launcher.runWithStatus(command, ProcessCreation.INSTALL_TIMEOUT_SECONDS)
+
+    /** Saves a screenshot of each serial to the Desktop, in parallel; [fileName] names the file per serial. */
+    suspend fun screenshots(serials: List<String>, fileName: (String) -> String): Map<String, CommandResult> =
+        coroutineScope {
+            serials.map { serial ->
+                async {
+                    val file = fileName(serial)
+                    val capture = launcher.runAdbShellCommandWithStatus(serial, "screencap -p /sdcard/$file")
+                    val result = if (capture.isSuccess) {
+                        launcher.runAdbCommandWithStatus(serial, Commands.getAdbPull(file), ProcessCreation.NETWORK_TIMEOUT_SECONDS)
+                    } else {
+                        capture
+                    }
+                    launcher.runAdbShellCommand(serial, "rm /sdcard/$file")
+                    serial to result
+                }
+            }.awaitAll().toMap()
+        }
+
     /** Reads each device's screen size with `wm size`, in parallel; null when it cannot be read. */
     suspend fun screenSizes(serials: List<String>): Map<String, ScreenSize?> =
         coroutineScope {
