@@ -1046,4 +1046,30 @@ class AppStoreTest {
         advanceUntilIdle()
         assertTrue(logsList.any { it.contains("running emulator") })
     }
+
+    @Test
+    fun `simulation commands run on the selected targets and invalid input is only logged`() = run {
+        selectTarget()
+        store.setLocale("fr-FR")
+        store.setTimeZone("Europe/Paris")
+        store.setBatteryLevel("20")
+        store.batteryUnplug()
+        store.batteryReset()
+        store.restoreAutoTime()
+        store.setLocale("x; reboot")
+        store.setBatteryLevel("500")
+        store.setDateTime("soon")
+        advanceUntilIdle()
+        val t = listOf(target.serial)
+        coVerify {
+            terminal.runShell(t, "settings put system system_locales fr-FR")
+            terminal.runShell(t, "cmd alarm set-timezone Europe/Paris")
+            terminal.runShell(t, "dumpsys battery set level 20")
+            terminal.runShell(t, "dumpsys battery unplug")
+            terminal.runShell(t, "dumpsys battery reset")
+            terminal.runShell(t, "settings put global auto_time 1")
+        }
+        coVerify(exactly = 0) { terminal.runShell(t, match { it.contains("reboot") || it.contains("level 500") }) }
+        assertEquals(3, logsList.count { it.startsWith("Invalid") })
+    }
 }

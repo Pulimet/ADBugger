@@ -22,6 +22,7 @@ import model.Annotator
 import model.AnimationScale
 import model.DeveloperOption
 import model.DeviceInfo
+import model.Simulation
 import model.ExtraType
 import model.Gallery
 import java.awt.Toolkit
@@ -41,6 +42,7 @@ import model.CustomButton
 import model.CustomButtonResult
 import model.DeepLink
 import terminal.commands.EmulatorCommands
+import terminal.commands.SimulationCommands
 import model.CustomButtonType
 import model.Macro
 import model.Shortcut
@@ -1632,6 +1634,38 @@ class AppStore(
     fun setDeveloperOption(option: DeveloperOption, enabled: Boolean) {
         launch { option.commands(enabled).forEach { terminal.runShell(state.selectedTargetsList, it) } }
     }
+
+    private fun runOnSelected(commands: List<String>) {
+        launch { commands.forEach { terminal.runShell(state.selectedTargetsList, it) } }
+    }
+
+    fun setLocale(tag: String) {
+        if (Simulation.isValidLocale(tag.trim())) runOnSelected(listOf(SimulationCommands.getSetLocale(tag.trim())))
+        else log("Invalid locale \"$tag\", use a tag like en-US")
+    }
+
+    fun setTimeZone(id: String) {
+        if (Simulation.isValidTimeZone(id.trim())) runOnSelected(SimulationCommands.getSetTimeZone(id.trim()))
+        else log("Invalid time zone \"$id\", use an id like Europe/Paris")
+    }
+
+    fun setDateTime(text: String) {
+        val millis = Simulation.parseDate(text)
+        if (millis != null) runOnSelected(SimulationCommands.getSetTime(millis))
+        else log("Invalid date \"$text\", use ${Simulation.DATE_PATTERN}")
+    }
+
+    fun restoreAutoTime() = runOnSelected(SimulationCommands.getAutoTimeOn())
+
+    fun setBatteryLevel(text: String) {
+        val level = Simulation.parseBatteryLevel(text)
+        if (level != null) runOnSelected(listOf(SimulationCommands.getBatteryLevel(level)))
+        else log("Invalid battery level \"$text\", use 0 to 100")
+    }
+
+    fun batteryUnplug() = runOnSelected(listOf(SimulationCommands.getBatteryUnplug()))
+
+    fun batteryReset() = runOnSelected(listOf(SimulationCommands.getBatteryReset()))
 
     fun setAnimationScale(scale: String) {
         launch { AnimationScale.commands(scale).forEach { terminal.runShell(state.selectedTargetsList, it) } }

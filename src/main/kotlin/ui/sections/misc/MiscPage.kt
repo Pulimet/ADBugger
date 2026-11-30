@@ -128,6 +128,8 @@ fun MiscPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
 
         NetworkSimulationCard(model)
 
+        TimeAndBatteryCard(model)
+
         DeveloperOptionsCard(model)
 
         SectionCard(
