@@ -284,7 +284,7 @@ private fun RecorderCard(
             )
         }
         HelpText(
-            "Saving with an existing name replaces that macro. Copy as CLI gives a one-liner for the selected targets.",
+            "Saving with an existing name replaces that macro. Copy as CLI gives a one-liner for the selected targets, or all connected devices when none is selected.",
             Modifier.padding(top = 4.dp)
         )
     }

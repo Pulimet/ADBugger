@@ -69,20 +69,29 @@ data class Macro(val name: String, val steps: List<MacroStep>) {
 }
 
 object MacroCli {
+    private const val ALL_DEVICES = "S=\$(adb devices | awk 'NR>1 && \$2==\"device\"{print \$1}')"
+
     /**
      * Builds a POSIX shell one-liner that replays [steps] the same way the app does:
-     * each command runs on every serial (or the default device when none is given), then waits are slept.
+     * each command runs on every serial at the same time, then waits are slept.
+     * With no serials it runs on every connected device, like the app does when no target is selected.
      */
     fun oneLiner(steps: List<MacroStep>, serials: List<String> = emptyList()): String {
-        val adbPrefixes = serials.ifEmpty { listOf(null) }.map { serial ->
-            if (serial == null) "adb shell" else "adb -s $serial shell"
-        }
-        return steps.flatMap { step ->
+        val hasCommands = steps.any { it is MacroStep.Command }
+        val parts = steps.mapNotNull { step ->
             when (step) {
-                is MacroStep.Command -> adbPrefixes.map { "$it ${step.command}" }
-                is MacroStep.Delay -> if (step.ms > 0) listOf("sleep ${formatSeconds(step.ms)}") else emptyList()
+                is MacroStep.Command -> commandOn(serials, step.command)
+                is MacroStep.Delay -> if (step.ms > 0) "sleep ${formatSeconds(step.ms)}" else null
             }
-        }.joinToString("; ")
+        }
+        val prefix = if (serials.isEmpty() && hasCommands) listOf(ALL_DEVICES) else emptyList()
+        return (prefix + parts).joinToString("; ")
+    }
+
+    private fun commandOn(serials: List<String>, command: String): String = when (serials.size) {
+        0 -> "for s in \$S; do adb -s \$s shell $command & done; wait"
+        1 -> "adb -s ${serials[0]} shell $command"
+        else -> serials.joinToString(" & ", postfix = " & wait") { "adb -s $it shell $command" }
     }
 
     private fun formatSeconds(ms: Long): String =

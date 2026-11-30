@@ -26,17 +26,26 @@ class MacroTest {
     }
 
     @Test
-    fun `cli one-liner runs commands on each serial and sleeps between them`() {
+    fun `cli one-liner runs commands on each serial in parallel and sleeps between them`() {
         val steps = listOf(MacroStep.Command("input tap 1 2"), MacroStep.Delay(1500), MacroStep.Command("input keyevent 4"))
         assertEquals(
-            "adb shell input tap 1 2; sleep 1.5; adb shell input keyevent 4",
-            MacroCli.oneLiner(steps)
+            "adb -s a shell input tap 1 2; sleep 1.5; adb -s a shell input keyevent 4",
+            MacroCli.oneLiner(steps, listOf("a"))
         )
         assertEquals(
-            "adb -s a shell input tap 1 2; adb -s b shell input tap 1 2; sleep 2",
+            "adb -s a shell input tap 1 2 & adb -s b shell input tap 1 2 & wait; sleep 2",
             MacroCli.oneLiner(listOf(MacroStep.Command("input tap 1 2"), MacroStep.Delay(2000)), listOf("a", "b"))
         )
         assertEquals("sleep 0.05", MacroCli.oneLiner(listOf(MacroStep.Delay(50))))
+    }
+
+    @Test
+    fun `cli one-liner without serials runs on every connected device`() {
+        assertEquals(
+            "S=\$(adb devices | awk 'NR>1 && \$2==\"device\"{print \$1}'); " +
+                "for s in \$S; do adb -s \$s shell input keyevent 4 & done; wait; sleep 1",
+            MacroCli.oneLiner(listOf(MacroStep.Command("input keyevent 4"), MacroStep.Delay(1000)))
+        )
     }
 
     @Test

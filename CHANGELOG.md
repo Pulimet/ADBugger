@@ -5,6 +5,7 @@
 - Macros: the target devices are resolved once when playback starts (instead of querying `adb devices` before every step), and playback stops with a log message when no device is connected.
 - Macros: each step runs on all target devices at the same time, so recorded timing stays the same on every device instead of drifting with each extra device.
 - Macros: new "Independent timelines" switch (saved). Each device replays the whole macro at its own pace, so a slow device does not hold back the others.
+- Macros: Copy as CLI works with no target selected (it loops over every connected device instead of failing with "more than one device"), and runs each command on several devices in parallel, like the app.
 
 ## 1.0.9 (2026-11-30)
 
