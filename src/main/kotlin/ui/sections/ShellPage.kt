@@ -98,7 +98,7 @@ fun ShellPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
         // Output lines plus the prompt line
         listState.scrollToItem(output.size)
     }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(isRunning) { runCatching { focus.requestFocus() } }
 
     fun setInput(text: String) {
         input = TextFieldValue(text, selection = TextRange(text.length))
