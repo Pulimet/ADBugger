@@ -28,7 +28,7 @@ Current state: `playMacro` runs each step through `CommandLauncher.runAdbShell`,
    - `MacroCli.oneLiner` with empty serials should emit a loop over `adb devices` instead of plain `adb shell`, which fails with more than one device.
    - Example: `for s in $(adb devices | awk 'NR>1 && $2=="device"{print $1}'); do adb -s $s shell ...; done`.
    - Update `MacroTest`.
-5. **Per-device results and error handling**
+5. ✅ **Per-device results and error handling**
    - New model `MacroRunResult(serial, status, failedStepIndex, durationMs, lastOutput)`.
    - Detect disconnected devices and non-zero exit; show a results table on the Macros page.
    - Setting: "Stop on first error" or "Continue".

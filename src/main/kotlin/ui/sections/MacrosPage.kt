@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -54,6 +55,8 @@ import compose.icons.tablericons.Terminal
 import compose.icons.tablericons.Trash
 import compose.icons.tablericons.X
 import model.Macro
+import model.MacroRunResult
+import model.MacroRunStatus
 import model.MacroStep
 import org.koin.compose.koinInject
 import store.AppStore
@@ -179,20 +182,23 @@ private fun RecorderCard(
                 onClick = { copyToClipboard(model.macroCliCommand(state.macroSteps)) },
             )
         }
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-            Switch(
+        Row(modifier = Modifier.padding(top = 8.dp)) {
+            OptionSwitch(
+                title = "Independent timelines",
+                help = "Each device replays at its own pace, so a slow device does not hold back the others.",
                 checked = state.isMacroIndependentTimelines,
-                onCheckedChange = model::setMacroIndependentTimelines,
                 enabled = !state.isMacroPlaying,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = MyColors.accent,
-                    checkedTrackColor = MyColors.accent,
-                ),
+                onChange = model::setMacroIndependentTimelines,
+                modifier = Modifier.weight(1f),
             )
-            Column(Modifier.padding(start = 4.dp)) {
-                Text("Independent timelines", color = MyColors.textPrimary, fontSize = 13.sp)
-                HelpText("Each device replays at its own pace, so a slow device does not hold back the others.")
-            }
+            OptionSwitch(
+                title = "Stop on error",
+                help = "A device that fails a step skips the rest of the macro. Other devices continue.",
+                checked = state.isMacroStopOnError,
+                enabled = !state.isMacroPlaying,
+                onChange = model::setMacroStopOnError,
+                modifier = Modifier.weight(1f),
+            )
         }
 
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp)) {
@@ -221,6 +227,10 @@ private fun RecorderCard(
                     )
                 }
             }
+        }
+
+        if (state.macroRunResults.isNotEmpty()) {
+            RunResults(state.macroRunResults)
         }
 
         Row(
@@ -288,6 +298,81 @@ private fun RecorderCard(
             Modifier.padding(top = 4.dp)
         )
     }
+}
+
+@Composable
+private fun OptionSwitch(
+    title: String,
+    help: String,
+    checked: Boolean,
+    enabled: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
+        Switch(
+            checked = checked,
+            onCheckedChange = onChange,
+            enabled = enabled,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = MyColors.accent,
+                checkedTrackColor = MyColors.accent,
+            ),
+        )
+        Column(Modifier.padding(start = 4.dp, end = 8.dp)) {
+            Text(title, color = MyColors.textPrimary, fontSize = 13.sp)
+            HelpText(help)
+        }
+    }
+}
+
+@Composable
+private fun RunResults(results: List<MacroRunResult>) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp)) {
+        SubHeader("Last run")
+        Spacer(Modifier.width(8.dp))
+        val passed = results.count { it.status == MacroRunStatus.PASSED }
+        Pill("$passed/${results.size} passed", if (passed == results.size) MyColors.ok else MyColors.textSecondary)
+    }
+    LazyColumn(
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(max = 120.dp)
+    ) {
+        items(results, key = { it.serial }) { result ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Box(Modifier.width(64.dp)) { Pill(result.status.label, result.status.color()) }
+                Text(
+                    result.serial,
+                    color = MyColors.textPrimary,
+                    fontSize = 12.sp,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.width(150.dp),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                val details = buildList {
+                    result.failedStepIndex?.let { add("failed at step ${it + 1}") }
+                    if (result.status != MacroRunStatus.RUNNING) add("%.1f s".format(result.durationMs / 1000.0))
+                    result.lastOutput.lastOrNull()?.let { add(it) }
+                }.joinToString(" · ")
+                Text(
+                    details,
+                    color = MyColors.textSecondary,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+private fun MacroRunStatus.color() = when (this) {
+    MacroRunStatus.RUNNING -> MyColors.accent
+    MacroRunStatus.PASSED -> MyColors.ok
+    MacroRunStatus.FAILED -> MyColors.fail
+    MacroRunStatus.STOPPED -> MyColors.warn
 }
 
 @Composable

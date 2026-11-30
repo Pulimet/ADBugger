@@ -34,6 +34,8 @@ import model.MacroCli
 import model.MacroFile
 import model.moved
 import java.io.File
+import model.MacroRunResult
+import model.MacroRunStatus
 import model.MacroStep
 import pref.CustomButtonStore
 import pref.DeepLinkStore
@@ -58,6 +60,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
 
     private var shellLoadZshPref: Boolean by preference("shellLoadZsh", true)
     private var macroIndependentTimelinesPref: Boolean by preference("macroIndependentTimelines", false)
+    private var macroStopOnErrorPref: Boolean by preference("macroStopOnError", false)
     var state: AppState by mutableStateOf(initialState())
         private set
 
@@ -103,6 +106,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
     private fun initialState() = AppState(
         isShellLoadingZsh = shellLoadZshPref,
         isMacroIndependentTimelines = macroIndependentTimelinesPref,
+        isMacroStopOnError = macroStopOnErrorPref,
     )
 
     private inline fun setState(update: AppState.() -> AppState) {
@@ -138,6 +142,8 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         val isMacroRecording: Boolean = false,
         val isMacroPlaying: Boolean = false,
         val isMacroIndependentTimelines: Boolean = false,
+        val isMacroStopOnError: Boolean = false,
+        val macroRunResults: List<MacroRunResult> = listOf(),
         val macroSteps: List<MacroStep> = listOf(),
         val macros: List<Macro> = listOf(),
         val customButtons: List<CustomButton> = listOf(),
@@ -278,7 +284,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
 
     fun playMacro(steps: List<MacroStep>) {
         if (state.isMacroPlaying || state.isMacroRecording || steps.isEmpty()) return
-        setState { copy(isMacroPlaying = true) }
+        setState { copy(isMacroPlaying = true, macroRunResults = emptyList()) }
         macroPlayJob = launch {
             try {
                 val serials = terminal.resolveTargets(state.selectedTargetsList)
@@ -286,24 +292,75 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
                     log("Macro not played: no device connected")
                     return@launch
                 }
+                val startedAt = System.currentTimeMillis()
+                setState { copy(macroRunResults = serials.map { MacroRunResult(it) }) }
                 if (state.isMacroIndependentTimelines) {
-                    coroutineScope { serials.forEach { serial -> launch { replayMacro(steps, listOf(serial)) } } }
+                    coroutineScope {
+                        serials.forEach { serial -> launch { replayMacro(steps, listOf(serial), startedAt) } }
+                    }
                 } else {
-                    replayMacro(steps, serials)
+                    replayMacro(steps, serials, startedAt)
                 }
             } finally {
-                setState { copy(isMacroPlaying = false) }
+                setState {
+                    copy(
+                        isMacroPlaying = false,
+                        macroRunResults = macroRunResults.map {
+                            if (it.status == MacroRunStatus.RUNNING) it.copy(status = MacroRunStatus.STOPPED) else it
+                        },
+                    )
+                }
             }
         }
     }
 
-    private suspend fun replayMacro(steps: List<MacroStep>, serials: List<String>) {
-        steps.forEach {
-            when (it) {
-                is MacroStep.Delay -> delay(it.ms)
-                is MacroStep.Command -> terminal.runShellParallel(serials, it.command)
+    // With Stop on error a device that fails a step skips the rest of the macro; the others continue
+    private suspend fun replayMacro(steps: List<MacroStep>, serials: List<String>, startedAt: Long) {
+        var active = serials
+        for ((index, step) in steps.withIndex()) {
+            if (active.isEmpty()) break
+            when (step) {
+                is MacroStep.Delay -> delay(step.ms)
+                is MacroStep.Command -> {
+                    val results = terminal.runShellParallel(active, step.command)
+                    val failed = results.filterValues { !it.isSuccess }.keys
+                    results.forEach { (serial, result) ->
+                        if (!result.isSuccess) {
+                            log("Macro step ${index + 1} failed on $serial (exit ${result.exitCode})")
+                        }
+                        updateMacroRun(serial) {
+                            copy(
+                                failedStepIndex = failedStepIndex ?: index.takeIf { !result.isSuccess },
+                                // Keep the failing step's output once a device has failed
+                                lastOutput = if (failedStepIndex != null) lastOutput
+                                else result.lines.ifEmpty { lastOutput },
+                            )
+                        }
+                    }
+                    if (state.isMacroStopOnError && failed.isNotEmpty()) {
+                        failed.forEach { finishMacroRun(it, startedAt) }
+                        active = active - failed
+                    }
+                }
             }
         }
+        active.forEach { finishMacroRun(it, startedAt) }
+    }
+
+    private fun finishMacroRun(serial: String, startedAt: Long) = updateMacroRun(serial) {
+        copy(
+            status = if (failedStepIndex == null) MacroRunStatus.PASSED else MacroRunStatus.FAILED,
+            durationMs = System.currentTimeMillis() - startedAt,
+        )
+    }
+
+    private fun updateMacroRun(serial: String, change: MacroRunResult.() -> MacroRunResult) {
+        setState { copy(macroRunResults = macroRunResults.map { if (it.serial == serial) it.change() else it }) }
+    }
+
+    fun setMacroStopOnError(enabled: Boolean) {
+        macroStopOnErrorPref = enabled
+        setState { copy(isMacroStopOnError = enabled) }
     }
 
     fun setMacroIndependentTimelines(enabled: Boolean) {

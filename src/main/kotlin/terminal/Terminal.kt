@@ -12,6 +12,7 @@ import terminal.commands.Commands
 import terminal.commands.ContentCommands
 import terminal.commands.DumpsysCommands
 import terminal.commands.EmulatorCommands
+import terminal.process.CommandResult
 import terminal.process.ProcessCreation
 import terminal.process.ShellSession
 import terminal.commands.ForwardReverseCommands
@@ -359,10 +360,10 @@ class Terminal(private val launcher: CommandLauncher) {
         launcher.runAdbShell(selectedTarget, command)
     }
 
-    /** Runs an adb shell command on every serial at the same time and returns each device's output. */
-    suspend fun runShellParallel(serials: List<String>, command: String): Map<String, List<String>> =
+    /** Runs an adb shell command on every serial at the same time and returns each device's result. */
+    suspend fun runShellParallel(serials: List<String>, command: String): Map<String, CommandResult> =
         coroutineScope {
-            serials.map { serial -> async { serial to launcher.runAdbShellCommand(serial, command) } }
+            serials.map { serial -> async { serial to launcher.runAdbShellCommandWithStatus(serial, command) } }
                 .awaitAll()
                 .toMap()
         }

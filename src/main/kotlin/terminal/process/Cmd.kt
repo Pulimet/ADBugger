@@ -20,6 +20,24 @@ class Cmd(private val processCreation: ProcessCreation) {
         executeAndWait(command, log, path, timeoutSeconds)
     }
 
+    /** Runs [command] and returns its exit code with stdout and stderr, without logging. */
+    suspend fun executeWithStatus(
+        command: String,
+        path: String,
+        timeoutSeconds: Long = ProcessCreation.DEFAULT_TIMEOUT_SECONDS
+    ): CommandResult = withContext(Dispatchers.IO) {
+        try {
+            val process = processCreation.createProcessAndWaitForResult(path, command, null, timeoutSeconds)
+            val output = getInputStream(process.inputStream)
+            val error = getInputStream(process.errorStream)
+            CommandResult(process.exitValue(), output, error)
+        } catch (e: IOException) {
+            CommandResult(-1, emptyList(), listOf("Error executing command: ${e.message}"))
+        } catch (e: RuntimeException) {
+            CommandResult(-1, emptyList(), listOf(e.message ?: "Command failed"))
+        }
+    }
+
     suspend fun launchDetached(command: String, log: ((String) -> Unit)?, path: String) =
         withContext(Dispatchers.IO) {
             log?.invoke(command)

@@ -11,6 +11,7 @@ import model.RunEmulatorParams
 import model.TargetInfo
 import terminal.commands.AmCommands
 import terminal.commands.EmulatorCommands
+import terminal.process.CommandResult
 import terminal.process.ProcessCreation
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -248,10 +249,12 @@ class TerminalTest {
     @Test
     fun `runShellParallel runs the command on all devices at the same time`() = runBlocking {
         val bStarted = kotlinx.coroutines.CompletableDeferred<Unit>()
-        coEvery { launcher.runAdbShellCommand("A", "cmd", any()) } coAnswers { bStarted.await(); listOf("a") }
-        coEvery { launcher.runAdbShellCommand("B", "cmd", any()) } coAnswers { bStarted.complete(Unit); listOf("b") }
+        val a = CommandResult(0, listOf("a"))
+        val b = CommandResult(1, emptyList(), listOf("error: device 'B' not found"))
+        coEvery { launcher.runAdbShellCommandWithStatus("A", "cmd") } coAnswers { bStarted.await(); a }
+        coEvery { launcher.runAdbShellCommandWithStatus("B", "cmd") } coAnswers { bStarted.complete(Unit); b }
         val result = kotlinx.coroutines.withTimeout(2_000) { terminal.runShellParallel(listOf("A", "B"), "cmd") }
-        assertEquals(mapOf("A" to listOf("a"), "B" to listOf("b")), result)
+        assertEquals(mapOf("A" to a, "B" to b), result)
     }
 
     @Test

@@ -12,6 +12,7 @@ import io.mockk.slot
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import model.ExtraType
 import model.Extras
@@ -20,6 +21,7 @@ import model.RunEmulatorParams
 import model.TargetInfo
 import pref.Pref
 import terminal.Terminal
+import terminal.process.CommandResult
 import ui.navigation.sidebar.MenuItemId
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -495,6 +497,53 @@ class AppStoreTest {
         coVerify(exactly = 0) { terminal.runShellParallel(listOf("A", "B"), any()) }
         assertFalse(store.state.isMacroPlaying)
         assertTrue(AppStore(terminal, scope).state.isMacroIndependentTimelines)
+    }
+
+    private fun macroResults(vararg results: Pair<String, Int>) =
+        results.associate { (serial, code) -> serial to CommandResult(code, listOf("out $serial")) }
+
+    @Test
+    fun `macro run reports per device results and keeps going without stop on error`() = run {
+        coEvery { terminal.resolveTargets(emptyList()) } returns listOf("A", "B")
+        coEvery { terminal.runShellParallel(listOf("A", "B"), "first") } returns macroResults("A" to 0, "B" to 1)
+        coEvery { terminal.runShellParallel(listOf("A", "B"), "second") } returns
+            mapOf("A" to CommandResult(0, listOf("later A")), "B" to CommandResult(0, listOf("later B")))
+        store.playMacro(listOf(model.MacroStep.Command("first"), model.MacroStep.Command("second")))
+        advanceUntilIdle()
+        val results = store.state.macroRunResults.associateBy { it.serial }
+        assertEquals(model.MacroRunStatus.PASSED, results.getValue("A").status)
+        assertEquals(model.MacroRunStatus.FAILED, results.getValue("B").status)
+        assertEquals(0, results.getValue("B").failedStepIndex)
+        assertEquals(listOf("out B"), results.getValue("B").lastOutput)
+        assertEquals(listOf("later A"), results.getValue("A").lastOutput)
+        assertTrue(store.state.adbLogs.any { "step 1 failed on B" in it })
+    }
+
+    @Test
+    fun `macro with stop on error skips the remaining steps on the failing device only`() = run {
+        coEvery { terminal.resolveTargets(emptyList()) } returns listOf("A", "B")
+        coEvery { terminal.runShellParallel(listOf("A", "B"), "first") } returns macroResults("A" to 0, "B" to 1)
+        coEvery { terminal.runShellParallel(listOf("A"), "second") } returns macroResults("A" to 0)
+        store.setMacroStopOnError(true)
+        store.playMacro(listOf(model.MacroStep.Command("first"), model.MacroStep.Command("second")))
+        advanceUntilIdle()
+        coVerify { terminal.runShellParallel(listOf("A"), "second") }
+        coVerify(exactly = 0) { terminal.runShellParallel(listOf("A", "B"), "second") }
+        assertEquals(
+            listOf(model.MacroRunStatus.PASSED, model.MacroRunStatus.FAILED),
+            store.state.macroRunResults.map { it.status }
+        )
+    }
+
+    @Test
+    fun `stopping a macro marks unfinished devices as stopped`() = run {
+        coEvery { terminal.resolveTargets(emptyList()) } returns listOf("A")
+        store.playMacro(listOf(model.MacroStep.Delay(10_000), model.MacroStep.Command("x")))
+        runCurrent()
+        store.stopMacro()
+        advanceUntilIdle()
+        assertEquals(listOf(model.MacroRunStatus.STOPPED), store.state.macroRunResults.map { it.status })
+        assertFalse(store.state.isMacroPlaying)
     }
 
     @Test

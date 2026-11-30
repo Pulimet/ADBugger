@@ -4,6 +4,7 @@ import model.TargetInfo
 import pref.preference
 import terminal.commands.Commands
 import terminal.process.Cmd
+import terminal.process.CommandResult
 import terminal.process.ProcessCreation
 import utils.PlatformX
 
@@ -124,6 +125,13 @@ class CommandLauncher(private val cmd: Cmd) {
         val commandToExecute = "adb -s $serial shell $command"
         log(commandToExecute)
         return cmd.execute(commandToExecute, null, adbPath).also { printResults(printResults, it) }
+    }
+
+    /** Like [runAdbShellCommand] but keeps the exit code and error output, so failures can be detected. */
+    suspend fun runAdbShellCommandWithStatus(serial: String, command: String): CommandResult {
+        val commandToExecute = "adb -s $serial shell $command"
+        log(commandToExecute)
+        return cmd.executeWithStatus(commandToExecute, adbPath)
     }
 
     private fun printResults(printResults: Boolean, resultsList: List<String>) {

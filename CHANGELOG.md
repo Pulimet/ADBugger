@@ -6,6 +6,8 @@
 - Macros: each step runs on all target devices at the same time, so recorded timing stays the same on every device instead of drifting with each extra device.
 - Macros: new "Independent timelines" switch (saved). Each device replays the whole macro at its own pace, so a slow device does not hold back the others.
 - Macros: Copy as CLI works with no target selected (it loops over every connected device instead of failing with "more than one device"), and runs each command on several devices in parallel, like the app.
+- Macros: a "Last run" list shows each device's result (passed, failed or stopped), the first failing step, the duration and the error output.
+- Macros: new "Stop on error" switch (saved). A device that fails a step skips the rest of the macro while the other devices continue.
 
 ## 1.0.9 (2026-11-30)
 
