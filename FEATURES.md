@@ -84,6 +84,10 @@ Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**.
 - Screen density (reset, presets, custom).
 - Display size (reset, presets, custom WxH).
 
+### Screenshots
+- Screenshots from the top bar camera button, the Shortcuts action and this page are saved to `~/.adbugger/screenshots/snap_<serial>_<time>.png` and shown in a thumbnail grid (newest first).
+- Click a screenshot to copy it to the clipboard, delete it, or draw rectangles and arrows (drag, undo, clear). Save copy writes a `_edit` file and keeps the original. Open folder shows the files.
+
 ### Logcat
 - Start and stop logcat streaming with buffer, format, level, tag and search filters.
 - Copy all, clear view, clear device logcat.

@@ -86,7 +86,7 @@ Current state: `playMacro` runs each step through `CommandLauncher.runAdbShell`,
 
 19. ✅ **Bug report bundle**
     - One action: screenshot, last N logcat lines, `getprop`, app version (`dumpsys package`), optional recording, zipped to Desktop.
-20. **Screenshot gallery**
+20. ✅ **Screenshot gallery**
     - Store captures in an app folder, thumbnail grid, copy to clipboard, open folder, simple annotation (rectangle and arrow).
 21. **Device info dashboard**
     - Card on Targets page: model, Android version, resolution, density, battery, storage, IP.

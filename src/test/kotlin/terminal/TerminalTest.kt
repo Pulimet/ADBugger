@@ -171,15 +171,15 @@ class TerminalTest {
     }
 
     @Test
-    fun `snapshot uses selected targets or all devices and sanitizes names`() = runBlocking {
-        terminal.takeSnapshot(listOf("192.168.0.1:5555"))
-        coVerify { launcher.runAdbShellCommand("192.168.0.1:5555", "screencap -p /sdcard/snap_192.168.0.1_555.png", false) }
-        coVerify { launcher.runAdbCommand("192.168.0.1:5555", "pull /sdcard/snap_192.168.0.1_555.png ~/Desktop/snap_192.168.0.1_555.png", any(), any(), any()) }
-        coVerify { launcher.runAdbShellCommand("192.168.0.1:5555", "rm /sdcard/snap_192.168.0.1_555.png", false) }
+    fun `snapshot saves to the gallery folder, uses selected targets or all devices and sanitizes names`() = runBlocking {
+        terminal.takeSnapshot(listOf("192.168.0.1:5555"), 7)
+        coVerify { launcher.runAdbShellCommand("192.168.0.1:5555", "screencap -p /sdcard/snap_192.168.0.1_5555_7.png", false) }
+        coVerify { launcher.runAdbCommand("192.168.0.1:5555", "pull /sdcard/snap_192.168.0.1_5555_7.png ~/.adbugger/screenshots/snap_192.168.0.1_5555_7.png", any(), any(), any()) }
+        coVerify { launcher.runAdbShellCommand("192.168.0.1:5555", "rm /sdcard/snap_192.168.0.1_5555_7.png", false) }
 
         devices("X")
-        terminal.takeSnapshot(emptyList())
-        coVerify { launcher.runAdbShellCommand("X", "screencap -p /sdcard/snap_X.png", false) }
+        terminal.takeSnapshot(emptyList(), 8)
+        coVerify { launcher.runAdbShellCommand("X", "screencap -p /sdcard/snap_X_8.png", false) }
     }
 
     @Test

@@ -2,6 +2,7 @@ package terminal
 
 import model.BugReport
 import model.Extras
+import model.Gallery
 import model.Package
 import model.RunEmulatorParams
 import model.ScreenSize
@@ -58,14 +59,15 @@ class Terminal(private val launcher: CommandLauncher) {
         }
     }
 
-    suspend fun takeSnapshot(selectedTargetsList: List<String>) {
+    /** Saves a screenshot of each target to the gallery folder ([Gallery.SHELL_DIR]). */
+    suspend fun takeSnapshot(selectedTargetsList: List<String>, stamp: Long = System.currentTimeMillis()) {
         val list = selectedTargetsList.ifEmpty { launcher.devicesInfo().map { it.serial } }
+        Gallery.dir().mkdirs()
         list.forEach {
-            val target = it.replace(Regex("[^a-zA-Z0-9._-]"), "_").take(15)
-            val filename = "snap_$target.png"
-            launcher.runAdbShellCommand(it, "screencap -p /sdcard/$filename")
-            launcher.runAdbCommand(it, Commands.getAdbPull(filename))
-            launcher.runAdbShellCommand(it, "rm /sdcard/$filename")
+            val remote = Gallery.fileName(it, stamp)
+            launcher.runAdbShellCommand(it, "screencap -p /sdcard/$remote")
+            launcher.runAdbCommand(it, "pull /sdcard/$remote ${Gallery.SHELL_DIR}/$remote")
+            launcher.runAdbShellCommand(it, "rm /sdcard/$remote")
         }
     }
 

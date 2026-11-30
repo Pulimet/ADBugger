@@ -56,6 +56,7 @@ import compose.icons.tablericons.PlayerPlay
 import compose.icons.tablericons.Terminal
 import compose.icons.tablericons.Terminal2
 import compose.icons.tablericons.Notes
+import compose.icons.tablericons.Photo
 import compose.icons.tablericons.Resize
 import compose.icons.tablericons.Ruler
 import compose.icons.tablericons.Settings
@@ -66,6 +67,7 @@ import net.alexandroid.adbugger.adbugger.generated.resources.side_collapse
 import net.alexandroid.adbugger.adbugger.generated.resources.side_device
 import net.alexandroid.adbugger.adbugger.generated.resources.side_emulators
 import net.alexandroid.adbugger.adbugger.generated.resources.side_expand
+import net.alexandroid.adbugger.adbugger.generated.resources.side_gallery
 import net.alexandroid.adbugger.adbugger.generated.resources.side_keyboard
 import net.alexandroid.adbugger.adbugger.generated.resources.side_logcat
 import net.alexandroid.adbugger.adbugger.generated.resources.side_macros
@@ -95,7 +97,7 @@ import ui.theme.Motion
 import ui.theme.MyColors
 
 enum class MenuItemId {
-    WELCOME, DEVICES, EMULATORS, PACKAGES, PERMISSIONS, KEYBOARD, PORTS, SCALING, LOGCAT, LOGS, PROPS, MISC, SETTINGS, MACROS, CUSTOM_BUTTONS, SHORTCUTS, SHELL;
+    WELCOME, DEVICES, EMULATORS, PACKAGES, PERMISSIONS, KEYBOARD, PORTS, SCALING, LOGCAT, LOGS, PROPS, MISC, SETTINGS, MACROS, CUSTOM_BUTTONS, SHORTCUTS, SHELL, GALLERY;
 
     companion object {
         fun getByOrdinal(ordinal: Int): MenuItemId {
@@ -135,6 +137,7 @@ private val sections = listOf(
     ),
     NavSection(
         Res.string.side_section_debug, listOf(
+            NavItem(MenuItemId.GALLERY, TablerIcons.Photo, Res.string.side_gallery),
             NavItem(MenuItemId.LOGCAT, FontAwesomeIcons.Solid.Cat, Res.string.side_logcat),
             NavItem(MenuItemId.LOGS, TablerIcons.Notes, Res.string.side_adb_ogs),
             NavItem(MenuItemId.MISC, TablerIcons.Braces, Res.string.side_misc),

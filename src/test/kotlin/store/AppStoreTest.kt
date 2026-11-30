@@ -234,7 +234,7 @@ class AppStoreTest {
         advanceUntilIdle()
         coVerify {
             terminal.showHome(t); terminal.showSettings(t); terminal.showRecentApps(t); terminal.pressBack(t)
-            terminal.pressTab(t); terminal.pressEnter(t); terminal.pressPower(t); terminal.takeSnapshot(t)
+            terminal.pressTab(t); terminal.pressEnter(t); terminal.pressPower(t); terminal.takeSnapshot(t, any())
             terminal.setDarkModeOff(t); terminal.setDarkModeOn(t); terminal.pressUp(t); terminal.pressDown(t)
             terminal.pressLeft(t); terminal.pressRight(t); terminal.pressDelete(t)
             terminal.sendText(t, "hi"); terminal.sendInput(t, 5); terminal.sendInputNum(t, 2); terminal.sendInput(t, 30)
@@ -979,5 +979,31 @@ class AppStoreTest {
 
         store.clearCustomButtonResult()
         assertEquals(null, store.state.customButtonResult)
+    }
+
+    @Test
+    fun `gallery lists copies and deletes screenshots and saves annotated copies`() = run {
+        val dir = kotlin.io.path.createTempDirectory().toFile()
+        store.galleryDir = dir
+        val file = java.io.File(dir, "snap_a_1.png")
+        javax.imageio.ImageIO.write(java.awt.image.BufferedImage(20, 20, java.awt.image.BufferedImage.TYPE_INT_ARGB), "png", file)
+        store.refreshGallery()
+        assertEquals(listOf(file), store.state.galleryFiles)
+
+        var copied: java.awt.Image? = null
+        store.imageCopier = { copied = it }
+        store.copyGalleryImage(file)
+        assertEquals(20, (copied as java.awt.image.BufferedImage).width)
+
+        val saved = store.saveAnnotatedImage(file, listOf(model.Annotation.Rectangle(0f, 0f, 1f, 1f)))!!
+        assertEquals(setOf(file, saved), store.state.galleryFiles.toSet())
+
+        store.deleteGalleryImage(file)
+        assertEquals(listOf(saved), store.state.galleryFiles)
+
+        var opened: java.io.File? = null
+        store.folderOpener = { opened = it }
+        store.openGalleryFolder()
+        assertEquals(dir, opened)
     }
 }

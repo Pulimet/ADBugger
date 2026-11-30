@@ -22,6 +22,7 @@
 - Shortcuts: new Shortcuts page in the sidebar lists every built-in action, macro and custom button with an editable shortcut field, warns when a shortcut is already used by another action, can clear all shortcuts, and exports or imports them as a text file.
 - Shortcuts: when a shortcut fires while the window is minimized or not focused, a tray notification reports the result (done or the error). Custom buttons report their output, macros report pass or fail per run; other actions report a problem only if it is logged immediately.
 - Bug report bundle: Misc > "Bug report bundle" (and a global shortcut action) zips a screenshot, the last 2000 logcat lines, `getprop` and the selected app's version to the Desktop, one zip per target, with an optional 10 second screen recording.
+- Screenshots: new Screenshots page. Screenshots from the camera button and the shortcut are now saved to `~/.adbugger/screenshots` (not the Desktop) as `snap_<serial>_<time>.png` and shown as a thumbnail grid. Click one to copy it to the clipboard, delete it, or mark it with rectangles and arrows (saved as a new `_edit` copy). The page can also open the folder.
 
 ## 1.0.9 (2026-11-30)
 

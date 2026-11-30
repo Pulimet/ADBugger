@@ -17,7 +17,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
 import model.BuiltInAction
+import model.Annotation
+import model.Annotator
 import model.ExtraType
+import model.Gallery
 import java.awt.Toolkit
 import java.awt.datatransfer.DataFlavor
 import model.Extras
@@ -185,6 +188,7 @@ class AppStore(
         /** Main.kt shows or hides the window each time this changes. */
         val windowToggleCount: Int = 0,
         val trayNotice: TrayNotice? = null,
+        val galleryFiles: List<File> = listOf(),
         val customButtonResult: CustomButtonResult? = null,
         val savedDeepLinks: List<DeepLink> = listOf(),
         val computerShellOutput: List<String> = listOf(),
@@ -1171,7 +1175,43 @@ class AppStore(
     }
 
     fun onSnapClick() {
-        launch { terminal.takeSnapshot(state.selectedTargetsList) }
+        launch {
+            terminal.takeSnapshot(state.selectedTargetsList)
+            refreshGallery()
+        }
+    }
+
+    internal var galleryDir: File = Gallery.dir()
+    internal var folderOpener: (File) -> Unit = { runCatching { java.awt.Desktop.getDesktop().open(it) } }
+    internal var imageCopier: (java.awt.Image) -> Unit = {
+        utils.Clipboard.copyImage(Toolkit.getDefaultToolkit().systemClipboard, it)
+    }
+
+    fun refreshGallery() {
+        setState { copy(galleryFiles = Gallery.list(galleryDir)) }
+    }
+
+    fun openGalleryFolder() {
+        galleryDir.mkdirs()
+        folderOpener(galleryDir)
+    }
+
+    fun copyGalleryImage(file: File) {
+        val image = runCatching { javax.imageio.ImageIO.read(file) }.getOrNull()
+        if (image == null) log("Cannot read ${file.name}") else imageCopier(image)
+    }
+
+    fun deleteGalleryImage(file: File) {
+        file.delete()
+        refreshGallery()
+    }
+
+    /** Saves a copy of [file] with the marks drawn on it, so the original stays as it was. */
+    fun saveAnnotatedImage(file: File, marks: List<Annotation>): File? {
+        val saved = Annotator.saveCopy(file, marks)
+        if (saved == null) log("Cannot annotate ${file.name}")
+        refreshGallery()
+        return saved
     }
 
     fun onRecordClick() {
