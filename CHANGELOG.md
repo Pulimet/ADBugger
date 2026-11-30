@@ -8,6 +8,7 @@
 - Macros: Copy as CLI works with no target selected (it loops over every connected device instead of failing with "more than one device"), and runs each command on several devices in parallel, like the app.
 - Macros: a "Last run" list shows each device's result (passed, failed or stopped), the first failing step, the duration and the error output.
 - Macros: new "Stop on error" switch (saved). A device that fails a step skips the rest of the macro while the other devices continue.
+- Macros: recorded taps and swipes are saved as screen percentages and converted with each device's `wm size` at playback (and in Copy as CLI), so one macro works on phones and tablets with different resolutions. Taps and swipes can be edited as percentages. The export file format is now v2; v1 files still import.
 
 ## 1.0.9 (2026-11-30)
 

@@ -20,6 +20,7 @@ import model.RunEmulatorParams
 import model.TargetInfo
 import pref.preference
 import terminal.Terminal
+import terminal.process.CommandResult
 import ui.navigation.sidebar.MenuItemId
 import utils.Escaping
 import utils.GlobalHotkeys
@@ -37,6 +38,7 @@ import java.io.File
 import model.MacroRunResult
 import model.MacroRunStatus
 import model.MacroStep
+import model.ScreenSize
 import pref.CustomButtonStore
 import pref.DeepLinkStore
 import pref.MacroStore
@@ -72,6 +74,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
     }
     private var macroPlayJob: Job? = null
     private var lastMacroStepAt = 0L
+    private var macroRecordScreen: ScreenSize? = null
     private var logcatJob: Job? = null
     private var logcatActivitiesJob: Job? = null
     private var favoritePackagesPref: List<String> by preference("favoritePackages", emptyList())
@@ -181,14 +184,16 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
     private fun textCommand(value: String) =
         InputCommands.sendTextCommand("\"${Escaping.escapeForAdbShellInputText(value)}\"")
 
-    private fun recordMacroCommand(command: String) {
+    private fun recordMacroCommand(command: String) = recordMacroStep(MacroStep.Command(command))
+
+    private fun recordMacroStep(step: MacroStep) {
         if (!state.isMacroRecording) return
         val now = System.currentTimeMillis()
         val gap = now - lastMacroStepAt
         lastMacroStepAt = now
         val steps = ArrayList(state.macroSteps)
         if (steps.isNotEmpty() && gap >= MIN_RECORDED_DELAY_MS) steps.add(MacroStep.Delay(gap))
-        steps.add(MacroStep.Command(command))
+        steps.add(step)
         setState { copy(macroSteps = steps) }
     }
 
@@ -198,7 +203,13 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
             return
         }
         lastMacroStepAt = System.currentTimeMillis()
+        macroRecordScreen = null
         setState { copy(isMacroRecording = true, macroSteps = emptyList()) }
+        // Taps typed in pixels are recorded as screen fractions of the first target
+        launch {
+            val serial = terminal.resolveTargets(state.selectedTargetsList).firstOrNull() ?: return@launch
+            macroRecordScreen = terminal.screenSizes(listOf(serial))[serial]
+        }
     }
 
     fun addMacroDelay(ms: Long) {
@@ -221,6 +232,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         val valid = when (step) {
             is MacroStep.Command -> step.command.isNotBlank()
             is MacroStep.Delay -> step.ms > 0
+            is MacroStep.Tap, is MacroStep.Swipe -> true
         }
         if (!valid) return
         setState { copy(macroSteps = macroSteps.mapIndexed { i, s -> if (i == index) step else s }) }
@@ -317,12 +329,14 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
     // With Stop on error a device that fails a step skips the rest of the macro; the others continue
     private suspend fun replayMacro(steps: List<MacroStep>, serials: List<String>, startedAt: Long) {
         var active = serials
+        // Screen sizes are read once per run, the first time a tap or swipe needs them
+        val screens = mutableMapOf<String, ScreenSize?>()
         for ((index, step) in steps.withIndex()) {
             if (active.isEmpty()) break
             when (step) {
                 is MacroStep.Delay -> delay(step.ms)
-                is MacroStep.Command -> {
-                    val results = terminal.runShellParallel(active, step.command)
+                is MacroStep.Command, is MacroStep.Tap, is MacroStep.Swipe -> {
+                    val results = runMacroStep(step, active, screens)
                     val failed = results.filterValues { !it.isSuccess }.keys
                     results.forEach { (serial, result) ->
                         if (!result.isSuccess) {
@@ -345,6 +359,21 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
             }
         }
         active.forEach { finishMacroRun(it, startedAt) }
+    }
+
+    private suspend fun runMacroStep(
+        step: MacroStep,
+        serials: List<String>,
+        screens: MutableMap<String, ScreenSize?>,
+    ): Map<String, CommandResult> {
+        if (step is MacroStep.Command) return terminal.runShellParallel(serials, step.command)
+        val missing = serials.filter { it !in screens }
+        if (missing.isNotEmpty()) screens.putAll(terminal.screenSizes(missing))
+        val ready = serials.mapNotNull { serial -> step.shellCommand(screens[serial])?.let { serial to it } }.toMap()
+        val unknownSize = (serials - ready.keys).associateWith {
+            CommandResult(-1, emptyList(), listOf("Could not read the screen size (adb shell wm size)"))
+        }
+        return unknownSize + terminal.runShellPerDevice(ready)
     }
 
     private fun finishMacroRun(serial: String, startedAt: Long) = updateMacroRun(serial) {
@@ -823,13 +852,23 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         launch { terminal.sendInput(state.selectedTargetsList, value) }
     }
 
-    fun onTapClick(x: Int, y: Int) {
-        recordMacroCommand(InputCommands.getTap(x, y))
+    /** [screen] is the resolution [x] and [y] refer to; without it the recording device's size is used. */
+    fun onTapClick(x: Int, y: Int, screen: ScreenSize? = null) {
+        val size = screen ?: macroRecordScreen
+        if (size == null) recordMacroCommand(InputCommands.getTap(x, y))
+        else recordMacroStep(MacroStep.Tap(MacroStep.fraction(x, size.width), MacroStep.fraction(y, size.height)))
         launch { terminal.sendTap(state.selectedTargetsList, x, y) }
     }
 
-    fun onSwipeClick(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Int) {
-        recordMacroCommand(InputCommands.getSwipe(x1, y1, x2, y2, durationMs))
+    fun onSwipeClick(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Int, screen: ScreenSize? = null) {
+        val size = screen ?: macroRecordScreen
+        if (size == null) {
+            recordMacroCommand(InputCommands.getSwipe(x1, y1, x2, y2, durationMs))
+        } else {
+            fun fx(px: Int) = MacroStep.fraction(px, size.width)
+            fun fy(px: Int) = MacroStep.fraction(px, size.height)
+            recordMacroStep(MacroStep.Swipe(fx(x1), fy(y1), fx(x2), fy(y2), durationMs))
+        }
         launch { terminal.sendSwipe(state.selectedTargetsList, x1, y1, x2, y2, durationMs) }
     }
 

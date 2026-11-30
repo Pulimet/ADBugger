@@ -26,6 +26,52 @@ class MacroTest {
     }
 
     @Test
+    fun `taps and swipes round trip as screen percentages`() {
+        val steps = listOf(MacroStep.Tap(5000, 2550), MacroStep.Swipe(1000, 9000, 1000, 1000, 300))
+        val encoded = Macro("m", steps).encodeSteps()
+        assertEquals("tap:50,25.5\nswipe:10,90,10,10,300", encoded)
+        assertEquals(steps, Macro.decodeSteps("m", encoded).steps)
+        assertEquals(steps[0], steps[0].withEditText(" 50 , 25.5 "))
+        assertEquals(null, steps[0].withEditText("100,5"))
+    }
+
+    @Test
+    fun `v1 files still decode`() {
+        val macros = MacroFile.decode("# ADBugger macros v1\n@macro old\ncmd:input tap 1 2\ndelay:100\n")
+        assertEquals(listOf(Macro("old", listOf(MacroStep.Command("input tap 1 2"), MacroStep.Delay(100)))), macros)
+    }
+
+    @Test
+    fun `recorded pixels map back to the same pixel and scale to other resolutions`() {
+        val recorded = ScreenSize(1080, 2400)
+        listOf(0, 1, 539, 540, 1079).forEach { x ->
+            assertEquals(x, recorded.xPx(MacroStep.fraction(x, recorded.width)))
+        }
+        val tap = MacroStep.Tap(MacroStep.fraction(540, 1080), MacroStep.fraction(1200, 2400))
+        assertEquals("input tap 720 1600", tap.shellCommand(ScreenSize(1440, 3200)))
+        assertEquals(null, tap.shellCommand(null))
+    }
+
+    @Test
+    fun `screen size prefers the override size`() {
+        assertEquals(ScreenSize(1080, 2400), ScreenSize.parse(listOf("Physical size: 1080x2400")))
+        assertEquals(
+            ScreenSize(720, 1600),
+            ScreenSize.parse(listOf("Physical size: 1080x2400", "Override size: 720x1600"))
+        )
+        assertEquals(null, ScreenSize.parse(listOf("error: device offline")))
+    }
+
+    @Test
+    fun `cli one-liner computes tap pixels from the device screen size`() {
+        assertEquals(
+            "adb -s A shell 'set -- \$(wm size | tail -n 1 | cut -d\" \" -f3 | tr x \" \"); " +
+                "input tap \$((\$1*5000/10000)) \$((\$2*2500/10000))'",
+            MacroCli.oneLiner(listOf(MacroStep.Tap(5000, 2500)), listOf("A"))
+        )
+    }
+
+    @Test
     fun `cli one-liner runs commands on each serial in parallel and sleeps between them`() {
         val steps = listOf(MacroStep.Command("input tap 1 2"), MacroStep.Delay(1500), MacroStep.Command("input keyevent 4"))
         assertEquals(

@@ -48,6 +48,7 @@ import compose.icons.tablericons.DeviceMobile
 import ui.widgets.TextFieldX
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import model.ScreenSize
 
 private const val TAP_SLOP_PX = 10f
 private const val MIN_SWIPE_MS = 50L
@@ -125,10 +126,12 @@ fun InputPhone(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
                                     fun my(p: Offset) = (p.y / size.height * h).roundToInt().coerceIn(0, h - 1)
                                     val moved = hypot(last.x - startPos.x, last.y - startPos.y)
                                     if (moved < TAP_SLOP_PX) {
-                                        model.onTapClick(mx(startPos), my(startPos))
+                                        model.onTapClick(mx(startPos), my(startPos), ScreenSize(w, h))
                                     } else {
                                         val duration = (lastTime - startTime).coerceAtLeast(MIN_SWIPE_MS).toInt()
-                                        model.onSwipeClick(mx(startPos), my(startPos), mx(last), my(last), duration)
+                                        model.onSwipeClick(
+                                            mx(startPos), my(startPos), mx(last), my(last), duration, ScreenSize(w, h)
+                                        )
                                     }
                                 }
                             }

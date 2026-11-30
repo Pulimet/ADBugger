@@ -479,7 +479,8 @@ class AppStoreTest {
         coEvery { terminal.resolveTargets(listOf("S1")) } returns listOf("S1")
         store.playMacro(store.state.macroSteps)
         advanceUntilIdle()
-        coVerify(exactly = 1) { terminal.resolveTargets(any()) }
+        // Once when recording starts (screen size) and once for the run, not once per step
+        coVerify(exactly = 2) { terminal.resolveTargets(any()) }
         coVerify { terminal.runShellParallel(listOf("S1"), "input tap 1 2") }
         assertFalse(store.state.isMacroPlaying)
         store.deleteMacro("m1")
@@ -517,6 +518,27 @@ class AppStoreTest {
         assertEquals(listOf("out B"), results.getValue("B").lastOutput)
         assertEquals(listOf("later A"), results.getValue("A").lastOutput)
         assertTrue(store.state.adbLogs.any { "step 1 failed on B" in it })
+    }
+
+    @Test
+    fun `recorded taps are saved as screen fractions and replayed per device resolution`() = run {
+        store.onMacroRecordToggle()
+        store.onTapClick(540, 1200, model.ScreenSize(1080, 2400))
+        store.onMacroRecordToggle()
+        val tap = store.state.macroSteps.single() as model.MacroStep.Tap
+        assertEquals("input tap 540 1200", tap.shellCommand(model.ScreenSize(1080, 2400)))
+
+        coEvery { terminal.resolveTargets(emptyList()) } returns listOf("A", "B")
+        coEvery { terminal.screenSizes(listOf("A", "B")) } returns
+            mapOf("A" to model.ScreenSize(2160, 4800), "B" to null)
+        coEvery { terminal.runShellPerDevice(mapOf("A" to "input tap 1081 2400")) } returns
+            mapOf("A" to CommandResult(0, emptyList()))
+        store.playMacro(listOf(tap))
+        advanceUntilIdle()
+        coVerify { terminal.runShellPerDevice(mapOf("A" to "input tap 1081 2400")) }
+        val results = store.state.macroRunResults.associateBy { it.serial }
+        assertEquals(model.MacroRunStatus.PASSED, results.getValue("A").status)
+        assertEquals(model.MacroRunStatus.FAILED, results.getValue("B").status)
     }
 
     @Test

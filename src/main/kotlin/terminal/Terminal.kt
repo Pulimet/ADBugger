@@ -3,6 +3,7 @@ package terminal
 import model.Extras
 import model.Package
 import model.RunEmulatorParams
+import model.ScreenSize
 import model.TargetInfo
 import pref.preference
 import terminal.commands.AmCommands
@@ -362,10 +363,22 @@ class Terminal(private val launcher: CommandLauncher) {
 
     /** Runs an adb shell command on every serial at the same time and returns each device's result. */
     suspend fun runShellParallel(serials: List<String>, command: String): Map<String, CommandResult> =
+        runShellPerDevice(serials.associateWith { command })
+
+    /** Runs each serial's own adb shell command, all at the same time, and returns each device's result. */
+    suspend fun runShellPerDevice(commands: Map<String, String>): Map<String, CommandResult> =
         coroutineScope {
-            serials.map { serial -> async { serial to launcher.runAdbShellCommandWithStatus(serial, command) } }
-                .awaitAll()
-                .toMap()
+            commands.map { (serial, command) ->
+                async { serial to launcher.runAdbShellCommandWithStatus(serial, command) }
+            }.awaitAll().toMap()
+        }
+
+    /** Reads each device's screen size with `wm size`, in parallel; null when it cannot be read. */
+    suspend fun screenSizes(serials: List<String>): Map<String, ScreenSize?> =
+        coroutineScope {
+            serials.map { serial ->
+                async { serial to ScreenSize.parse(launcher.runAdbShellCommand(serial, WmCommands.getSize())) }
+            }.awaitAll().toMap()
         }
 
     suspend fun runLocal(command: String): List<String> =

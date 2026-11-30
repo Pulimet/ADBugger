@@ -38,7 +38,9 @@ import compose.icons.tablericons.ArrowDown
 import compose.icons.tablericons.ArrowUp
 import compose.icons.tablericons.Bookmarks
 import compose.icons.tablericons.Check
+import compose.icons.tablericons.Click
 import compose.icons.tablericons.Clock
+import compose.icons.tablericons.HandFinger
 import compose.icons.tablericons.Copy
 import compose.icons.tablericons.DeviceFloppy
 import compose.icons.tablericons.Eraser
@@ -294,7 +296,8 @@ private fun RecorderCard(
             )
         }
         HelpText(
-            "Saving with an existing name replaces that macro. Copy as CLI gives a one-liner for the selected targets, or all connected devices when none is selected.",
+            "Saving with an existing name replaces that macro. Copy as CLI gives a one-liner for the selected targets, or all connected devices when none is selected. " +
+                "Taps and swipes are saved as screen percentages, so they land in the same spot on any resolution.",
             Modifier.padding(top = 4.dp)
         )
     }
@@ -388,12 +391,7 @@ private fun StepItem(
     val isDelay = step is MacroStep.Delay
     var editValue by remember(step) { mutableStateOf<TextFieldValue?>(null) }
     val editing = editValue != null && enabled
-    val edited = editValue?.text?.trim().orEmpty().let { text ->
-        when (step) {
-            is MacroStep.Command -> text.takeIf { it.isNotEmpty() }?.let(MacroStep::Command)
-            is MacroStep.Delay -> text.toLongOrNull()?.takeIf { it > 0 }?.let(MacroStep::Delay)
-        }
-    }
+    val edited = editValue?.text?.let(step::withEditText)?.takeIf { it !is MacroStep.Delay || it.ms > 0 }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -407,7 +405,12 @@ private fun StepItem(
             modifier = Modifier.width(28.dp)
         )
         Icon(
-            if (isDelay) TablerIcons.Clock else TablerIcons.Terminal,
+            when (step) {
+                is MacroStep.Delay -> TablerIcons.Clock
+                is MacroStep.Tap -> TablerIcons.Click
+                is MacroStep.Swipe -> TablerIcons.HandFinger
+                is MacroStep.Command -> TablerIcons.Terminal
+            },
             null,
             tint = if (isDelay) MyColors.textMuted else MyColors.accent,
             modifier = Modifier.size(16.dp)
@@ -417,10 +420,15 @@ private fun StepItem(
             TextFieldX(
                 modifier = Modifier.weight(1f),
                 value = editValue!!,
-                label = if (isDelay) "Wait ms" else "Command",
+                label = when (step) {
+                    is MacroStep.Delay -> "Wait ms"
+                    is MacroStep.Tap -> "x %, y %"
+                    is MacroStep.Swipe -> "x1 %, y1 %, x2 %, y2 %, ms"
+                    is MacroStep.Command -> "Command"
+                },
                 singleLine = true,
                 isError = edited == null,
-                keyboardType = if (isDelay) KeyboardType.Number else KeyboardType.Text,
+                keyboardType = if (step is MacroStep.Command) KeyboardType.Text else KeyboardType.Number,
                 onValueChange = { editValue = it },
             )
             RowIconButton(TablerIcons.Check, "Apply", {
@@ -440,13 +448,7 @@ private fun StepItem(
             )
             RowIconButton(TablerIcons.ArrowUp, "Move up", { onMove(index - 1) }, enabled && index > 0)
             RowIconButton(TablerIcons.ArrowDown, "Move down", { onMove(index + 1) }, enabled && !isLast)
-            RowIconButton(TablerIcons.Pencil, "Edit step", {
-                val text = when (step) {
-                    is MacroStep.Command -> step.command
-                    is MacroStep.Delay -> step.ms.toString()
-                }
-                editValue = TextFieldValue(text)
-            }, enabled)
+            RowIconButton(TablerIcons.Pencil, "Edit step", { editValue = TextFieldValue(step.editText()) }, enabled)
             RowIconButton(TablerIcons.Trash, "Remove step", onDelete, enabled)
         }
     }

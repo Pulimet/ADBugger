@@ -32,7 +32,7 @@ Current state: `playMacro` runs each step through `CommandLauncher.runAdbShell`,
    - New model `MacroRunResult(serial, status, failedStepIndex, durationMs, lastOutput)`.
    - Detect disconnected devices and non-zero exit; show a results table on the Macros page.
    - Setting: "Stop on first error" or "Continue".
-6. **Resolution independent taps and swipes**
+6. ✅ **Resolution independent taps and swipes**
    - New step types `MacroStep.Tap(xPct, yPct)` and `MacroStep.Swipe(x1Pct, y1Pct, x2Pct, y2Pct, ms)`, encoded as `tap:` and `swipe:`.
    - Record from the phone card and tap panel as fractions of screen size.
    - At playback, read `wm size` per device (cache per run) and convert to pixels.

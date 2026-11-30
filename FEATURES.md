@@ -63,7 +63,8 @@ Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**.
 ### Macros
 - Record taps, swipes, keys and text with the timing between them, add manual delays, then save, edit, play and delete macros on the selected targets (all connected devices when none is selected, resolved once per run). Each step runs on all targets in parallel, so timing matches on every device. The "Independent timelines" switch lets each device replay the macro at its own pace instead.
 - After each run, see per-device results: passed, failed or stopped, the first failing step, duration and error output. "Stop on error" makes a failing device skip the rest of the macro while the others continue.
-- Reorder steps, edit commands and waits, and add commands by hand after recording.
+- Taps and swipes are recorded as screen percentages and scaled to each device's resolution at playback, so the same macro works on different screen sizes.
+- Reorder steps, edit commands, waits, taps and swipes, and add commands by hand after recording.
 - Copy a macro as a one-line shell command (`adb -s <serial> shell ...; sleep ...`) for the selected targets, or for every connected device when none is selected. Commands run on several devices in parallel.
 - Export macros (checked ones or all) to a text file and import them back.
 
