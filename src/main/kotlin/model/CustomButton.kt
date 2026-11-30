@@ -71,3 +71,6 @@ data class CustomButton(
         )
     }
 }
+
+/** Output of the last custom button run, shown on the Custom buttons page. */
+data class CustomButtonResult(val button: CustomButton, val lines: List<String>, val isRunning: Boolean)

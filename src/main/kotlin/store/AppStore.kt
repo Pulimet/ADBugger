@@ -23,9 +23,9 @@ import ui.navigation.sidebar.MenuItemId
 import utils.Escaping
 import utils.GlobalHotkeys
 import utils.KeysConverter
-import model.ClipboardEntry
 import model.CustomButton
-import pref.ClipboardStore
+import model.CustomButtonResult
+import model.DeepLink
 import terminal.commands.EmulatorCommands
 import model.CustomButtonType
 import model.Macro
@@ -33,6 +33,7 @@ import model.MacroFile
 import java.io.File
 import model.MacroStep
 import pref.CustomButtonStore
+import pref.DeepLinkStore
 import pref.MacroStore
 import terminal.commands.AmCommands
 import terminal.commands.InputCommands
@@ -57,7 +58,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
 
     private val macroStore by lazy { MacroStore() }
     private val customButtonStore by lazy { CustomButtonStore() }
-    private val clipboardStore by lazy { ClipboardStore() }
+    private val deepLinkStore by lazy { DeepLinkStore() }
     private val hotkeys = GlobalHotkeys { shortcut ->
         state.customButtons.filter { it.shortcut == shortcut }.forEach(::runCustomButton)
     }
@@ -88,7 +89,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         setState { copy(macros = macroStore.loadAll()) }
         customButtonStore.seedSamples()
         reloadCustomButtons()
-        setState { copy(clipboardEntries = clipboardStore.loadAll()) }
+        setState { copy(savedDeepLinks = deepLinkStore.loadAll()) }
     }
 
     fun onAppExit() = hotkeys.stop()
@@ -131,11 +132,12 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         val macroSteps: List<MacroStep> = listOf(),
         val macros: List<Macro> = listOf(),
         val customButtons: List<CustomButton> = listOf(),
+        val customButtonResult: CustomButtonResult? = null,
+        val savedDeepLinks: List<DeepLink> = listOf(),
         val shellOutput: List<String> = listOf(),
         val shellHistory: List<String> = listOf(),
         val shellWorkDir: String = System.getProperty("user.home"),
         val isShellRunning: Boolean = false,
-        val clipboardEntries: List<ClipboardEntry> = listOf(),
         val avdDevices: List<String> = listOf(),
         val systemImages: List<String> = listOf(),
         val isAvdBusy: Boolean = false
@@ -289,13 +291,26 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
     }
 
     fun runCustomButton(button: CustomButton) {
+        setState { copy(customButtonResult = CustomButtonResult(button, emptyList(), isRunning = true)) }
         launch {
-            when (button.type) {
-                CustomButtonType.ADB_SHELL -> terminal.runShell(state.selectedTargetsList, button.command)
-                CustomButtonType.LOCAL_SHELL -> terminal.runLocal(button.command)
-                CustomButtonType.TERMINAL -> terminal.openInTerminal(button.command)
-            }
+            val lines = runCatching {
+                when (button.type) {
+                    CustomButtonType.ADB_SHELL -> terminal.runShellWithOutput(state.selectedTargetsList, button.command)
+                    CustomButtonType.LOCAL_SHELL -> terminal.runLocal(button.command)
+                    CustomButtonType.TERMINAL -> {
+                        terminal.openInTerminal(button.command)
+                        listOf("Opened in a new Terminal window")
+                    }
+                }
+            }.getOrElse { listOf("Error: ${it.message}") }
+                .filter { it.isNotBlank() }
+                .ifEmpty { listOf("Done, the command printed nothing") }
+            setState { copy(customButtonResult = CustomButtonResult(button, lines, isRunning = false)) }
         }
+    }
+
+    fun clearCustomButtonResult() {
+        setState { copy(customButtonResult = null) }
     }
 
     // Shell
@@ -313,6 +328,10 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         val command = input.trim()
         if (command.isEmpty() || state.isShellRunning) return
         setState { copy(shellHistory = (shellHistory - command + command).takeLast(MAX_SHELL_HISTORY)) }
+        if (command == "clear") {
+            clearShellOutput()
+            return
+        }
         appendShellLines(listOf("$ $command"))
 
         if (command == "cd" || command.startsWith("cd ")) {
@@ -539,29 +558,6 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
             terminal.deleteAvd(emulatorName)
             getEmulatorsListClick()
         }
-    }
-
-    // Shared clipboard
-    fun saveClipboardEntry(entry: ClipboardEntry, replacedLabel: String? = null) {
-        if (entry.label.isBlank() || entry.text.isEmpty()) {
-            log("Clipboard entry needs a label and a text")
-            return
-        }
-        if (replacedLabel != entry.label && state.clipboardEntries.any { it.label == entry.label }) {
-            log("Clipboard entry '${entry.label}' already exists")
-            return
-        }
-        if (!clipboardStore.save(entry)) {
-            log("Clipboard entry is too long or its label is invalid")
-            return
-        }
-        if (replacedLabel != null && replacedLabel != entry.label) clipboardStore.delete(replacedLabel)
-        setState { copy(clipboardEntries = clipboardStore.loadAll()) }
-    }
-
-    fun deleteClipboardEntry(label: String) {
-        clipboardStore.delete(label)
-        setState { copy(clipboardEntries = clipboardStore.loadAll()) }
     }
 
     fun onKillEmulatorClick(serial: String) {
@@ -1117,11 +1113,33 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
     fun onOpenDeepLink(url: String) {
         if (url.trim().isEmpty()) {
             log("Please enter deep link url")
+            return
         }
         if (state.selectedPackage == PACKAGE_NONE) {
             log("Please select package before")
             return
         }
         launch { terminal.openDeepLink(state.selectedTargetsList, url, state.selectedPackage) }
+    }
+
+    // Returns false when the link was not saved
+    fun saveDeepLink(link: DeepLink, replacedTitle: String? = null): Boolean {
+        val trimmed = DeepLink(link.title.trim(), link.url.trim())
+        if (trimmed.title.isEmpty() || trimmed.url.isEmpty()) {
+            log("Deep link needs a title and a url")
+            return false
+        }
+        if (!deepLinkStore.save(trimmed)) {
+            log("Deep link is too long")
+            return false
+        }
+        if (replacedTitle != null && replacedTitle != trimmed.title) deepLinkStore.delete(replacedTitle)
+        setState { copy(savedDeepLinks = deepLinkStore.loadAll()) }
+        return true
+    }
+
+    fun deleteDeepLink(title: String) {
+        deepLinkStore.delete(title)
+        setState { copy(savedDeepLinks = deepLinkStore.loadAll()) }
     }
 }

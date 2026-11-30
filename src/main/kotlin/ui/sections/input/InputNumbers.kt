@@ -9,13 +9,12 @@ import compose.icons.TablerIcons
 import compose.icons.tablericons.*
 import org.koin.compose.koinInject
 import store.AppStore
-import ui.widgets.CardX
 import ui.widgets.buttons.BtnIcon
 
 @Composable
 fun InputNumbers(modifier: Modifier = Modifier) {
-    CardX(modifier = modifier) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+    run {
+        Column(modifier = modifier.fillMaxWidth()) {
             Row(
                 horizontalArrangement = Arrangement.Center,
                 modifier = Modifier.fillMaxWidth()

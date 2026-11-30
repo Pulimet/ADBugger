@@ -352,8 +352,18 @@ class Terminal(private val launcher: CommandLauncher) {
         launcher.runAdbShell(selectedTarget, command)
     }
 
-    suspend fun runLocal(command: String) {
-        logResults(launcher.run(command, path = "", timeoutSeconds = ProcessCreation.NETWORK_TIMEOUT_SECONDS))
+    suspend fun runLocal(command: String): List<String> =
+        launcher.run(command, path = "", timeoutSeconds = ProcessCreation.NETWORK_TIMEOUT_SECONDS)
+            .also(::logResults)
+
+    /** Runs an adb shell command and returns its output, grouped by device when more than one runs it. */
+    suspend fun runShellWithOutput(selectedTarget: List<String>, command: String): List<String> {
+        val serials = selectedTarget.ifEmpty { launcher.devicesInfo().map { it.serial } }
+        if (serials.isEmpty()) return listOf("No device connected")
+        return serials.flatMap { serial ->
+            val lines = launcher.runAdbShellCommand(serial, command).also(::logResults)
+            if (serials.size == 1) lines else listOf("[$serial]") + lines
+        }
     }
 
     suspend fun runShellStreaming(command: String, workDir: String?, onLine: (String) -> Unit): Int =

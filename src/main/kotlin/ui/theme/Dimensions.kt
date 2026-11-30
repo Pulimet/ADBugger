@@ -27,6 +27,10 @@ object Dimensions {
     val titleFontSize = 16.sp
     val subtitleFontSize = 12.sp
     val releaseNotesFontSize = 12.sp
+    val welcomeTitleFontSize = 20.sp
+    val welcomeBodyFontSize = 14.sp
+    val sectionTitleFontSize = 14.sp
+    val helpFontSize = 12.sp
     val versionFontSize = 10.sp
     val emulatorItemFontSize = 12.sp
     val btnWithTextFontSize = 10.sp

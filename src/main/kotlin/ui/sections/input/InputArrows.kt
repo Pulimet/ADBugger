@@ -21,7 +21,6 @@ import net.alexandroid.adbugger.adbugger.generated.resources.input_btn_up
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import store.AppStore
-import ui.widgets.CardX
 import ui.widgets.buttons.BtnIcon
 
 @Composable
@@ -29,9 +28,9 @@ fun InputArrows(
     modifier: Modifier = Modifier,
     model: AppStore = koinInject()
 ) {
-    CardX(modifier = modifier) {
+    run {
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.Center
         ) {
             Row(

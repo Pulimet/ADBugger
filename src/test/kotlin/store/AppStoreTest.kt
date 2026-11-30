@@ -502,5 +502,37 @@ class AppStoreTest {
         selectTarget(); selectPackage()
         store.onOpenDeepLink("  ")
         assertEquals("Please enter deep link url", logsList.single())
+        coVerify(exactly = 0) { terminal.openDeepLink(any(), any(), any()) }
+    }
+
+    @Test
+    fun `deep links are saved, renamed and deleted`() {
+        assertFalse(store.saveDeepLink(model.DeepLink(" ", "app://x")))
+        assertTrue(store.saveDeepLink(model.DeepLink(" zz test home ", " app://home ")))
+        assertTrue(store.state.savedDeepLinks.contains(model.DeepLink("zz test home", "app://home")))
+        assertTrue(store.saveDeepLink(model.DeepLink("zz test main", "app://main"), replacedTitle = "zz test home"))
+        val titles = store.state.savedDeepLinks.map { it.title }
+        assertTrue("zz test main" in titles && "zz test home" !in titles)
+        store.deleteDeepLink("zz test main")
+        assertTrue(store.state.savedDeepLinks.none { it.title.startsWith("zz test") })
+    }
+
+    @Test
+    fun `custom button run keeps its output for the page`() = run {
+        coEvery { terminal.runShellWithOutput(any(), "getprop x") } returns listOf("Pixel", "")
+        coEvery { terminal.runLocal("true") } returns emptyList()
+        val adb = model.CustomButton("Model", model.CustomButtonType.ADB_SHELL, "getprop x")
+        store.runCustomButton(adb)
+        assertTrue(store.state.customButtonResult!!.isRunning)
+        advanceUntilIdle()
+        assertEquals(listOf("Pixel"), store.state.customButtonResult!!.lines)
+        assertFalse(store.state.customButtonResult!!.isRunning)
+
+        store.runCustomButton(model.CustomButton("Silent", model.CustomButtonType.LOCAL_SHELL, "true"))
+        advanceUntilIdle()
+        assertEquals(listOf("Done, the command printed nothing"), store.state.customButtonResult!!.lines)
+
+        store.clearCustomButtonResult()
+        assertEquals(null, store.state.customButtonResult)
     }
 }

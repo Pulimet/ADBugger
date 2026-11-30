@@ -70,35 +70,61 @@ private fun DeviceFeaturesTab(model: AppStore = koinInject()) {
         derivedStateOf { model.state.deviceFeatures.map { listOf(it) } }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            if (model.state.deviceFeatures.isNotEmpty()) {
-                SearchView(
-                    isButtonVisible = false,
-                    label = stringResource(Res.string.device_search_features)
-                ) {
-                    textState = it
-                }
-                Table(
-                    columns = 1,
-                    headerTitlesList = listOf(stringResource(Res.string.device_feature)),
-                    tableList = list,
-                    weightList = listOf(1f),
-                    copyColumnsList = listOf(0),
-                    filter = textState
+    Column(modifier = Modifier.fillMaxSize()) {
+        DeviceTabHeader(
+            title = stringResource(Res.string.device_tab_features),
+            refreshDescription = stringResource(Res.string.device_get_features),
+            showRefresh = model.state.deviceFeatures.isNotEmpty(),
+            onRefresh = { model.onGetDeviceFeatures() }
+        )
+        if (model.state.deviceFeatures.isNotEmpty()) {
+            SearchView(
+                isButtonVisible = false,
+                label = stringResource(Res.string.device_search_features)
+            ) {
+                textState = it
+            }
+            Table(
+                columns = 1,
+                headerTitlesList = listOf(stringResource(Res.string.device_feature)),
+                tableList = list,
+                weightList = listOf(1f),
+                copyColumnsList = listOf(0),
+                filter = textState
+            )
+        } else {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                BtnIcon(
+                    icon = TablerIcons.Refresh,
+                    description = stringResource(Res.string.device_get_features),
+                    onClick = { model.onGetDeviceFeatures() }
                 )
             }
         }
-        BtnIcon(
-            icon = TablerIcons.Refresh,
-            description = stringResource(Res.string.device_get_features),
-            modifier = if (model.state.deviceFeatures.isEmpty()) {
-                Modifier.align(Alignment.Center)
-            } else {
-                Modifier.align(Alignment.BottomEnd).padding(16.dp)
-            },
-            onClick = { model.onGetDeviceFeatures() }
+    }
+}
+
+// Title with a small refresh button at the end, shared by the Properties and Features tabs
+@Composable
+private fun DeviceTabHeader(title: String, refreshDescription: String, showRefresh: Boolean, onRefresh: () -> Unit) {
+    Box(modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp), contentAlignment = Alignment.Center) {
+        Text(
+            text = title,
+            fontSize = Dimensions.titleFontSize,
+            textAlign = TextAlign.Center,
+            color = MyColors.textSecondary,
+            modifier = Modifier.fillMaxWidth()
         )
+        if (showRefresh) {
+            BtnIcon(
+                icon = TablerIcons.Refresh,
+                description = refreshDescription,
+                buttonSize = Dimensions.btnSizeSmall,
+                iconSize = Dimensions.btnIconSizeSmall,
+                modifier = Modifier.align(Alignment.CenterEnd),
+                onClick = onRefresh
+            )
+        }
     }
 }
 
@@ -131,51 +157,35 @@ private fun DevicePropsTab(modifier: Modifier = Modifier, model: AppStore = koin
         }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Text(
-                text = stringResource(Res.string.device_props),
-                fontSize = Dimensions.titleFontSize,
-                textAlign = TextAlign.Center,
-                color = MyColors.textSecondary,
-                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
-            )
-
-            if (model.state.deviceProps.isNotEmpty()) {
-                SearchView(
-                    isButtonVisible = false,
-                    label = stringResource(Res.string.device_search)
-                ) {
-                    textState = it
-                }
-                Table(
-                    columns = 2,
-                    headerTitlesList = listOf(
-                        stringResource(Res.string.device_property),
-                        stringResource(Res.string.device_value)
-                    ),
-                    tableList = list,
-                    weightList = listOf(0.5f, 0.5f),
-                    filter = textState
-                )
-            } else {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    BtnIcon(
-                        icon = TablerIcons.Refresh,
-                        description = stringResource(Res.string.device_get_props),
-                        onClick = { model.onGetDeviceProps() }
-                    )
-                }
-            }
-        }
+    Column(modifier = modifier.fillMaxSize()) {
+        DeviceTabHeader(
+            title = stringResource(Res.string.device_props),
+            refreshDescription = stringResource(Res.string.device_get_props),
+            showRefresh = model.state.deviceProps.isNotEmpty(),
+            onRefresh = { model.onGetDeviceProps() }
+        )
         if (model.state.deviceProps.isNotEmpty()) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            SearchView(
+                isButtonVisible = false,
+                label = stringResource(Res.string.device_search)
+            ) {
+                textState = it
+            }
+            Table(
+                columns = 2,
+                headerTitlesList = listOf(
+                    stringResource(Res.string.device_property),
+                    stringResource(Res.string.device_value)
+                ),
+                tableList = list,
+                weightList = listOf(0.5f, 0.5f),
+                filter = textState
+            )
+        } else {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 BtnIcon(
                     icon = TablerIcons.Refresh,
                     description = stringResource(Res.string.device_get_props),
-                    buttonSize = Dimensions.btnSizeSmall,
-                    iconSize = Dimensions.btnIconSizeSmall,
-                    modifier = Modifier.padding(16.dp),
                     onClick = { model.onGetDeviceProps() }
                 )
             }

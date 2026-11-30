@@ -58,9 +58,6 @@ Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**.
 ### Shell
 - Run any command on this computer from the Shell page: output (stdout and stderr) streams live, Stop kills the process, Up/Down recall history, and `cd` changes the working directory for later commands.
 
-### Shared buffer
-- Hold several named texts (for example logins of different test users) and copy any of them to the system clipboard with one click; add from the system clipboard, edit and delete. Entries persist in preferences.
-
 ### Macros
 - Record taps, swipes, keys and text with the timing between them, add manual delays, then save, edit, play and delete macros on the selected targets.
 - Export macros (checked ones or all) to a text file and import them back.

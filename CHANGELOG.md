@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- UI and UX (user experience) pass over most pages: card based layouts with icons and short explanations of when to use what.
+  - Welcome: slightly larger text.
+  - Targets > Connect, Emulators (Run and Create device), Packages > Launcher, Keyboard, Ports, Macros, Custom buttons, Scaling and Misc: redesigned.
+  - Packages: the right side action buttons stay visible on every tab. Dropdowns (Create device, Device packages) are fixed.
+  - Packages > Deeplinks: save deeplinks with a title and search the saved ones.
+  - Device > Features: the refresh button sits in the same place as on Properties.
+  - Custom buttons: a labeled "Runs in" selector replaces the cycling mode button, and the last run output is shown on the page.
+  - Shell: looks and behaves like a terminal window, with an inline prompt, history, auto-scroll, `clear`, Ctrl+C and Ctrl+L.
+  - Scaling: preset tiles, a validated custom value and a reset per setting, plus Reset all.
+  - Misc: locking an orientation turns auto-rotate off first, so it takes effect.
+- Ports: reverse rules now use both ports you enter (before, the "from" port was used twice).
+- Removed the Shared buffer page.
+
 ## 1.0.8 (2026-11-30)
 
 - Shell: new page to run commands on the host computer with live streamed output, a Stop button, command history (Up/Down) and `cd` support.

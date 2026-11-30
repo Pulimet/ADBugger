@@ -36,7 +36,7 @@ import ui.theme.Dimensions
 fun WelcomeReleaseNotes() {
     Text(
         text = stringResource(Res.string.welcome_release_notes),
-        fontSize = Dimensions.titleFontSize,
+        fontSize = Dimensions.welcomeTitleFontSize,
         textAlign = TextAlign.Center,
         color = MyColors.textSecondary,
         modifier = Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 8.dp)

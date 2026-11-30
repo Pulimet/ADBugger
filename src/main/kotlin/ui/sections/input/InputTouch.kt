@@ -3,10 +3,10 @@ package ui.sections.input
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,85 +17,108 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import net.alexandroid.adbugger.adbugger.generated.resources.Res
-import net.alexandroid.adbugger.adbugger.generated.resources.input_btn_swipe
-import net.alexandroid.adbugger.adbugger.generated.resources.input_btn_tap
-import net.alexandroid.adbugger.adbugger.generated.resources.input_label_duration
-import net.alexandroid.adbugger.adbugger.generated.resources.input_label_swipe
-import net.alexandroid.adbugger.adbugger.generated.resources.input_label_tap
-import net.alexandroid.adbugger.adbugger.generated.resources.input_label_x
-import net.alexandroid.adbugger.adbugger.generated.resources.input_label_x2
-import net.alexandroid.adbugger.adbugger.generated.resources.input_label_y
-import net.alexandroid.adbugger.adbugger.generated.resources.input_label_y2
-import org.jetbrains.compose.resources.stringResource
+import compose.icons.TablerIcons
+import compose.icons.tablericons.ArrowsRight
+import compose.icons.tablericons.Click
+import compose.icons.tablericons.HandFinger
+import compose.icons.tablericons.HandTwoFingers
 import org.koin.compose.koinInject
 import store.AppStore
-import ui.widgets.CardX
+import ui.widgets.ActionButton
+import ui.widgets.HelpText
+import ui.widgets.SectionCard
+import ui.widgets.SubHeader
 import ui.widgets.TextFieldX
-import ui.widgets.buttons.BtnIcon
 
 @Composable
 fun InputTouch(model: AppStore = koinInject()) {
-    var x by remember { mutableStateOf(TextFieldValue("")) }
-    var y by remember { mutableStateOf(TextFieldValue("")) }
-    var x2 by remember { mutableStateOf(TextFieldValue("")) }
-    var y2 by remember { mutableStateOf(TextFieldValue("")) }
+    var tapX by remember { mutableStateOf(TextFieldValue("")) }
+    var tapY by remember { mutableStateOf(TextFieldValue("")) }
+    var fromX by remember { mutableStateOf(TextFieldValue("")) }
+    var fromY by remember { mutableStateOf(TextFieldValue("")) }
+    var toX by remember { mutableStateOf(TextFieldValue("")) }
+    var toY by remember { mutableStateOf(TextFieldValue("")) }
     var duration by remember { mutableStateOf(TextFieldValue("300")) }
 
-    val xv = x.text.toIntOrNull()
-    val yv = y.text.toIntOrNull()
-    val x2v = x2.text.toIntOrNull()
-    val y2v = y2.text.toIntOrNull()
-    val durationV = duration.text.toIntOrNull()
+    fun TextFieldValue.int() = text.trim().toIntOrNull()?.takeIf { it >= 0 }
 
-    @Composable
-    fun Field(
-        value: TextFieldValue,
-        label: String,
-        onChange: (TextFieldValue) -> Unit,
-        modifier: Modifier = Modifier
-    ) = TextFieldX(
-        modifier = modifier.padding(6.dp),
+    SectionCard(
+        title = "Tap and swipe by coordinates",
+        icon = TablerIcons.HandFinger,
+        description = "Coordinates are screen pixels. 0,0 is the top-left corner, X grows to the right and Y grows down. " +
+            "To find a point, turn on Developer options > Pointer location on the device, or use the touch pad on the right.",
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        SubHeader("Tap (click)", TablerIcons.Click, Modifier.padding(top = 12.dp, bottom = 2.dp))
+        HelpText("A single short touch at one point, like a finger click on a button.", Modifier.padding(bottom = 6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NumberField(tapX, "X", Modifier.weight(1f)) { tapX = it }
+            NumberField(tapY, "Y", Modifier.weight(1f)) { tapY = it }
+            val x = tapX.int()
+            val y = tapY.int()
+            ActionButton(
+                text = "Tap",
+                icon = TablerIcons.Click,
+                primary = true,
+                enabled = x != null && y != null,
+                onClick = { model.onTapClick(x!!, y!!) },
+                modifier = Modifier.width(110.dp)
+            )
+        }
+
+        SubHeader("Swipe (drag)", TablerIcons.HandTwoFingers, Modifier.padding(top = 16.dp, bottom = 2.dp))
+        HelpText(
+            "Press at the start point, move to the end point and release. Use about 300 ms to scroll, " +
+                "100 ms for a fast fling and 1000 ms or more for a slow drag. Same start and end with a long duration is a long press.",
+            Modifier.padding(bottom = 6.dp)
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f)) {
+                HelpText("From")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NumberField(fromX, "X", Modifier.weight(1f)) { fromX = it }
+                    NumberField(fromY, "Y", Modifier.weight(1f)) { fromY = it }
+                }
+            }
+            Column(Modifier.weight(1f)) {
+                HelpText("To")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NumberField(toX, "X", Modifier.weight(1f)) { toX = it }
+                    NumberField(toY, "Y", Modifier.weight(1f)) { toY = it }
+                }
+            }
+            Column(Modifier.width(110.dp)) {
+                HelpText(" ")
+                NumberField(duration, "Duration ms", Modifier.fillMaxWidth()) { duration = it }
+            }
+        }
+        Spacer(Modifier.padding(top = 8.dp))
+        val x1 = fromX.int()
+        val y1 = fromY.int()
+        val x2 = toX.int()
+        val y2 = toY.int()
+        val ms = duration.int()
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            ActionButton(
+                text = "Swipe",
+                icon = TablerIcons.ArrowsRight,
+                primary = true,
+                enabled = x1 != null && y1 != null && x2 != null && y2 != null && ms != null,
+                onClick = { model.onSwipeClick(x1!!, y1!!, x2!!, y2!!, ms!!) },
+                modifier = Modifier.width(110.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun NumberField(value: TextFieldValue, label: String, modifier: Modifier, onChange: (TextFieldValue) -> Unit) {
+    TextFieldX(
+        modifier = modifier,
         singleLine = true,
         value = value,
         label = label,
         keyboardType = KeyboardType.Number,
         onValueChange = onChange
     )
-
-    CardX {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
-            Row(
-                horizontalArrangement = Arrangement.Start,
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Field(x, stringResource(Res.string.input_label_x), { x = it }, Modifier.weight(1f))
-                Field(y, stringResource(Res.string.input_label_y), { y = it }, Modifier.weight(1f))
-                BtnIcon(
-                    icon = Icons.AutoMirrored.Rounded.Send,
-                    modifier = Modifier.padding(start = 8.dp, end = 16.dp),
-                    enabled = xv != null && yv != null,
-                    onClick = { model.onTapClick(xv!!, yv!!) },
-                    description = stringResource(Res.string.input_btn_tap)
-                )
-            }
-            Row(
-                horizontalArrangement = Arrangement.Start,
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Field(x2, stringResource(Res.string.input_label_x2), { x2 = it }, Modifier.weight(1f))
-                Field(y2, stringResource(Res.string.input_label_y2), { y2 = it }, Modifier.weight(1f))
-                Field(duration, stringResource(Res.string.input_label_duration), { duration = it }, Modifier.weight(1f))
-                BtnIcon(
-                    icon = Icons.AutoMirrored.Rounded.Send,
-                    modifier = Modifier.padding(start = 8.dp, end = 16.dp),
-                    enabled = xv != null && yv != null && x2v != null && y2v != null && durationV != null,
-                    onClick = { model.onSwipeClick(xv!!, yv!!, x2v!!, y2v!!, durationV!!) },
-                    description = stringResource(Res.string.input_btn_swipe)
-                )
-            }
-        }
-    }
 }

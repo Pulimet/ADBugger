@@ -49,7 +49,6 @@ import compose.icons.tablericons.Braces
 import compose.icons.tablericons.BrandAndroid
 import compose.icons.tablericons.ChevronsLeft
 import compose.icons.tablericons.ChevronsRight
-import compose.icons.tablericons.Clipboard
 import compose.icons.tablericons.FileInfo
 import compose.icons.tablericons.Home
 import compose.icons.tablericons.PlayerPlay
@@ -76,7 +75,6 @@ import net.alexandroid.adbugger.adbugger.generated.resources.side_permissions
 import net.alexandroid.adbugger.adbugger.generated.resources.side_ports
 import net.alexandroid.adbugger.adbugger.generated.resources.side_scaling
 import net.alexandroid.adbugger.adbugger.generated.resources.side_shell
-import net.alexandroid.adbugger.adbugger.generated.resources.side_clipboard
 import net.alexandroid.adbugger.adbugger.generated.resources.side_section_control
 import net.alexandroid.adbugger.adbugger.generated.resources.side_section_debug
 import net.alexandroid.adbugger.adbugger.generated.resources.side_section_device
@@ -95,7 +93,7 @@ import ui.theme.Motion
 import ui.theme.MyColors
 
 enum class MenuItemId {
-    WELCOME, DEVICES, EMULATORS, PACKAGES, PERMISSIONS, KEYBOARD, PORTS, SCALING, LOGCAT, LOGS, PROPS, MISC, SETTINGS, MACROS, CUSTOM_BUTTONS, SHELL, CLIPBOARD;
+    WELCOME, DEVICES, EMULATORS, PACKAGES, PERMISSIONS, KEYBOARD, PORTS, SCALING, LOGCAT, LOGS, PROPS, MISC, SETTINGS, MACROS, CUSTOM_BUTTONS, SHELL;
 
     companion object {
         fun getByOrdinal(ordinal: Int): MenuItemId {
@@ -129,7 +127,6 @@ private val sections = listOf(
             NavItem(MenuItemId.MACROS, TablerIcons.PlayerPlay, Res.string.side_macros),
             NavItem(MenuItemId.CUSTOM_BUTTONS, TablerIcons.Terminal, Res.string.side_custom_buttons),
             NavItem(MenuItemId.SHELL, TablerIcons.Terminal2, Res.string.side_shell),
-            NavItem(MenuItemId.CLIPBOARD, TablerIcons.Clipboard, Res.string.side_clipboard),
             NavItem(MenuItemId.SCALING, TablerIcons.Resize, Res.string.side_scaling),
         )
     ),

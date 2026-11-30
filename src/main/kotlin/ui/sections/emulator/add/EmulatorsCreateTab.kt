@@ -1,13 +1,17 @@
 package ui.sections.emulator.add
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Text
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,15 +21,33 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import compose.icons.TablerIcons
+import compose.icons.tablericons.Copy
+import compose.icons.tablericons.Download
+import compose.icons.tablericons.Plus
+import compose.icons.tablericons.Refresh
 import org.koin.compose.koinInject
 import store.AppStore
+import terminal.commands.EmulatorCommands
+import ui.theme.Dimensions
 import ui.theme.MyColors
+import ui.widgets.ActionButton
 import ui.widgets.Dropdown
+import ui.widgets.HelpText
 import ui.widgets.LoadingSpinner
+import ui.widgets.RowIconButton
+import ui.widgets.SectionCard
+import ui.widgets.StepRow
 import ui.widgets.TextFieldX
-import ui.widgets.buttons.BtnWithText
+import java.awt.Toolkit
+import java.awt.datatransfer.StringSelection
+
+private const val SDKMANAGER_EXAMPLE = "sdkmanager \"system-images;android-35;google_apis;x86_64\""
 
 @Composable
 fun EmulatorsCreateTab(model: AppStore = koinInject()) {
@@ -34,67 +56,129 @@ fun EmulatorsCreateTab(model: AppStore = koinInject()) {
     var name by remember { mutableStateOf(TextFieldValue("")) }
     var image by remember(images) { mutableStateOf(images.firstOrNull().orEmpty()) }
     var device by remember(devices) { mutableStateOf("") }
+    val nameText = name.text.trim()
+    val isNameValid = nameText.isEmpty() || EmulatorCommands.isValidAvdName(nameText)
 
     LaunchedEffect(Unit) { model.loadAvdOptions() }
 
-    Column(modifier = Modifier.padding(top = 8.dp)) {
-        Text(
-            "Creates a virtual device with avdmanager from an installed system image.",
-            color = MyColors.textSecondary
-        )
-        if (images.isEmpty()) {
-            Text(
-                "No installed system images found in the SDK. Install one with sdkmanager first.",
-                color = MyColors.textMuted,
-                modifier = Modifier.padding(top = 8.dp)
-            )
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-        ) {
-            TextFieldX(
-                modifier = Modifier.weight(1f),
-                value = name,
-                label = "Name (letters, digits, . _ -)",
-                onValueChange = { name = it },
-            )
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-        ) {
-            key(images) {
-                Dropdown(
-                    options = images,
-                    title = "System image",
-                    minWidth = 360.dp,
-                    onOptionSelected = { image = it },
-                )
+    Column(
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxSize().padding(top = 8.dp).verticalScroll(rememberScrollState())
+    ) {
+        SectionCard(
+            title = "Create a virtual device",
+            icon = TablerIcons.Plus,
+            description = "Creates a new Android Virtual Device (AVD) with avdmanager. " +
+                    "It then appears in the Run Emulator tab.",
+            trailing = {
+                RowIconButton(TablerIcons.Refresh, "Reload images and profiles", onClick = { model.loadAvdOptions() })
             }
-            key(devices) {
-                Dropdown(
-                    options = devices,
-                    optionsDetails = devices.map { if (it.isEmpty()) "Default profile" else it },
-                    title = "Device profile",
-                    minWidth = 200.dp,
-                    onOptionSelected = { device = it },
-                )
+        ) {
+            Column(Modifier.padding(top = 10.dp)) {
+                StepRow(1, "Name the device. Use letters, digits, dot, underscore or dash, no spaces.")
+                StepRow(2, "Pick a system image. It sets the Android version, Google services and CPU type.")
+                StepRow(3, "Pick a hardware profile for screen size and density, or keep the default.")
             }
-            BtnWithText(
-                icon = Icons.Rounded.Add,
-                description = "Create",
-                width = 70.dp,
-                enabled = name.text.isNotBlank() && image.isNotEmpty() && !model.state.isAvdBusy,
-                onClick = { model.onCreateEmulator(name.text.trim(), image, device) },
-            )
+
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+            ) {
+                Column {
+                    TextFieldX(
+                        modifier = Modifier.fillMaxWidth(),
+                        value = name,
+                        label = "Name, for example Pixel_8_API_35",
+                        isError = !isNameValid,
+                        onValueChange = { name = it },
+                    )
+                    if (!isNameValid) {
+                        HelpText("Only letters, digits, dot, underscore and dash are allowed.", Modifier.padding(start = 4.dp, top = 2.dp), MyColors.fail)
+                    }
+                }
+                if (images.isEmpty()) {
+                    HelpText("No installed system images found. Install one first (see below), then press reload.", color = MyColors.warn)
+                } else {
+                    key(images) {
+                        Dropdown(
+                            options = images,
+                            optionsDetails = images.map(::describeSystemImage),
+                            title = "System image",
+                            showDetailsInSelection = true,
+                            minWidth = 300.dp,
+                            modifier = Modifier.fillMaxWidth(),
+                            contentModifier = Modifier.fillMaxWidth(),
+                            onOptionSelected = { image = it },
+                        )
+                    }
+                }
+                key(devices) {
+                    Dropdown(
+                        options = devices,
+                        optionsDetails = devices.map { if (it.isEmpty()) "Default profile (generic phone)" else it },
+                        title = "Hardware profile",
+                        minWidth = 300.dp,
+                        modifier = Modifier.fillMaxWidth(),
+                        contentModifier = Modifier.fillMaxWidth(),
+                        onOptionSelected = { device = it },
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ActionButton(
+                        text = "Create device",
+                        icon = TablerIcons.Plus,
+                        primary = true,
+                        enabled = nameText.isNotEmpty() && isNameValid && image.isNotEmpty() && !model.state.isAvdBusy,
+                        onClick = { model.onCreateEmulator(nameText, image, device) },
+                    )
+                    if (model.state.isAvdBusy) {
+                        LoadingSpinner(Modifier.padding(start = 12.dp).size(24.dp))
+                        Text("Creating...", color = MyColors.textSecondary, modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+            }
         }
-        if (model.state.isAvdBusy) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                LoadingSpinner(Modifier.padding(8.dp))
-                Text("Creating...", color = MyColors.textSecondary)
+
+        SectionCard(
+            title = "Need another Android version?",
+            icon = TablerIcons.Download,
+            description = "Only images already downloaded to the SDK are listed. Install more in Android Studio " +
+                    "(Tools > SDK Manager > SDK Platforms) or from a terminal, then press reload above.",
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp)
+                    .clip(RoundedCornerShape(Dimensions.controlCornerRadius))
+                    .background(MyColors.bgDeep)
+                    .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
+            ) {
+                Text(
+                    "$ $SDKMANAGER_EXAMPLE",
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 12.sp,
+                    color = MyColors.textSecondary,
+                    modifier = Modifier.weight(1f)
+                )
+                RowIconButton(TablerIcons.Copy, "Copy command", onClick = {
+                    Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(SDKMANAGER_EXAMPLE), null)
+                })
             }
         }
     }
+}
+
+// "system-images;android-35;google_apis;x86_64" -> "API 35 · Google APIs · x86_64"
+internal fun describeSystemImage(id: String): String {
+    val parts = id.split(";")
+    if (parts.size < 4) return id
+    val api = parts[1].removePrefix("android-")
+    val tag = when (parts[2]) {
+        "default" -> "AOSP"
+        "google_apis" -> "Google APIs"
+        "google_apis_playstore" -> "Google Play"
+        else -> parts[2].split('_').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
+    }
+    return "API $api · $tag · ${parts[3]}"
 }

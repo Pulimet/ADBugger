@@ -1,26 +1,22 @@
 package ui.sections
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.Checkbox
-import androidx.compose.material.CheckboxDefaults
+import androidx.compose.material.Icon
 import androidx.compose.material.Text
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Clear
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,220 +24,73 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import java.awt.FileDialog as AwtFileDialog
-import net.alexandroid.adbugger.adbugger.generated.resources.Res
-import net.alexandroid.adbugger.adbugger.generated.resources.macros_btn_add_delay
-import net.alexandroid.adbugger.adbugger.generated.resources.macros_btn_clear
-import net.alexandroid.adbugger.adbugger.generated.resources.macros_btn_delete
-import net.alexandroid.adbugger.adbugger.generated.resources.macros_btn_edit
-import net.alexandroid.adbugger.adbugger.generated.resources.macros_btn_play
-import net.alexandroid.adbugger.adbugger.generated.resources.macros_btn_record
-import net.alexandroid.adbugger.adbugger.generated.resources.macros_btn_save
-import net.alexandroid.adbugger.adbugger.generated.resources.macros_btn_stop_play
-import net.alexandroid.adbugger.adbugger.generated.resources.macros_btn_stop_record
-import net.alexandroid.adbugger.adbugger.generated.resources.macros_empty_saved
-import net.alexandroid.adbugger.adbugger.generated.resources.macros_empty_steps
-import net.alexandroid.adbugger.adbugger.generated.resources.macros_hint
-import net.alexandroid.adbugger.adbugger.generated.resources.macros_label_delay
-import net.alexandroid.adbugger.adbugger.generated.resources.macros_label_name
-import net.alexandroid.adbugger.adbugger.generated.resources.macros_saved
-import net.alexandroid.adbugger.adbugger.generated.resources.macros_saved_item
-import net.alexandroid.adbugger.adbugger.generated.resources.macros_steps
-import net.alexandroid.adbugger.adbugger.generated.resources.macros_btn_export
-import net.alexandroid.adbugger.adbugger.generated.resources.macros_btn_import
-import net.alexandroid.adbugger.adbugger.generated.resources.macros_export_hint
-import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.unit.sp
+import compose.icons.TablerIcons
+import compose.icons.tablericons.Bookmarks
+import compose.icons.tablericons.Clock
+import compose.icons.tablericons.DeviceFloppy
+import compose.icons.tablericons.Eraser
+import compose.icons.tablericons.FileExport
+import compose.icons.tablericons.FileImport
+import compose.icons.tablericons.Pencil
+import compose.icons.tablericons.PlayerPlay
+import compose.icons.tablericons.PlayerRecord
+import compose.icons.tablericons.PlayerStop
+import compose.icons.tablericons.Plus
+import compose.icons.tablericons.Square
+import compose.icons.tablericons.SquareCheck
+import compose.icons.tablericons.Terminal
+import compose.icons.tablericons.Trash
+import model.Macro
+import model.MacroStep
 import org.koin.compose.koinInject
 import store.AppStore
-import ui.theme.Dimensions
 import ui.theme.MyColors
-import ui.widgets.CardX
+import ui.widgets.ActionButton
 import ui.widgets.FileDialog
+import ui.widgets.HelpText
+import ui.widgets.ListRowCard
+import ui.widgets.Pill
+import ui.widgets.RowIconButton
+import ui.widgets.SectionCard
+import ui.widgets.StepRow
+import ui.widgets.SubHeader
 import ui.widgets.TextFieldX
-import ui.widgets.buttons.BtnIcon
-import ui.widgets.buttons.BtnWithText
+import java.awt.FileDialog as AwtFileDialog
 
 @Composable
 fun MacrosPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
-    val state = model.state
-    var delayInput by remember { mutableStateOf(TextFieldValue("1000")) }
     var nameInput by remember { mutableStateOf(TextFieldValue("")) }
-    var selected by remember { mutableStateOf(setOf<String>()) }
     var dialogMode by remember { mutableStateOf<Int?>(null) }
-    val delayMs = delayInput.text.toLongOrNull()
-    val idle = !state.isMacroRecording && !state.isMacroPlaying
+    var selected by remember { mutableStateOf(setOf<String>()) }
 
-    CardX(modifier = modifier) {
-        Column(modifier = Modifier.padding(Dimensions.cardPadding)) {
-            Text(stringResource(Res.string.macros_hint), color = MyColors.textSecondary)
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
-            ) {
-                BtnWithText(
-                    icon = if (state.isMacroRecording) Icons.Rounded.Close else Icons.Rounded.Refresh,
-                    description = stringResource(
-                        if (state.isMacroRecording) Res.string.macros_btn_stop_record else Res.string.macros_btn_record
-                    ),
-                    enabled = !state.isMacroPlaying,
-                    toggle = state.isMacroRecording,
-                    onClick = { model.onMacroRecordToggle() },
-                )
-                BtnWithText(
-                    icon = if (state.isMacroPlaying) Icons.Rounded.Close else Icons.Rounded.PlayArrow,
-                    description = stringResource(
-                        if (state.isMacroPlaying) Res.string.macros_btn_stop_play else Res.string.macros_btn_play
-                    ),
-                    enabled = state.isMacroPlaying || (idle && state.macroSteps.isNotEmpty()),
-                    toggle = state.isMacroPlaying,
-                    onClick = {
-                        if (state.isMacroPlaying) model.stopMacro() else model.playMacro(state.macroSteps)
-                    },
-                )
-                BtnWithText(
-                    icon = Icons.Rounded.Clear,
-                    description = stringResource(Res.string.macros_btn_clear),
-                    enabled = idle && state.macroSteps.isNotEmpty(),
-                    onClick = { model.clearMacroSteps() },
-                )
-                TextFieldX(
-                    modifier = Modifier.weight(1f),
-                    value = delayInput,
-                    label = stringResource(Res.string.macros_label_delay),
-                    keyboardType = KeyboardType.Number,
-                    enabled = !state.isMacroPlaying,
-                    onValueChange = { delayInput = it },
-                )
-                BtnIcon(
-                    icon = Icons.Rounded.Add,
-                    enabled = !state.isMacroPlaying && delayMs != null && delayMs > 0,
-                    onClick = { model.addMacroDelay(delayMs!!) },
-                    description = stringResource(Res.string.macros_btn_add_delay),
-                )
-            }
-
-            Text(stringResource(Res.string.macros_steps, state.macroSteps.size), color = MyColors.textPrimary)
-            if (state.macroSteps.isEmpty()) {
-                Text(stringResource(Res.string.macros_empty_steps), color = MyColors.textMuted)
-            }
-            LazyColumn(modifier = Modifier.weight(1f)) {
-                itemsIndexed(state.macroSteps) { index, step ->
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            "${index + 1}. ${step.label()}",
-                            color = MyColors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        BtnIcon(
-                            icon = Icons.Rounded.Delete,
-                            enabled = idle,
-                            buttonSize = Dimensions.btnSizeSmall,
-                            iconSize = Dimensions.btnIconSizeSmall,
-                            onClick = { model.removeMacroStep(index) },
-                            description = stringResource(Res.string.macros_btn_delete),
-                        )
-                    }
-                }
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
-            ) {
-                TextFieldX(
-                    modifier = Modifier.weight(1f),
-                    value = nameInput,
-                    label = stringResource(Res.string.macros_label_name),
-                    onValueChange = { nameInput = it },
-                )
-                BtnIcon(
-                    icon = Icons.Rounded.Check,
-                    modifier = Modifier.padding(start = 8.dp),
-                    enabled = idle && nameInput.text.isNotBlank() && state.macroSteps.isNotEmpty(),
-                    onClick = { model.saveMacro(nameInput.text) },
-                    description = stringResource(Res.string.macros_btn_save),
-                )
-            }
-
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    stringResource(Res.string.macros_saved),
-                    color = MyColors.textPrimary,
-                    modifier = Modifier.weight(1f)
-                )
-                BtnWithText(
-                    icon = Icons.AutoMirrored.Rounded.ArrowForward,
-                    description = stringResource(Res.string.macros_btn_export),
-                    enabled = idle && state.macros.isNotEmpty(),
-                    onClick = { dialogMode = AwtFileDialog.SAVE },
-                )
-                BtnWithText(
-                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                    description = stringResource(Res.string.macros_btn_import),
-                    enabled = idle,
-                    onClick = { dialogMode = AwtFileDialog.LOAD },
-                )
-            }
-            if (state.macros.isNotEmpty()) {
-                Text(stringResource(Res.string.macros_export_hint), color = MyColors.textMuted)
-            }
-            if (state.macros.isEmpty()) {
-                Text(stringResource(Res.string.macros_empty_saved), color = MyColors.textMuted)
-            }
-            LazyColumn(modifier = Modifier.weight(1f)) {
-                itemsIndexed(state.macros) { _, macro ->
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Checkbox(
-                            checked = macro.name in selected,
-                            onCheckedChange = { selected = if (it) selected + macro.name else selected - macro.name },
-                            colors = CheckboxDefaults.colors(checkedColor = MyColors.accent),
-                        )
-                        Text(
-                            stringResource(Res.string.macros_saved_item, macro.name, macro.steps.size),
-                            color = MyColors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        BtnIcon(
-                            icon = Icons.Rounded.PlayArrow,
-                            enabled = idle,
-                            buttonSize = Dimensions.btnSizeSmall,
-                            iconSize = Dimensions.btnIconSizeSmall,
-                            onClick = { model.playMacro(macro.steps) },
-                            description = stringResource(Res.string.macros_btn_play),
-                        )
-                        BtnIcon(
-                            icon = Icons.Rounded.Edit,
-                            enabled = idle,
-                            buttonSize = Dimensions.btnSizeSmall,
-                            iconSize = Dimensions.btnIconSizeSmall,
-                            onClick = {
-                                model.loadMacroToEditor(macro)
-                                nameInput = TextFieldValue(macro.name)
-                            },
-                            description = stringResource(Res.string.macros_btn_edit),
-                        )
-                        BtnIcon(
-                            icon = Icons.Rounded.Delete,
-                            enabled = idle,
-                            buttonSize = Dimensions.btnSizeSmall,
-                            iconSize = Dimensions.btnIconSizeSmall,
-                            onClick = { model.deleteMacro(macro.name) },
-                            description = stringResource(Res.string.macros_btn_delete),
-                        )
-                    }
-                }
-            }
-        }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier.fillMaxSize().padding(top = 8.dp)
+    ) {
+        RecorderCard(
+            nameInput = nameInput,
+            onNameChange = { nameInput = it },
+            modifier = Modifier.weight(1.3f).fillMaxHeight(),
+            model = model
+        )
+        SavedMacrosCard(
+            selected = selected,
+            onToggle = { name -> selected = if (name in selected) selected - name else selected + name },
+            onEdit = { macro ->
+                model.loadMacroToEditor(macro)
+                nameInput = TextFieldValue(macro.name)
+            },
+            onExport = { dialogMode = AwtFileDialog.SAVE },
+            onImport = { dialogMode = AwtFileDialog.LOAD },
+            modifier = Modifier.weight(1f).fillMaxHeight(),
+            model = model
+        )
     }
 
     dialogMode?.let { mode ->
@@ -257,4 +106,220 @@ fun MacrosPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
             }
         }
     }
+}
+
+@Composable
+private fun RecorderCard(
+    nameInput: TextFieldValue,
+    onNameChange: (TextFieldValue) -> Unit,
+    modifier: Modifier,
+    model: AppStore,
+) {
+    val state = model.state
+    val idle = !state.isMacroRecording && !state.isMacroPlaying
+    var delayInput by remember { mutableStateOf(TextFieldValue("1000")) }
+    val delayMs = delayInput.text.trim().toLongOrNull()?.takeIf { it > 0 }
+
+    SectionCard(
+        title = "Recorder",
+        icon = TablerIcons.PlayerRecord,
+        description = "Records what you send to the device, with the time between actions, so you can replay it later.",
+        modifier = modifier,
+        trailing = {
+            when {
+                state.isMacroRecording -> Pill("Recording", MyColors.fail)
+                state.isMacroPlaying -> Pill("Playing")
+                else -> {}
+            }
+        }
+    ) {
+        Column(Modifier.padding(top = 10.dp)) {
+            StepRow(1, "Press Record.")
+            StepRow(2, "Use the Keyboard page or the top bar buttons. Taps, swipes, keys and text are captured.")
+            StepRow(3, "Press Stop, check the steps below, give the macro a name and save it.")
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(top = 12.dp)
+        ) {
+            ActionButton(
+                text = if (state.isMacroRecording) "Stop recording" else "Record",
+                icon = if (state.isMacroRecording) TablerIcons.PlayerStop else TablerIcons.PlayerRecord,
+                primary = true,
+                danger = state.isMacroRecording,
+                enabled = !state.isMacroPlaying,
+                onClick = model::onMacroRecordToggle,
+            )
+            ActionButton(
+                text = if (state.isMacroPlaying) "Stop" else "Play",
+                icon = if (state.isMacroPlaying) TablerIcons.PlayerStop else TablerIcons.PlayerPlay,
+                enabled = state.isMacroPlaying || (idle && state.macroSteps.isNotEmpty()),
+                onClick = { if (state.isMacroPlaying) model.stopMacro() else model.playMacro(state.macroSteps) },
+            )
+            ActionButton(
+                text = "Clear",
+                icon = TablerIcons.Eraser,
+                enabled = idle && state.macroSteps.isNotEmpty(),
+                onClick = model::clearMacroSteps,
+            )
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp)) {
+            SubHeader("Steps")
+            Spacer(Modifier.width(8.dp))
+            Pill("${state.macroSteps.size}")
+            if (state.macroSteps.isNotEmpty()) {
+                Spacer(Modifier.width(6.dp))
+                Pill("about ${formatDuration(state.macroSteps)}", MyColors.textSecondary)
+            }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            if (state.macroSteps.isEmpty()) {
+                HelpText("No steps yet. Record some, or add a wait below.", Modifier.align(Alignment.Center))
+            }
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                itemsIndexed(state.macroSteps) { index, step ->
+                    StepItem(index, step, idle) { model.removeMacroStep(index) }
+                }
+            }
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(top = 10.dp)
+        ) {
+            TextFieldX(
+                modifier = Modifier.width(140.dp),
+                value = delayInput,
+                label = "Wait ms",
+                singleLine = true,
+                keyboardType = KeyboardType.Number,
+                enabled = !state.isMacroPlaying,
+                onValueChange = { delayInput = it },
+            )
+            ActionButton(
+                text = "Add wait",
+                icon = TablerIcons.Plus,
+                enabled = !state.isMacroPlaying && delayMs != null,
+                onClick = { model.addMacroDelay(delayMs!!) },
+            )
+            Spacer(Modifier.width(8.dp))
+            TextFieldX(
+                modifier = Modifier.weight(1f),
+                value = nameInput,
+                label = "Macro name",
+                singleLine = true,
+                onValueChange = onNameChange,
+            )
+            ActionButton(
+                text = "Save",
+                icon = TablerIcons.DeviceFloppy,
+                primary = true,
+                enabled = idle && nameInput.text.isNotBlank() && state.macroSteps.isNotEmpty(),
+                onClick = { model.saveMacro(nameInput.text) },
+            )
+        }
+        HelpText("Saving with an existing name replaces that macro.", Modifier.padding(top = 4.dp))
+    }
+}
+
+@Composable
+private fun StepItem(index: Int, step: MacroStep, enabled: Boolean, onDelete: () -> Unit) {
+    val isDelay = step is MacroStep.Delay
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 4.dp)
+    ) {
+        Text(
+            "${index + 1}",
+            fontSize = 11.sp,
+            color = MyColors.textMuted,
+            modifier = Modifier.width(28.dp)
+        )
+        Icon(
+            if (isDelay) TablerIcons.Clock else TablerIcons.Terminal,
+            null,
+            tint = if (isDelay) MyColors.textMuted else MyColors.accent,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            step.label(),
+            fontSize = 12.sp,
+            fontFamily = if (isDelay) FontFamily.Default else FontFamily.Monospace,
+            color = if (isDelay) MyColors.textMuted else MyColors.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        RowIconButton(TablerIcons.Trash, "Remove step", onDelete, enabled)
+    }
+}
+
+@Composable
+private fun SavedMacrosCard(
+    selected: Set<String>,
+    onToggle: (String) -> Unit,
+    onEdit: (Macro) -> Unit,
+    onExport: () -> Unit,
+    onImport: () -> Unit,
+    modifier: Modifier,
+    model: AppStore,
+) {
+    val state = model.state
+    val idle = !state.isMacroRecording && !state.isMacroPlaying
+
+    SectionCard(
+        title = "Saved macros",
+        icon = TablerIcons.Bookmarks,
+        badge = if (state.macros.isEmpty()) "" else "${state.macros.size}",
+        description = "Play runs on the selected targets. Click a row to select it for export.",
+        modifier = modifier,
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(top = 12.dp)
+        ) {
+            ActionButton(
+                text = if (selected.isEmpty()) "Export all" else "Export ${selected.size}",
+                icon = TablerIcons.FileExport,
+                enabled = idle && state.macros.isNotEmpty(),
+                onClick = onExport,
+            )
+            ActionButton("Import", TablerIcons.FileImport, onImport, enabled = idle)
+        }
+        HelpText(
+            "Export writes a text file you can share. Import adds the macros from such a file.",
+            Modifier.padding(top = 6.dp, bottom = 10.dp)
+        )
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            if (state.macros.isEmpty()) {
+                HelpText("No saved macros yet.", Modifier.align(Alignment.Center))
+            }
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(state.macros, key = { it.name }) { macro ->
+                    val isSelected = macro.name in selected
+                    ListRowCard(
+                        title = macro.name,
+                        subtitle = "${macro.steps.size} steps, about ${formatDuration(macro.steps)}",
+                        icon = if (isSelected) TablerIcons.SquareCheck else TablerIcons.Square,
+                        selected = isSelected,
+                        modifier = Modifier.clickable { onToggle(macro.name) },
+                    ) {
+                        RowIconButton(TablerIcons.PlayerPlay, "Play", { model.playMacro(macro.steps) }, idle)
+                        RowIconButton(TablerIcons.Pencil, "Load into the recorder to edit", { onEdit(macro) }, idle)
+                        RowIconButton(TablerIcons.Trash, "Delete", { model.deleteMacro(macro.name) }, idle)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun formatDuration(steps: List<MacroStep>): String {
+    val ms = steps.sumOf { (it as? MacroStep.Delay)?.ms ?: 0L }
+    return if (ms < 1000) "$ms ms" else "%.1f s".format(ms / 1000.0)
 }

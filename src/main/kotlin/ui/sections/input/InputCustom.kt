@@ -1,13 +1,12 @@
 package ui.sections.input
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,92 +16,90 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import compose.icons.TablerIcons
+import compose.icons.tablericons.Backspace
+import compose.icons.tablericons.Hash
+import compose.icons.tablericons.Keyboard
+import compose.icons.tablericons.Send
+import compose.icons.tablericons.Typography
 import net.alexandroid.adbugger.adbugger.generated.resources.Res
-import net.alexandroid.adbugger.adbugger.generated.resources.input_btn_backspace
-import net.alexandroid.adbugger.adbugger.generated.resources.input_btn_send_key
-import net.alexandroid.adbugger.adbugger.generated.resources.input_btn_send_text
-import net.alexandroid.adbugger.adbugger.generated.resources.input_label_send_key
-import net.alexandroid.adbugger.adbugger.generated.resources.input_label_send_text
 import net.alexandroid.adbugger.adbugger.generated.resources.keycodes_int
 import net.alexandroid.adbugger.adbugger.generated.resources.keycodes_string
 import org.jetbrains.compose.resources.stringArrayResource
-import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import store.AppStore
-import ui.widgets.CardX
+import ui.widgets.ActionButton
+import ui.widgets.HelpText
+import ui.widgets.SectionCard
+import ui.widgets.SubHeader
 import ui.widgets.TextFieldAuto
 import ui.widgets.TextFieldX
-import ui.widgets.buttons.BtnIcon
 
 @Composable
 fun InputCustom(model: AppStore = koinInject()) {
-    var textInputSendTextState by remember { mutableStateOf(TextFieldValue("")) }
-    var textInputSendInputState by remember { mutableStateOf(TextFieldValue("")) }
+    var text by remember { mutableStateOf(TextFieldValue("")) }
+    var keyCode by remember { mutableStateOf(TextFieldValue("")) }
+    val keyCodeValue = keyCode.text.trim().toIntOrNull()
 
-    CardX {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
-            Row(
-                horizontalArrangement = Arrangement.Start,
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
+    SectionCard(
+        title = "Type on the device",
+        icon = TablerIcons.Keyboard,
+        description = "Tap a text field on the device first so it has focus, then send text or a key.",
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        SubHeader("Text", TablerIcons.Typography, Modifier.padding(top = 12.dp, bottom = 6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextFieldX(
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                value = text,
+                label = "Text to type",
+                onValueChange = { text = it }
             )
-            {
-                TextFieldX(
-                    modifier = Modifier.padding(6.dp).weight(1f),
-                    singleLine = true,
-                    value = textInputSendTextState,
-                    label = stringResource(Res.string.input_label_send_text),
-                    onValueChange = { value -> textInputSendTextState = value }
-                )
-
-                BtnIcon(
-                    icon = Icons.AutoMirrored.Rounded.Send,
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                    enabled = textInputSendTextState.text.isNotEmpty(),
-                    onClick = { model.onSendTextClick(textInputSendTextState.text) },
-                    description = stringResource(Res.string.input_btn_send_text)
-                )
-
-                BtnIcon(
-                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                    modifier = Modifier.padding(start = 4.dp, end = 16.dp),
-                    enabled = textInputSendTextState.text.isNotEmpty(),
-                    onClick = {
-                        model.onBackSpaceClick()
-                        val text = textInputSendTextState.text
-                        val textLength = text.length
-                        if (textLength > 0) {
-                            textInputSendTextState =
-                                TextFieldValue(text.substring(0, textLength - 1))
-                        }
-                    },
-                    description = stringResource(Res.string.input_btn_backspace)
-                )
-            }
-            Row(
-                horizontalArrangement = Arrangement.Start,
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
+            ActionButton(
+                text = "Send",
+                icon = TablerIcons.Send,
+                primary = true,
+                enabled = text.text.isNotEmpty(),
+                onClick = { model.onSendTextClick(text.text) }
             )
-            {
+            ActionButton(
+                text = "Backspace",
+                icon = TablerIcons.Backspace,
+                onClick = {
+                    model.onBackSpaceClick()
+                    if (text.text.isNotEmpty()) text = TextFieldValue(text.text.dropLast(1))
+                }
+            )
+        }
+        HelpText("Typed as if from a keyboard. Backspace deletes one character on the device.", Modifier.padding(top = 4.dp))
+
+        SubHeader("Key code", TablerIcons.Hash, Modifier.padding(top = 14.dp, bottom = 6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BoxWithConstraints(Modifier.weight(1f)) {
                 TextFieldAuto(
-                    modifier = Modifier.padding(6.dp).weight(1f),
-                    value = textInputSendInputState,
-                    label = stringResource(Res.string.input_label_send_key),
-                    width = 500.dp,
-                    onValueChange = { value -> textInputSendInputState = value },
+                    modifier = Modifier,
+                    value = keyCode,
+                    label = "Key code number or name",
+                    width = maxWidth,
+                    onValueChange = { keyCode = it },
                     suggestionsList = stringArrayResource(Res.array.keycodes_int),
                     suggestionsDescriptionList = stringArrayResource(Res.array.keycodes_string),
-                    onSuggestionSelected = { value -> textInputSendInputState = value }
-                )
-                BtnIcon(
-                    icon = Icons.AutoMirrored.Rounded.Send,
-                    modifier = Modifier.padding(start = 8.dp, end = 16.dp),
-                    enabled = textInputSendInputState.text.isNotEmpty(),
-                    onClick = { model.onSendInputClick(textInputSendInputState.text.toInt()) },
-                    description = stringResource(Res.string.input_btn_send_key)
+                    onSuggestionSelected = { keyCode = it }
                 )
             }
+            Spacer(Modifier.width(8.dp))
+            ActionButton(
+                text = "Send key",
+                icon = TablerIcons.Send,
+                primary = true,
+                enabled = keyCodeValue != null,
+                onClick = { keyCodeValue?.let(model::onSendInputClick) }
+            )
         }
+        HelpText(
+            "Sends an Android KEYCODE, for example 3 Home, 4 Back, 66 Enter, 24 Volume up. Start typing to search the list.",
+            Modifier.padding(top = 4.dp)
+        )
     }
 }

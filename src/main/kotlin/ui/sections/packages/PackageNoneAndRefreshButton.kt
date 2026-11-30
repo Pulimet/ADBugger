@@ -53,7 +53,8 @@ fun PackageNoneAndRefreshButton(
             options = PmCommands.optionsList,
             optionsDetails = PmCommands.optionsListDetails,
             title = stringResource(Res.string.packages_drop_down_package_type),
-            minWidth = 120.dp,
+            minWidth = 240.dp,
+            showDetailsInSelection = true,
             onOptionSelected = { selectedOption = it },
             contentModifier = Modifier.background(MyColors.bg2),
             titleBgColor = MyColors.bg2

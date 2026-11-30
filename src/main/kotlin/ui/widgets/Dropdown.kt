@@ -6,6 +6,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,13 +46,24 @@ fun Dropdown(
     minWidth: Dp = 80.dp,
     modifier: Modifier = Modifier,
     contentModifier: Modifier = Modifier,
-    titleBgColor: Color = MyColors.bg2,
+    @Suppress("UNUSED_PARAMETER") titleBgColor: Color = MyColors.bg2,
+    initialSelection: String? = null,
+    showDetailsInSelection: Boolean = false,
 ) {
     if (options.isEmpty()) return
 
-    Surface(modifier = modifier, color = Color.Transparent) {
-        DropdownContent(options, optionsDetails, onOptionSelected, minWidth, contentModifier)
-        DropdownTitle(title, titleBgColor)
+    Column(modifier = modifier.padding(horizontal = 4.dp, vertical = 2.dp)) {
+        if (title.isNotEmpty()) {
+            Text(
+                text = title,
+                fontSize = 10.sp,
+                lineHeight = 12.sp,
+                maxLines = 1,
+                color = MyColors.textMuted,
+                modifier = Modifier.padding(start = 4.dp, bottom = 3.dp)
+            )
+        }
+        DropdownContent(options, optionsDetails, onOptionSelected, minWidth, contentModifier, initialSelection, showDetailsInSelection)
     }
 }
 
@@ -60,22 +75,45 @@ private fun DropdownContent(
     onOptionSelected: (String) -> Unit,
     minWidth: Dp = 80.dp,
     modifier: Modifier = Modifier,
+    initialSelection: String? = null,
+    showDetailsInSelection: Boolean = false,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    var selectedText by remember { mutableStateOf(options[0]) }
+    var selectedText by remember {
+        mutableStateOf(initialSelection?.takeIf { it in options } ?: options[0])
+    }
     val isOptionDetailsEnabled = options.size == optionsDetails.size
+    val shape = RoundedCornerShape(Dimensions.controlCornerRadius)
+    val selectedIndex = options.indexOf(selectedText)
+    val label = if ((showDetailsInSelection || selectedText.isEmpty()) && isOptionDetailsEnabled && selectedIndex >= 0) {
+        optionsDetails[selectedIndex]
+    } else {
+        selectedText
+    }
 
     Box(
-        contentAlignment = Alignment.TopStart,
+        contentAlignment = Alignment.CenterStart,
         modifier = modifier
-            .padding(6.dp)
             .widthIn(minWidth)
-            .clip(RoundedCornerShape(Dimensions.controlCornerRadius))
+            .height(36.dp)
+            .clip(shape)
             .background(MyColors.bg)
-            .border(BorderStroke(1.dp, MyColors.border), RoundedCornerShape(Dimensions.controlCornerRadius))
+            .border(BorderStroke(1.dp, if (expanded) MyColors.accent else MyColors.border), shape)
             .clickable { expanded = !expanded },
     ) {
-        DropdownSelected(selectedText, iconModifier = Modifier.align(Alignment.CenterEnd))
+        Text(
+            text = label,
+            fontSize = 13.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            color = MyColors.textPrimary,
+            modifier = Modifier.padding(start = 12.dp, end = 34.dp)
+        )
+        Icon(
+            Icons.Filled.ArrowDropDown, "dropdown",
+            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 6.dp),
+            tint = MyColors.textSecondary
+        )
         DropdownMenu(expanded = expanded,
             modifier = Modifier.background(MyColors.surfaceRaised),
             onDismissRequest = { expanded = false }) {
@@ -96,37 +134,10 @@ private fun DropdownContent(
 }
 
 @Composable
-private fun DropdownTitle(title: String, bgColor: Color) {
-    if (title.isNotEmpty()) {
-        Text(
-            text = title,
-            fontSize = 10.sp,
-            lineHeight = 10.sp,
-            color = MyColors.textSecondary,
-            modifier = Modifier.padding(start = 16.dp, bottom = 0.dp).background(bgColor)
-                .padding(horizontal = 4.dp)
-        )
-    }
-}
-
-@Composable
-private fun DropdownSelected(selectedText: String, iconModifier: Modifier = Modifier) {
-    Text(
-        text = selectedText,
-        fontSize = 13.sp,
-        color = MyColors.textSecondary,
-        modifier = Modifier.padding(10.dp, 2.dp, 24.dp, 8.dp)
-    )
-    Icon(
-        Icons.Filled.ArrowDropDown, "dropdown", modifier = iconModifier, tint = MyColors.textPrimary
-    )
-}
-
-@Composable
 private fun DropdownMenuItemContent(option: String, optionDescription: String) {
     Column {
         Text(
-            text = option,
+            text = option.ifEmpty { optionDescription },
             color = MyColors.textSecondary,
             style = LocalTextStyle.current.copy(
                 fontSize = 13.sp, lineHeight = 0.sp, lineHeightStyle = LineHeightStyle(
@@ -134,7 +145,7 @@ private fun DropdownMenuItemContent(option: String, optionDescription: String) {
                 )
             ),
         )
-        if (optionDescription.isNotEmpty()) {
+        if (option.isNotEmpty() && optionDescription.isNotEmpty()) {
             Text(
                 text = optionDescription,
                 color = MyColors.textMuted,

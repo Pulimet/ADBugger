@@ -19,14 +19,14 @@ import ui.theme.Dimensions
 fun WelcomeAndDescription() {
     Text(
         text = stringResource(Res.string.welcome_title),
-        fontSize = Dimensions.titleFontSize,
+        fontSize = Dimensions.welcomeTitleFontSize,
         textAlign = TextAlign.Center,
         color = MyColors.textSecondary,
         modifier = Modifier.fillMaxWidth(),
     )
     Text(
         text = stringResource(Res.string.welcome_description),
-        fontSize = Dimensions.subtitleFontSize,
+        fontSize = Dimensions.welcomeBodyFontSize,
         textAlign = TextAlign.Start,
         color = MyColors.textSecondary,
         modifier = Modifier.padding(16.dp),

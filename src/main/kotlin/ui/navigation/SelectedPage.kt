@@ -22,7 +22,6 @@ import ui.sections.PortsPage
 import ui.sections.ScalingPage
 import ui.sections.SettingsPage
 import ui.sections.ShellPage
-import ui.sections.ClipboardPage
 import ui.sections.emulator.EmulatorsPage
 import ui.sections.input.InputPage
 import ui.sections.logcat.LogcatPage
@@ -63,7 +62,6 @@ fun SelectedPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) 
             MenuItemId.MACROS -> MacrosPage(pageModifier)
             MenuItemId.CUSTOM_BUTTONS -> CustomButtonsPage(pageModifier)
             MenuItemId.SHELL -> ShellPage(pageModifier)
-            MenuItemId.CLIPBOARD -> ClipboardPage(pageModifier)
             MenuItemId.SETTINGS -> SettingsPage(pageModifier)
         }
     }

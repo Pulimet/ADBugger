@@ -42,7 +42,9 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import store.AppStore
 import ui.theme.MyColors
-import ui.widgets.CardX
+import ui.widgets.SectionCard
+import compose.icons.TablerIcons
+import compose.icons.tablericons.DeviceMobile
 import ui.widgets.TextFieldX
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -61,9 +63,15 @@ fun InputPhone(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
     val w = deviceW.text.toIntOrNull()?.takeIf { it > 0 }
     val h = deviceH.text.toIntOrNull()?.takeIf { it > 0 }
 
-    CardX(modifier = modifier) {
+    SectionCard(
+        title = "Touch pad",
+        icon = TablerIcons.DeviceMobile,
+        description = "Click to tap, drag to swipe. Positions are scaled to the resolution below. " +
+            "Run adb shell wm size to see yours.",
+        modifier = modifier
+    ) {
         Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(

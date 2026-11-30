@@ -17,7 +17,7 @@ import ui.theme.Dimensions
 fun WelcomeVersion(title: StringResource, description: StringResource) {
     Text(
         text = stringResource(title),
-        fontSize = Dimensions.releaseNotesFontSize,
+        fontSize = Dimensions.welcomeBodyFontSize,
         textAlign = TextAlign.Start,
         fontWeight = FontWeight.Bold,
         color = MyColors.textSecondary,
@@ -25,7 +25,7 @@ fun WelcomeVersion(title: StringResource, description: StringResource) {
     )
     Text(
         text = stringResource(description),
-        fontSize = Dimensions.releaseNotesFontSize,
+        fontSize = Dimensions.welcomeBodyFontSize,
         textAlign = TextAlign.Start,
         color = MyColors.textSecondary,
         modifier = Modifier.padding(horizontal = 16.dp),
