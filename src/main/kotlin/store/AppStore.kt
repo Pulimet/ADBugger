@@ -369,7 +369,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
             return
         }
         val isCd = command == "cd" || command.startsWith("cd ")
-        if (!onDevice && isCd) {
+        if (!onDevice && isCd && !terminal.usesPersistentShell) {
             changeShellDir(command.removePrefix("cd").trim())
             return
         }
@@ -395,6 +395,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
                     terminal.runDeviceShellStreaming(serials, "cd '${state.shellDeviceDir}' && $command", onLine)
                 } else {
                     terminal.runShellStreaming(command, state.shellWorkDir, state.isShellLoadingZsh, onLine)
+                        .also { terminal.shellDir?.let { dir -> setState { copy(shellWorkDir = dir) } } }
                 }
                 if (exitCode != 0) appendShellLines(listOf("[exit code $exitCode]"))
             } catch (e: CancellationException) {

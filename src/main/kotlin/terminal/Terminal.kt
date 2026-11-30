@@ -13,6 +13,7 @@ import terminal.commands.ContentCommands
 import terminal.commands.DumpsysCommands
 import terminal.commands.EmulatorCommands
 import terminal.process.ProcessCreation
+import terminal.process.ShellSession
 import terminal.commands.ForwardReverseCommands
 import terminal.commands.InputCommands
 import terminal.commands.LogcatCommands
@@ -366,49 +367,27 @@ class Terminal(private val launcher: CommandLauncher) {
         }
     }
 
-    // Environment kept between Computer shell commands, so `export` and tools like prx persist
-    private var shellEnv: Map<String, String> = emptyMap()
+    private var shellSession: ShellSession? = null
 
+    val usesPersistentShell get() = !PlatformX.isWindows
+
+    /** Directory the persistent shell is currently in, null when there is no session. */
+    val shellDir: String? get() = shellSession?.currentDir
+
+    /** Runs a command in one long lived shell, so cd, exports, aliases and functions carry over. */
     suspend fun runShellStreaming(
         command: String,
         workDir: String?,
         loadZsh: Boolean,
         onLine: (String) -> Unit,
     ): Int {
-        if (System.getProperty("os.name").lowercase().contains("win")) {
-            return launcher.stream(command, workDir, onLine = onLine)
-        }
-        val envFile = java.io.File.createTempFile("adbugger-env", null)
-        try {
-            return launcher.stream(withZshProfile(command, envFile.path, loadZsh), workDir, shellEnv, onLine)
-        } finally {
-            readShellEnv(envFile)
-            envFile.delete()
-        }
-    }
-
-    // Loads ~/.zprofile and ~/.zshrc when they exist, so PATH, aliases and functions match a normal terminal.
-    // The final environment is dumped to envFile for the next command.
-    private fun withZshProfile(command: String, envFile: String, loadZsh: Boolean): String {
-        val quoted = "'${command.replace("'", "'\\''")}'"
-        val sourceFiles = if (loadZsh) "[ -f ~/.zprofile ] && . ~/.zprofile; [ -f ~/.zshrc ] && . ~/.zshrc; " else ""
-        val loader = sourceFiles +
-                "eval \"\$1\"; ec=\$?; env -0 > \"\$2\"; exit \$ec"
-        return "if command -v zsh >/dev/null 2>&1; then zsh -c '$loader' zsh $quoted '$envFile'; else $command; fi"
-    }
-
-    private fun readShellEnv(file: java.io.File) {
-        val text = runCatching { file.readText() }.getOrNull()?.takeIf { it.isNotEmpty() } ?: return
-        val skip = setOf("_", "PWD", "OLDPWD", "SHLVL")
-        shellEnv = text.split('\u0000').mapNotNull { entry ->
-            val eq = entry.indexOf('=')
-            if (eq <= 0) return@mapNotNull null
-            val key = entry.substring(0, eq)
-            if (key in skip) return@mapNotNull null
-            val value = entry.substring(eq + 1)
-            // zshrc appends to PATH on every run, so drop duplicates
-            key to if (key == "PATH") value.split(':').distinct().joinToString(":") else value
-        }.toMap()
+        if (!usesPersistentShell) return launcher.stream(command, workDir, onLine)
+        val session = shellSession?.takeIf { it.isAlive && it.loadsProfile == loadZsh }
+            ?: ShellSession(workDir ?: System.getProperty("user.home"), loadZsh).also {
+                shellSession?.close()
+                shellSession = it
+            }
+        return session.run(command, onLine)
     }
 
     /** Streams an adb shell command from each serial in turn, returning the first non-zero exit code. */

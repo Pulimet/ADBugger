@@ -56,7 +56,7 @@ Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**.
 - Optional global shortcuts (modifier plus letter, digit or F1-F12) work while other apps are focused. macOS needs the Accessibility permission.
 
 ### Shell
-- Run any command on this computer from the Shell page: output (stdout and stderr) streams live, Stop kills the process, Up/Down recall history, and `cd` changes the working directory for later commands. Commands run in zsh, loading `~/.zprofile` and `~/.zshrc` when they exist (a switch at the top turns this off), so PATH and aliases match your terminal. Environment variables you set (`export`, `prx`) carry over to later commands.
+- Run any command on this computer from the Shell page: output (stdout and stderr) streams live, Stop kills the process, Up/Down recall history, and `cd` changes the working directory for later commands. Every command runs in one long lived zsh session, so `cd`, `export`, aliases and functions (for example `prx`) carry over. The session loads `~/.zprofile` and `~/.zshrc` when they exist; a switch at the top turns this off and restarts the session. Typing `exit` ends the session and the next command starts a new one.
 - Switch to Device mode to run `adb shell` commands on the selected targets instead (a message asks you to select a target if none is selected). Device mode starts in `/sdcard` (the device root is read-only) and `cd` is remembered between commands; pipes and `&&` run on the device.
 
 ### Macros
