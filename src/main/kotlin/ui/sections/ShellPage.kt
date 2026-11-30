@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,6 +21,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material.Switch
+import androidx.compose.material.SwitchDefaults
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -116,11 +119,26 @@ fun ShellPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
         modifier = modifier.fillMaxSize().padding(top = 8.dp)
     ) {
         val shape = RoundedCornerShape(12.dp)
-        SegmentedControl(
-            options = listOf(TablerIcons.DeviceDesktop to "Computer", TablerIcons.DeviceMobile to "Device"),
-            selectedIndex = if (onDevice) 1 else 0,
-            onSelect = { model.setShellOnDevice(it == 1) },
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            SegmentedControl(
+                options = listOf(TablerIcons.DeviceDesktop to "Computer", TablerIcons.DeviceMobile to "Device"),
+                selectedIndex = if (onDevice) 1 else 0,
+                onSelect = { model.setShellOnDevice(it == 1) },
+            )
+            Spacer(Modifier.weight(1f))
+            if (!onDevice) {
+                Text("Load ~/.zprofile and ~/.zshrc", color = MyColors.textSecondary, fontSize = 12.sp)
+                Switch(
+                    checked = model.state.isShellLoadingZsh,
+                    onCheckedChange = model::setShellLoadingZsh,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = MyColors.accent,
+                        checkedTrackColor = MyColors.accent,
+                    ),
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+        }
         if (onDevice && targets.isEmpty()) {
             HelpText("Select a target on the Targets page to run commands on a device.", color = MyColors.warn)
         }

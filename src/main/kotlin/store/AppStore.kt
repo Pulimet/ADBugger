@@ -55,6 +55,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
 
     val version = "1.0.8"
 
+    private var shellLoadZshPref: Boolean by preference("shellLoadZsh", true)
     var state: AppState by mutableStateOf(initialState())
         private set
 
@@ -97,7 +98,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
     fun onAppExit() = hotkeys.stop()
 
     // State
-    private fun initialState() = AppState()
+    private fun initialState() = AppState(isShellLoadingZsh = shellLoadZshPref)
 
     private inline fun setState(update: AppState.() -> AppState) {
         state = state.update()
@@ -141,6 +142,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         val shellWorkDir: String = System.getProperty("user.home"),
         val isShellRunning: Boolean = false,
         val isShellOnDevice: Boolean = false,
+        val isShellLoadingZsh: Boolean = true,
         val shellDeviceDir: String = "/sdcard",
         val avdDevices: List<String> = listOf(),
         val systemImages: List<String> = listOf(),
@@ -392,7 +394,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
                 } else if (onDevice) {
                     terminal.runDeviceShellStreaming(serials, "cd '${state.shellDeviceDir}' && $command", onLine)
                 } else {
-                    terminal.runShellStreaming(command, state.shellWorkDir, onLine)
+                    terminal.runShellStreaming(command, state.shellWorkDir, state.isShellLoadingZsh, onLine)
                 }
                 if (exitCode != 0) appendShellLines(listOf("[exit code $exitCode]"))
             } catch (e: CancellationException) {
@@ -404,6 +406,11 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
                 setState { copy(isShellRunning = false) }
             }
         }
+    }
+
+    fun setShellLoadingZsh(enabled: Boolean) {
+        shellLoadZshPref = enabled
+        setState { copy(isShellLoadingZsh = enabled) }
     }
 
     fun setShellOnDevice(onDevice: Boolean) {

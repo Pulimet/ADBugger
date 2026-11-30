@@ -369,13 +369,18 @@ class Terminal(private val launcher: CommandLauncher) {
     // Environment kept between Computer shell commands, so `export` and tools like prx persist
     private var shellEnv: Map<String, String> = emptyMap()
 
-    suspend fun runShellStreaming(command: String, workDir: String?, onLine: (String) -> Unit): Int {
+    suspend fun runShellStreaming(
+        command: String,
+        workDir: String?,
+        loadZsh: Boolean,
+        onLine: (String) -> Unit,
+    ): Int {
         if (System.getProperty("os.name").lowercase().contains("win")) {
             return launcher.stream(command, workDir, onLine = onLine)
         }
         val envFile = java.io.File.createTempFile("adbugger-env", null)
         try {
-            return launcher.stream(withZshProfile(command, envFile.path), workDir, shellEnv, onLine)
+            return launcher.stream(withZshProfile(command, envFile.path, loadZsh), workDir, shellEnv, onLine)
         } finally {
             readShellEnv(envFile)
             envFile.delete()
@@ -384,9 +389,10 @@ class Terminal(private val launcher: CommandLauncher) {
 
     // Loads ~/.zprofile and ~/.zshrc when they exist, so PATH, aliases and functions match a normal terminal.
     // The final environment is dumped to envFile for the next command.
-    private fun withZshProfile(command: String, envFile: String): String {
+    private fun withZshProfile(command: String, envFile: String, loadZsh: Boolean): String {
         val quoted = "'${command.replace("'", "'\\''")}'"
-        val loader = "[ -f ~/.zprofile ] && . ~/.zprofile; [ -f ~/.zshrc ] && . ~/.zshrc; " +
+        val sourceFiles = if (loadZsh) "[ -f ~/.zprofile ] && . ~/.zprofile; [ -f ~/.zshrc ] && . ~/.zshrc; " else ""
+        val loader = sourceFiles +
                 "eval \"\$1\"; ec=\$?; env -0 > \"\$2\"; exit \$ec"
         return "if command -v zsh >/dev/null 2>&1; then zsh -c '$loader' zsh $quoted '$envFile'; else $command; fi"
     }
