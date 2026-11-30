@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import compose.icons.TablerIcons
 import compose.icons.tablericons.ArrowDown
 import compose.icons.tablericons.Rocket
+import compose.icons.tablericons.ShieldCheck
 import compose.icons.tablericons.Plug
 import compose.icons.tablericons.DeviceDesktop
 import compose.icons.tablericons.Camera
@@ -452,6 +453,7 @@ private fun StepItem(
                 is MacroStep.StopApp -> TablerIcons.Ban
                 is MacroStep.Screenshot -> TablerIcons.Camera
                 is MacroStep.Wait -> TablerIcons.Eye
+                is MacroStep.Assert -> TablerIcons.ShieldCheck
             },
             null,
             tint = if (isDelay) MyColors.textMuted else MyColors.accent,

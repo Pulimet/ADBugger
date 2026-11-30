@@ -49,7 +49,7 @@ Current state: `playMacro` runs each step through `CommandLauncher.runAdbShell`,
 9. ✅ **Wait conditions**
    - `waitActivity:<component>` (poll `dumpsys activity activities`), `waitLog:<regex>` (logcat stream), `waitUi:<text or resource-id>` (`uiautomator dump`).
    - Timeout per step, default 10 seconds.
-10. **Assertions**
+10. ✅ **Assertions**
     - `assertUi:`, `assertLogAbsent:<regex>`, `assertActivity:`.
     - Failures mark the device result as failed; turns macros into lightweight UI tests.
 11. **Control flow and speed**

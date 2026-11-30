@@ -252,6 +252,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
             is MacroStep.StopApp -> step.packageName.isNotBlank()
             is MacroStep.Tap, is MacroStep.Swipe, is MacroStep.Screenshot -> true
             is MacroStep.Wait -> step.target.isNotBlank() && step.timeoutSec > 0
+            is MacroStep.Assert -> step.target.isNotBlank()
         }
         if (!valid) return
         setState { copy(macroSteps = macroSteps.mapIndexed { i, s -> if (i == index) step else s }) }
@@ -340,6 +341,9 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
                 }
                 val startedAt = System.currentTimeMillis()
                 setState { copy(macroRunResults = serials.map { MacroRunResult(it) }) }
+                if (MacroChecks.needsStartMark(resolved)) {
+                    terminal.runScriptPerDevice(serials.associateWith { MacroChecks.MARK_START }, 30)
+                }
                 if (state.isMacroIndependentTimelines) {
                     coroutineScope {
                         serials.forEach { serial -> launch { replayMacro(resolved, listOf(serial), startedAt) } }
@@ -376,7 +380,8 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
             when (step) {
                 is MacroStep.Delay -> delay(step.ms)
                 is MacroStep.Command, is MacroStep.Tap, is MacroStep.Swipe, is MacroStep.Adb, is MacroStep.Local,
-                is MacroStep.LaunchApp, is MacroStep.StopApp, is MacroStep.Screenshot, is MacroStep.Wait -> {
+                is MacroStep.LaunchApp, is MacroStep.StopApp, is MacroStep.Screenshot, is MacroStep.Wait,
+                is MacroStep.Assert -> {
                     val results = runMacroStep(step, active, screens)
                     val failed = results.filterValues { !it.isSuccess }.keys
                     results.forEach { (serial, result) ->
@@ -431,7 +436,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
             is MacroStep.Command, is MacroStep.LaunchApp, is MacroStep.StopApp ->
                 return terminal.runShellParallel(serials, step.shellCommand(null)!!)
 
-            is MacroStep.Wait -> {
+            is MacroStep.Wait, is MacroStep.Assert -> {
                 val script = MacroChecks.script(step)!!
                 return terminal.runScriptPerDevice(serials.associateWith { script }, MacroChecks.hostTimeoutSeconds(step))
             }

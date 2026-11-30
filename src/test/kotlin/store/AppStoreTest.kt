@@ -664,6 +664,20 @@ class AppStoreTest {
     }
 
     @Test
+    fun `macro log assertion marks the run start on each device first`() = run {
+        coEvery { terminal.resolveTargets(emptyList()) } returns listOf("A")
+        coEvery { terminal.runScriptPerDevice(any(), any()) } returns mapOf("A" to CommandResult(0, emptyList(), emptyList()))
+        val check = MacroStep.Assert(MacroStep.Condition.LOG, "FATAL")
+        store.playMacro(listOf(check))
+        advanceUntilIdle()
+        coVerifyOrder {
+            terminal.runScriptPerDevice(mapOf("A" to model.MacroChecks.MARK_START), 30)
+            terminal.runScriptPerDevice(mapOf("A" to model.MacroChecks.script(check)!!), 30)
+        }
+        assertEquals(MacroRunStatus.PASSED, store.state.macroRunResults.single().status)
+    }
+
+    @Test
     fun `macros export selected and import`() = run {
         store.onMacroRecordToggle(); store.onBackClick(); store.onMacroRecordToggle()
         store.saveMacro("one")

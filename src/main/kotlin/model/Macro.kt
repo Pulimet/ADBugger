@@ -27,6 +27,12 @@ sealed interface MacroStep {
     /** Waits until [condition] holds for [target] on the device, failing after [timeoutSec] seconds. */
     data class Wait(val condition: Condition, val target: String, val timeoutSec: Int = DEFAULT_WAIT_SECONDS) : MacroStep
 
+    /**
+     * Fails the step unless [condition] holds right now. For [Condition.LOG] it fails when a log line
+     * matching [target] was written since the macro started.
+     */
+    data class Assert(val condition: Condition, val target: String) : MacroStep
+
     enum class Condition { ACTIVITY, LOG, UI }
 
     fun encode(): String = "${type.prefix}${editText()}"
@@ -47,6 +53,12 @@ sealed interface MacroStep {
                 Condition.LOG -> MacroStepType.WAIT_LOG
                 Condition.UI -> MacroStepType.WAIT_UI
             }
+
+            is Assert -> when (condition) {
+                Condition.ACTIVITY -> MacroStepType.ASSERT_ACTIVITY
+                Condition.LOG -> MacroStepType.ASSERT_LOG_ABSENT
+                Condition.UI -> MacroStepType.ASSERT_UI
+            }
         }
 
     fun label(): String = when (this) {
@@ -64,6 +76,12 @@ sealed interface MacroStep {
             Condition.LOG -> "Wait for log /$target/"
             Condition.UI -> "Wait for \"$target\" on screen"
         } + " (up to $timeoutSec s)"
+
+        is Assert -> when (condition) {
+            Condition.ACTIVITY -> "Check activity $target is shown"
+            Condition.LOG -> "Check no log /$target/ since the start"
+            Condition.UI -> "Check \"$target\" is on screen"
+        }
     }
 
     /** The text shown when editing the step; [withEditText] parses it back. */
@@ -78,6 +96,7 @@ sealed interface MacroStep {
         is StopApp -> packageName
         is Screenshot -> name
         is Wait -> if (timeoutSec == DEFAULT_WAIT_SECONDS) target else "$target @${timeoutSec}s"
+        is Assert -> target
     }
 
     fun withEditText(text: String): MacroStep? = type.create(text)
@@ -91,6 +110,7 @@ sealed interface MacroStep {
         is StopApp -> StopApp(change(packageName))
         is Screenshot -> Screenshot(change(name))
         is Wait -> copy(target = change(target))
+        is Assert -> copy(target = change(target))
         is Delay, is Tap, is Swipe -> this
     }
 
@@ -100,7 +120,7 @@ sealed interface MacroStep {
     /** The adb shell command for this step on a screen of [screen] size, or null for steps that do not run in adb shell. */
     fun shellCommand(screen: ScreenSize?): String? = when (this) {
         is Command -> command
-        is Delay, is Adb, is Local, is Screenshot, is Wait -> null
+        is Delay, is Adb, is Local, is Screenshot, is Wait, is Assert -> null
         is Tap -> screen?.let { "input tap ${it.xPx(x)} ${it.yPx(y)}" }
         is Swipe -> screen?.let { "input swipe ${it.xPx(x1)} ${it.yPx(y1)} ${it.xPx(x2)} ${it.yPx(y2)} $ms" }
         is LaunchApp -> "monkey -p $packageName -c android.intent.category.LAUNCHER 1"
@@ -139,6 +159,9 @@ sealed interface MacroStep {
                 MacroStepType.WAIT_ACTIVITY -> wait(Condition.ACTIVITY, value)
                 MacroStepType.WAIT_LOG -> wait(Condition.LOG, value)
                 MacroStepType.WAIT_UI -> wait(Condition.UI, value)
+                MacroStepType.ASSERT_ACTIVITY -> value.trim().takeIf { it.isNotEmpty() }?.let { Assert(Condition.ACTIVITY, it) }
+                MacroStepType.ASSERT_LOG_ABSENT -> value.trim().takeIf { it.isNotEmpty() }?.let { Assert(Condition.LOG, it) }
+                MacroStepType.ASSERT_UI -> value.trim().takeIf { it.isNotEmpty() }?.let { Assert(Condition.UI, it) }
             }
         }
 
@@ -184,7 +207,10 @@ enum class MacroStepType(val prefix: String, val title: String, val hint: String
     SCREENSHOT("screenshot:", "Screenshot", "File name prefix (optional), saved to the Desktop"),
     WAIT_ACTIVITY("waitActivity:", "Wait for activity", "Activity, e.g. .MainActivity; add @20s for a longer timeout"),
     WAIT_LOG("waitLog:", "Wait for log", "Logcat regex, e.g. Login (ok|done); add @20s for a longer timeout"),
-    WAIT_UI("waitUi:", "Wait for UI", "Text, resource id or content description; add @20s for a longer timeout");
+    WAIT_UI("waitUi:", "Wait for UI", "Text, resource id or content description; add @20s for a longer timeout"),
+    ASSERT_UI("assertUi:", "Check UI", "Text, resource id or content description that must be on screen"),
+    ASSERT_ACTIVITY("assertActivity:", "Check activity", "Activity that must be shown, e.g. .MainActivity"),
+    ASSERT_LOG_ABSENT("assertLogAbsent:", "Check no log", "Logcat regex that must not appear since the start, e.g. FATAL EXCEPTION");
 
     /** Builds a step of this type from editor text, or null when the text is not valid for it. */
     fun create(text: String): MacroStep? {
@@ -219,9 +245,16 @@ object MacroVariables {
     fun withSerial(step: MacroStep, serial: String): MacroStep = step.mapText { it.replace(SERIAL, serial) }
 }
 
-/** Device side POSIX scripts for waits, shared by playback and the CLI one-liner. */
+/** Device side POSIX scripts for waits and checks, shared by playback and the CLI one-liner. */
 object MacroChecks {
     private const val UI_DUMP = "/sdcard/adbugger_ui.xml"
+    private const val START_FILE = "/data/local/tmp/adbugger_macro_start"
+
+    /** Saves the device time when the run starts, so "Check no log" only looks at newer lines. */
+    const val MARK_START = "date '+%m-%d %H:%M:%S.000' > $START_FILE"
+
+    fun needsStartMark(steps: List<MacroStep>) =
+        steps.any { it is MacroStep.Assert && it.condition == MacroStep.Condition.LOG }
 
     fun quote(text: String) = "'${text.replace("'", "'\\''")}'"
 
@@ -244,6 +277,18 @@ object MacroChecks {
                     "if [ \$(date +%s) -ge \$end ]; then echo ${quote("No $what within ${step.timeoutSec} s")}; exit 1; fi; " +
                     "sleep 0.5; done"
             }
+        }
+
+        is MacroStep.Assert -> when (step.condition) {
+            MacroStep.Condition.LOG ->
+                "if logcat -d -t \"\$(cat $START_FILE)\" | grep -m 1 -E -- ${quote(step.target)}; then " +
+                    "echo ${quote("Found a log line matching ${step.target} since the macro started")}; exit 1; fi"
+
+            MacroStep.Condition.ACTIVITY -> "${check(step.condition, step.target)} || " +
+                "{ echo ${quote("Activity ${step.target} is not shown")}; exit 1; }"
+
+            MacroStep.Condition.UI -> "${check(step.condition, step.target)} || " +
+                "{ echo ${quote("\"${step.target}\" is not on screen")}; exit 1; }"
         }
 
         else -> null
@@ -365,7 +410,7 @@ object MacroCli {
                 )
 
                 is MacroStep.Adb -> onDevices(serials) { "adb -s $it ${step.args.replace(MacroVariables.SERIAL, it)}" }
-                is MacroStep.Wait -> onDevices(serials) { serial ->
+                is MacroStep.Wait, is MacroStep.Assert -> onDevices(serials) { serial ->
                     // The script is single quoted for the host, so shell variables are spliced in outside the quotes
                     val withSerial = MacroVariables.withSerial(step, if (serial.startsWith("\$")) "\u0001s" else serial)
                     val quoted = MacroChecks.quote(MacroChecks.script(withSerial)!!)
@@ -378,7 +423,9 @@ object MacroCli {
                 }
             }
         }
-        val prefix = if (serials.isEmpty() && hasDeviceSteps) listOf(ALL_DEVICES) else emptyList()
+        val prefix = (if (serials.isEmpty() && hasDeviceSteps) listOf(ALL_DEVICES) else emptyList()) +
+            if (MacroChecks.needsStartMark(steps)) listOf(onDevices(serials) { "adb -s $it shell ${MacroChecks.quote(MacroChecks.MARK_START)}" })
+            else emptyList()
         return (prompts + prefix + parts).joinToString("; ").replace("\u0001", "\$")
     }
 

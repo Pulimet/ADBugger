@@ -199,6 +199,25 @@ class MacroTest {
     }
 
     @Test
+    fun `assert steps round trip and fail with a message`() {
+        val steps = listOf(
+            MacroStep.Assert(MacroStep.Condition.UI, "Welcome"),
+            MacroStep.Assert(MacroStep.Condition.ACTIVITY, ".Home"),
+            MacroStep.Assert(MacroStep.Condition.LOG, "FATAL EXCEPTION"),
+        )
+        assertEquals(listOf("assertUi:Welcome", "assertActivity:.Home", "assertLogAbsent:FATAL EXCEPTION"), steps.map { it.encode() })
+        assertEquals(steps, steps.map { MacroStep.decode(it.encode()) })
+        assertTrue(MacroChecks.script(steps[0])!!.endsWith("|| { echo '\"Welcome\" is not on screen'; exit 1; }"))
+        val log = MacroChecks.script(steps[2])!!
+        assertTrue(log.startsWith("if logcat -d -t \"\$(cat /data/local/tmp/adbugger_macro_start)\" | grep -m 1 -E -- 'FATAL EXCEPTION'"), log)
+        assertTrue(MacroChecks.needsStartMark(steps) && !MacroChecks.needsStartMark(steps.take(2)))
+        assertTrue(
+            MacroCli.oneLiner(steps.drop(2), listOf("A"))
+                .startsWith("adb -s A shell 'date '\\''+%m-%d %H:%M:%S.000'\\'' > /data/local/tmp/adbugger_macro_start'; adb -s A shell 'if logcat")
+        )
+    }
+
+    @Test
     fun `moved reorders and ignores out of range indices`() {
         assertEquals(listOf("b", "c", "a"), listOf("a", "b", "c").moved(0, 2))
         assertEquals(listOf("a", "c", "b"), listOf("a", "b", "c").moved(2, 1))
