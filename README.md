@@ -26,6 +26,39 @@ ADBugger is a desktop tool for debugging and QA of Android devices and emulators
 - Gradle 9.9.3 (wrapper), packaged as DMG (macOS) and MSI (Windows)
 - Requires a JDK and the Android SDK platform-tools (`adb`) on the machine
 
+**Documentation**
+
+- [FEATURES.md](FEATURES.md): detailed list of supported features per page.
+
+**Project structure (where to look)**
+
+```
+src/main/kotlin/
+  Main.kt, TopMenuBar.kt, Tray.kt, WindowPosition.kt   App entry, window, menu bar, system tray
+  koin/         Dependency injection modules (Koin)
+  store/        AppStore (single state holder + all user actions), AppState, Status
+  model/        Data classes (TargetInfo, Package, Extras, RunEmulatorParams)
+  pref/         Persisted preferences (Pref, PreferenceDelegate)
+  terminal/     Process execution
+    Terminal.kt, CommandLauncher.kt, DefaultPath.kt, process/   Run adb/emulator commands
+    commands/   Command string builders grouped by tool (pm, am, input, logcat, wm, ...)
+  ui/
+    Content.kt, MainContent.kt        Root layout
+    navigation/                       SelectedPage (page routing by MenuItemId), sidebar, topbar, status bar
+    sections/                         One package/file per page (target, emulator, packages, permissions,
+                                      input, ports, scaling, logcat, AdbLogsPage, DevicePropsPage, misc,
+                                      SettingsPage, welcome)
+    widgets/                          Reusable composables (buttons, tabs, lists, text fields, tables)
+    theme/                            Colors, dimensions, click animation
+  utils/        Clipboard, escaping, key conversion, platform detection
+src/main/composeResources/values/     UI strings (one XML per page)
+src/main/resources/                   Icons, macOS entitlements
+gradle/libs.versions.toml             Dependency versions
+.github/workflows/                    CI (testing.yml) and release (release.yml)
+```
+
+Typical flow: a page in `ui/sections` calls an `AppStore` method, which builds a command from `terminal/commands`, runs it through `Terminal`, then updates `AppState` and logs the command.
+
 **Build and run**
 
 ```

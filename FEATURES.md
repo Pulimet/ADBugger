@@ -1,0 +1,84 @@
+# ADBugger Features
+
+Desktop app (Kotlin, Compose Multiplatform; macOS and Windows) that wraps `adb`, `emulator` and related Android SDK tools in a GUI. Each feature below maps to a sidebar page (see `MenuItemId` in `src/main/kotlin/ui/navigation/sidebar/`). Page code lives in `src/main/kotlin/ui/sections/`, command strings in `src/main/kotlin/terminal/commands/`.
+
+## Cross-cutting behavior
+
+- **One To All:** Most commands run against the selected target(s). Selecting "All Devices / Emulators" runs the command on every connected target (`AppStore.ALL_DEVICES`).
+- **Educating:** Every executed command is echoed to the ADB Logs page so users can see the underlying command.
+- **Persistence:** Selected targets, selected package and favorite packages are stored in preferences (`pref/Pref.kt`).
+- **Settings-driven paths:** `adb` platform-tools path and emulator path are configurable and validated.
+- **Status bar** at the bottom of the window shows current status (`ui/navigation/StatusBar.kt`, `store/Status.kt`).
+
+## Pages
+
+### Welcome
+- App description, version, and release notes history.
+
+### Targets (Devices)
+Tabs: **Select**, **Connect**.
+- List connected devices and emulators, refresh list.
+- Select one, several, or all targets (radio/checkbox selection).
+- Kill emulator.
+- ADB server control: start server, kill server, USB mode, disconnect all.
+- Wireless connection: `adb tcpip <port>`, `adb connect <ip:port>`, `adb disconnect <ip:port>`, `adb pair <ip:port> <code>`, get device IP.
+
+### Emulators
+Tabs: **Run Emulator**, **Create Device**, **Install Image**.
+- List available AVDs, refresh, kill all running emulators.
+- Launch emulator with expandable launch properties (for example wipe data, proxy options, and other emulator flags; see `RunEmulatorParams`).
+- Create a virtual device (avdmanager) and install system images (sdkmanager).
+
+### Packages
+Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**.
+- Load installed packages with a package type filter (all, third party, system, and so on) and search.
+- Select a package; mark or unmark as favorite.
+- Per-package commands (launch, stop, clear data, uninstall, and similar; see `PackageCommands.kt` and `PmCommands.kt`).
+- Install APKs via file dialog.
+- Launcher: get activities of a package and launch a component (`com.app/com.app.MainActivity`) with optional extras (key, value, type).
+- Deep links: open `scheme://url` intents.
+
+### Permissions
+- Add (grant) or remove (revoke) a permission for the selected package; the `android.permission.` prefix is optional.
+- Remove all permissions, show granted permissions with status.
+- Searchable catalog of normal, dangerous and special Android permissions.
+
+### Keyboard (Input)
+- Send text to the device(s) with backspace.
+- Send key events from the full Android `KEYCODE` list (HOME, BACK, VOLUME, POWER, media, DPAD, TV keys, and others).
+- Arrow, letter, number and custom input panels; keyboard events from the host can be converted to key codes (`utils/KeysConverter.kt`).
+
+### Ports
+- `adb reverse` (device port to machine port) and `adb forward` (machine port to device port): add, list, clear all. Presets such as 8081 and 9090.
+
+### Scaling
+- Font scale (0.85, 1.0, 1.15, 1.3, custom).
+- Screen density (reset, presets, custom).
+- Display size (reset, presets, custom WxH).
+
+### Logcat
+- Start and stop logcat streaming with buffer, format, level, tag and search filters.
+- Copy all, clear view, clear device logcat.
+- Save logs and save bugreport to file.
+- Listen to or stop listening to activity changes.
+
+### ADB Logs
+- History of commands executed by the app and their output; copy all and clear.
+
+### Device (Props)
+Tabs: **Properties**, **Features**.
+- Fetch and search `getprop` system properties and `pm list features` device features.
+
+### Misc
+- Airplane mode on/off, Wi-Fi mode, screen rotation (auto on/off, landscape, portrait, reversed), location mode.
+
+### Settings
+- Platform tools (ADB) path with check, emulator path, refresh.
+- View environment variables detected for the app process.
+
+## Desktop integration
+
+- **Top bar:** logo, quick access to Input and Logs, menu bar with Exit (`TopMenuBar.kt`).
+- **System tray:** Basic Controls, Package Commands, Show/Hide window, Quit (`Tray.kt`).
+- Window position persistence (`WindowPosition.kt`).
+- Packaging: DMG (macOS) and MSI (Windows) via Gradle; release workflow in `.github/workflows/release.yml`.
