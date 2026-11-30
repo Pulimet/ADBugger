@@ -182,6 +182,15 @@ class TerminalTest {
     }
 
     @Test
+    fun `recording starts screenrecord and pulls file, stop sends SIGINT`() = runBlocking {
+        terminal.startRecording(listOf("S"))
+        coVerify { launcher.runAdbCommand("S", match { it.startsWith("shell screenrecord /sdcard/rec_S_") }, any(), any(), 200L) }
+        coVerify { launcher.runAdbCommand("S", match { it.startsWith("pull /sdcard/rec_S_") }, any(), any(), any()) }
+        terminal.stopRecording(listOf("S"))
+        coVerify { launcher.runAdbShellCommand("S", "pkill -2 screenrecord", false) }
+    }
+
+    @Test
     fun `logcat streaming`() = runBlocking {
         terminal.logcat("S", "", "", "V", "", {})
         coVerify { launcher.executeAndGetData("adb -s S logcat \"*:V\"", any(), any(), any()) }

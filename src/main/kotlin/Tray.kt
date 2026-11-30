@@ -5,6 +5,8 @@ import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.rememberTrayState
 import net.alexandroid.adbugger.adbugger.generated.resources.Res
+import net.alexandroid.adbugger.adbugger.generated.resources.record
+import net.alexandroid.adbugger.adbugger.generated.resources.stop_recording
 import net.alexandroid.adbugger.adbugger.generated.resources.back
 import net.alexandroid.adbugger.adbugger.generated.resources.clear_ata
 import net.alexandroid.adbugger.adbugger.generated.resources.clear_restart
@@ -66,6 +68,10 @@ private fun MenuScope.BasicControls(model: AppStore) {
         Item(stringResource(Res.string.day_mode), onClick = { model.onDayClick() })
         Item(stringResource(Res.string.night_mode), onClick = { model.onNightClick() })
         Item(stringResource(Res.string.snapshot), onClick = { model.onSnapClick() })
+        Item(
+            stringResource(if (model.state.isRecording) Res.string.stop_recording else Res.string.record),
+            onClick = { model.onRecordClick() }
+        )
     }
 }
 

@@ -10,6 +10,8 @@
     <string name="day_mode">Day</string>
     <string name="night_mode">Night</string>
     <string name="snapshot">Snapshot</string>
+    <string name="record">Record</string>
+    <string name="stop_recording">Stop</string>
 
     <!-- Package Commands-->
     <string name="open">Open</string>

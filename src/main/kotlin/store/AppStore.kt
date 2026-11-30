@@ -80,6 +80,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         val isEmulatorsLoading: Boolean = false,
         val isUserForwardInputEnabled: Boolean = false,
         val isLogsAlwaysShown: Boolean = false,
+        val isRecording: Boolean = false,
         val isFilePickerShown: Boolean = false,
         val adbLogs: List<String> = listOf(),
         val logcatLogs: List<String> = listOf(),
@@ -291,6 +292,21 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
 
     fun onSnapClick() {
         launch { terminal.takeSnapshot(state.selectedTargetsList) }
+    }
+
+    fun onRecordClick() {
+        if (state.isRecording) {
+            launch { terminal.stopRecording(state.selectedTargetsList) }
+            return
+        }
+        setState { copy(isRecording = true) }
+        launch {
+            try {
+                terminal.startRecording(state.selectedTargetsList)
+            } finally {
+                setState { copy(isRecording = false) }
+            }
+        }
     }
 
     fun onDayClick() {

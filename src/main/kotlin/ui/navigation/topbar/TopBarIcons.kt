@@ -36,7 +36,11 @@ import compose.icons.tablericons.ArrowBack
 import compose.icons.tablericons.LayersSubtract
 import compose.icons.tablericons.LetterA
 import compose.icons.tablericons.Notes
+import compose.icons.tablericons.PlayerRecord
+import compose.icons.tablericons.PlayerStop
 import compose.icons.tablericons.Power
+import net.alexandroid.adbugger.adbugger.generated.resources.record
+import net.alexandroid.adbugger.adbugger.generated.resources.stop_recording
 import compose.icons.weathericons.DaySunny
 import compose.icons.weathericons.NightClear
 import net.alexandroid.adbugger.adbugger.generated.resources.Res
@@ -90,6 +94,15 @@ fun TopBarIcons(model: AppStore = koinInject()) {
             BarBtn(WeatherIcons.DaySunny, stringResource(Res.string.day_mode)) { model.onDayClick() }
             BarBtn(WeatherIcons.NightClear, stringResource(Res.string.night_mode)) { model.onNightClick() }
             BarBtn(LineaIcons.Basic.Photo, stringResource(Res.string.snapshot)) { model.onSnapClick() }
+            BtnWithText(
+                icon = if (model.state.isRecording) TablerIcons.PlayerStop else TablerIcons.PlayerRecord,
+                onClick = { model.onRecordClick() },
+                description = stringResource(if (model.state.isRecording) Res.string.stop_recording else Res.string.record),
+                toggle = model.state.isRecording,
+                highlightWhenToggled = true,
+                width = BAR_BTN_WIDTH,
+                height = BAR_BTN_HEIGHT,
+            )
         }
         ActionGroup {
             BtnWithText(

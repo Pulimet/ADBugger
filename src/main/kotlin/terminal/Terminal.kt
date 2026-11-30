@@ -19,7 +19,11 @@ import terminal.commands.LogcatCommands
 import terminal.commands.PmCommands
 import terminal.commands.SettingsCommands
 import terminal.commands.WmCommands
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import utils.Escaping
+
+private const val RECORDING_TIMEOUT_SECONDS = 200L
 
 class Terminal(private val launcher: CommandLauncher) {
     private var emulatorPath: String by preference(
@@ -54,6 +58,32 @@ class Terminal(private val launcher: CommandLauncher) {
             launcher.runAdbCommand(it, Commands.getAdbPull(filename))
             launcher.runAdbShellCommand(it, "rm /sdcard/$filename")
         }
+    }
+
+    // Blocks until screenrecord exits (stopRecording or the 180s Android limit), then pulls the file to the Desktop
+    suspend fun startRecording(selectedTargetsList: List<String>) {
+        val list = selectedTargetsList.ifEmpty { launcher.devicesInfo().map { it.serial } }
+        val stamp = System.currentTimeMillis()
+        coroutineScope {
+            list.forEach {
+                launch {
+                    val target = it.replace(Regex("[^a-zA-Z0-9._-]"), "_").take(15)
+                    val filename = "rec_${target}_$stamp.mp4"
+                    launcher.runAdbCommand(
+                        it,
+                        "shell screenrecord /sdcard/$filename",
+                        timeoutSeconds = RECORDING_TIMEOUT_SECONDS
+                    )
+                    launcher.runAdbCommand(it, Commands.getAdbPull(filename))
+                    launcher.runAdbShellCommand(it, "rm /sdcard/$filename")
+                }
+            }
+        }
+    }
+
+    suspend fun stopRecording(selectedTargetsList: List<String>) {
+        val list = selectedTargetsList.ifEmpty { launcher.devicesInfo().map { it.serial } }
+        list.forEach { launcher.runAdbShellCommand(it, "pkill -2 screenrecord") }
     }
 
     suspend fun logcat(
