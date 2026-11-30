@@ -2,6 +2,8 @@ package model
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class MacroTest {
     @Test
@@ -132,6 +134,41 @@ class MacroTest {
                 "for s in \$S; do adb -s \$s install a.apk & done; wait",
             MacroCli.oneLiner(listOf(MacroStep.Adb("install a.apk")))
         )
+    }
+
+    @Test
+    fun `variables resolve package, text values and serial`() {
+        val steps = listOf(
+            MacroStep.LaunchApp("\${package}"),
+            MacroStep.Command("input text \${text:User} \${text: User }"),
+            MacroStep.Adb("pull /sdcard/a.txt /tmp/\${serial}.txt"),
+            MacroStep.Tap(1, 2),
+        )
+        assertEquals(listOf("User"), MacroVariables.textLabels(steps))
+        assertTrue(MacroVariables.usesPackage(steps))
+        assertFalse(MacroVariables.usesSerial(steps[0]))
+        val resolved = steps.map { MacroVariables.resolve(it, "com.p", mapOf("User" to "bob")) }
+        assertEquals(MacroStep.LaunchApp("com.p"), resolved[0])
+        assertEquals(MacroStep.Command("input text bob bob"), resolved[1])
+        assertEquals(MacroStep.Adb("pull /sdcard/a.txt /tmp/S1.txt"), MacroVariables.withSerial(resolved[2], "S1"))
+        assertEquals(steps[3], resolved[3])
+    }
+
+    @Test
+    fun `cli one-liner reads unknown variables and fills in the serial`() {
+        val steps = listOf(
+            MacroStep.StopApp("\${package}"),
+            MacroStep.Command("input text \${text:Bob's name}"),
+            MacroStep.Local("echo \${serial}"),
+        )
+        assertEquals(
+            "printf 'Package: '; read -r P; printf '%s: ' 'Bob'\\''s name'; read -r T1; " +
+                "adb -s A shell am force-stop \$P & adb -s B shell am force-stop \$P & wait; " +
+                "adb -s A shell input text \$T1 & adb -s B shell input text \$T1 & wait; " +
+                "echo A & echo B & wait",
+            MacroCli.oneLiner(steps, listOf("A", "B"))
+        )
+        assertEquals("adb -s A shell am force-stop com.p", MacroCli.oneLiner(steps.take(1), listOf("A"), "com.p"))
     }
 
     @Test

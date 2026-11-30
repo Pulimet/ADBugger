@@ -10,6 +10,7 @@
 - Macros: new "Stop on error" switch (saved). A device that fails a step skips the rest of the macro while the other devices continue.
 - Macros: recorded taps and swipes are saved as screen percentages and converted with each device's `wm size` at playback (and in Copy as CLI), so one macro works on phones and tablets with different resolutions. Taps and swipes can be edited as percentages. The export file format is now v2; v1 files still import.
 - Macros: new step types next to adb shell commands: host adb commands (`adb -s <serial> ...`, e.g. install or reverse), computer commands (run once on this machine, e.g. a Gradle build), launch app, stop app and screenshot (saved to the Desktop per device). Pick the type in the "Step type" dropdown and add it; Copy as CLI supports all of them.
+- Macros: step text can use variables. `${package}` is the selected package, `${serial}` is each device's serial (the step runs once per device) and `${text:Label}` asks for a value in a dialog before each run. Copy as CLI fills in the selected package and reads unknown values with `read` when the one-liner starts.
 
 ## 1.0.9 (2026-11-30)
 

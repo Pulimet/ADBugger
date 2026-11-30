@@ -16,6 +16,8 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import model.ExtraType
 import model.Extras
+import model.MacroRunStatus
+import model.MacroStep
 import model.Package
 import model.RunEmulatorParams
 import model.TargetInfo
@@ -616,6 +618,33 @@ class AppStoreTest {
         // The computer command fails once, which fails the step on every device
         assertEquals(listOf(1, 1), store.state.macroRunResults.map { it.failedStepIndex })
         assertEquals(listOf("boom"), store.state.macroRunResults.first().lastOutput)
+    }
+
+    @Test
+    fun `macro variables ask for text, need a package and run serial steps per device`() = run {
+        coEvery { terminal.resolveTargets(emptyList()) } returns listOf("A", "B")
+        coEvery { terminal.runShellParallel(any(), any()) } answers { macroResults(*firstArg<List<String>>().map { it to 0 }.toTypedArray()) }
+        val steps = listOf(MacroStep.Command("am start \${package} \${serial} \${text:Msg}"))
+        store.playMacro(steps)
+        assertEquals(listOf("Msg"), store.state.macroPrompt?.labels)
+        assertFalse(store.state.isMacroPlaying)
+        store.answerMacroPrompt(mapOf("Msg" to "hi"))
+        advanceUntilIdle()
+        // No package selected: the run does not start
+        assertTrue(logsList.any { "select a package" in it })
+        coVerify(exactly = 0) { terminal.resolveTargets(any()) }
+
+        selectPackage("com.p")
+        store.playMacro(steps)
+        store.answerMacroPrompt(mapOf("Msg" to "hi"))
+        advanceUntilIdle()
+        coVerify { terminal.runShellParallel(listOf("A"), "am start com.p A hi") }
+        coVerify { terminal.runShellParallel(listOf("B"), "am start com.p B hi") }
+        assertEquals(listOf(MacroRunStatus.PASSED, MacroRunStatus.PASSED), store.state.macroRunResults.map { it.status })
+
+        store.playMacro(steps)
+        store.answerMacroPrompt(null)
+        assertEquals(null, store.state.macroPrompt)
     }
 
     @Test

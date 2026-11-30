@@ -43,7 +43,7 @@ Current state: `playMacro` runs each step through `CommandLauncher.runAdbShell`,
 7. ✅ **More step types**
    - `adb:` host commands (install, reverse, push), `local:` commands, `launchApp`, `stopApp`, `screenshot`.
    - Update `MacroStep.encode/decode`, `MacroCli`, editor dropdown for step type.
-8. **Variables**
+8. ✅ **Variables**
    - Placeholders `${package}`, `${serial}`, `${text:Label}`.
    - Resolve `${package}` from selected package, `${serial}` per device; prompt once for `${text:...}` before the run.
 9. **Wait conditions**

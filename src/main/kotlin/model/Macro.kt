@@ -66,6 +66,20 @@ sealed interface MacroStep {
 
     fun withEditText(text: String): MacroStep? = type.create(text)
 
+    /** Applies [change] to the free text of the step (command, package, name); taps, swipes and waits stay as they are. */
+    fun mapText(change: (String) -> String): MacroStep = when (this) {
+        is Command -> Command(change(command))
+        is Adb -> Adb(change(args))
+        is Local -> Local(change(command))
+        is LaunchApp -> LaunchApp(change(packageName))
+        is StopApp -> StopApp(change(packageName))
+        is Screenshot -> Screenshot(change(name))
+        is Delay, is Tap, is Swipe -> this
+    }
+
+    /** The free text of the step, see [mapText]. */
+    val texts: List<String> get() = buildList { mapText { it.also(::add) } }
+
     /** The adb shell command for this step on a screen of [screen] size, or null for steps that do not run in adb shell. */
     fun shellCommand(screen: ScreenSize?): String? = when (this) {
         is Command -> command
@@ -148,6 +162,31 @@ enum class MacroStepType(val prefix: String, val title: String, val hint: String
     }
 }
 
+/**
+ * Placeholders in step text: `${package}` (the selected package), `${serial}` (each device)
+ * and `${text:Label}` (asked once before the run).
+ */
+object MacroVariables {
+    const val PACKAGE = "\${package}"
+    const val SERIAL = "\${serial}"
+    private val TEXT = Regex("""\$\{text:([^}]*)}""")
+
+    fun textLabels(steps: List<MacroStep>): List<String> =
+        steps.flatMap { step -> step.texts.flatMap { t -> TEXT.findAll(t).map { it.groupValues[1].trim() } } }.distinct()
+
+    fun usesPackage(steps: List<MacroStep>) = steps.any { step -> step.texts.any { PACKAGE in it } }
+
+    fun usesSerial(step: MacroStep) = step.texts.any { SERIAL in it }
+
+    /** Fills in `${package}` and the `${text:...}` values; `${serial}` is left for [withSerial]. */
+    fun resolve(step: MacroStep, packageName: String?, texts: Map<String, String>): MacroStep = step.mapText { text ->
+        val withPackage = if (packageName == null) text else text.replace(PACKAGE, packageName)
+        TEXT.replace(withPackage) { m -> texts[m.groupValues[1].trim()] ?: m.value }
+    }
+
+    fun withSerial(step: MacroStep, serial: String): MacroStep = step.mapText { it.replace(SERIAL, serial) }
+}
+
 /** A device screen in pixels, as reported by `wm size` (the override size when one is set). */
 data class ScreenSize(val width: Int, val height: Int) {
     fun xPx(fraction: Int) = (width.toLong() * fraction / MacroStep.SCALE).toInt()
@@ -214,14 +253,32 @@ object MacroCli {
      * each command runs on every serial at the same time, then waits are slept.
      * With no serials it runs on every connected device, like the app does when no target is selected.
      */
-    fun oneLiner(steps: List<MacroStep>, serials: List<String> = emptyList()): String {
+    fun oneLiner(
+        steps: List<MacroStep>,
+        serials: List<String> = emptyList(),
+        packageName: String? = null,
+    ): String {
         val hasDeviceSteps = steps.any { it.runsOnDevice }
-        val parts = steps.mapNotNull { step ->
+        // Values that are not known up front are read from the user when the one-liner starts
+        val prompts = mutableListOf<String>()
+        val pkg = packageName ?: if (MacroVariables.usesPackage(steps)) {
+            prompts += "printf 'Package: '; read -r P"
+            "\$P"
+        } else null
+        val texts = MacroVariables.textLabels(steps).withIndex().associate { (i, label) ->
+            prompts += "printf '%s: ' '${label.replace("'", "'\\''")}'; read -r T${i + 1}"
+            label to "\$T${i + 1}"
+        }
+        val parts = steps.map { MacroVariables.resolve(it, pkg, texts) }.mapNotNull { step ->
             when (step) {
                 is MacroStep.Delay -> if (step.ms > 0) "sleep ${formatSeconds(step.ms)}" else null
-                is MacroStep.Local -> step.command
-                is MacroStep.Command, is MacroStep.LaunchApp, is MacroStep.StopApp ->
-                    shellOn(serials, step.shellCommand(null)!!)
+                is MacroStep.Local ->
+                    if (MacroVariables.usesSerial(step)) onDevices(serials) { MacroVariables.withSerial(step, it).texts[0] }
+                    else step.command
+
+                is MacroStep.Command, is MacroStep.LaunchApp, is MacroStep.StopApp -> onDevices(serials) {
+                    "adb -s $it shell ${MacroVariables.withSerial(step, it).shellCommand(null)}"
+                }
 
                 is MacroStep.Tap -> shellOn(serials, "'$READ_SIZE; input tap ${px(1, step.x)} ${px(2, step.y)}'")
                 is MacroStep.Swipe -> shellOn(
@@ -230,15 +287,16 @@ object MacroCli {
                         "${px(1, step.x2)} ${px(2, step.y2)} ${step.ms}'"
                 )
 
-                is MacroStep.Adb -> onDevices(serials) { "adb -s $it ${step.args}" }
+                is MacroStep.Adb -> onDevices(serials) { "adb -s $it ${step.args.replace(MacroVariables.SERIAL, it)}" }
                 is MacroStep.Screenshot -> onDevices(serials) { serial ->
-                    val prefix = MacroStep.safeName(step.name.ifBlank { "macro" })
+                    val prefix = step.name.replace(MacroVariables.SERIAL, "").ifBlank { "macro" }
+                        .replace(Regex("[^A-Za-z0-9._\\-\$]"), "_")
                     "adb -s $serial exec-out screencap -p > ~/Desktop/${prefix}_${serial}_\$(date +%s).png"
                 }
             }
         }
         val prefix = if (serials.isEmpty() && hasDeviceSteps) listOf(ALL_DEVICES) else emptyList()
-        return (prefix + parts).joinToString("; ")
+        return (prompts + prefix + parts).joinToString("; ")
     }
 
     private fun px(arg: Int, fraction: Int) = "\$((\$$arg*$fraction/${MacroStep.SCALE}))"

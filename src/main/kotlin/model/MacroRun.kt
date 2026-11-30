@@ -15,3 +15,6 @@ data class MacroRunResult(
     val durationMs: Long = 0,
     val lastOutput: List<String> = emptyList(),
 )
+
+/** Asks for the `${text:Label}` values of [steps] before they are played. */
+data class MacroPrompt(val steps: List<MacroStep>, val labels: List<String>)

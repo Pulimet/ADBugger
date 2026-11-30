@@ -16,10 +16,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.AlertDialog
 import androidx.compose.material.Icon
 import androidx.compose.material.Switch
 import androidx.compose.material.SwitchDefaults
 import androidx.compose.material.Text
+import androidx.compose.material.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,6 +64,7 @@ import compose.icons.tablericons.Terminal
 import compose.icons.tablericons.Trash
 import compose.icons.tablericons.X
 import model.Macro
+import model.MacroPrompt
 import model.MacroRunResult
 import model.MacroRunStatus
 import model.MacroStep
@@ -114,6 +117,8 @@ fun MacrosPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
         )
     }
 
+    model.state.macroPrompt?.let { prompt -> MacroPromptDialog(prompt, model::answerMacroPrompt) }
+
     dialogMode?.let { mode ->
         val exporting = mode == AwtFileDialog.SAVE
         FileDialog(
@@ -127,6 +132,32 @@ fun MacrosPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
             }
         }
     }
+}
+
+@Composable
+private fun MacroPromptDialog(prompt: MacroPrompt, onAnswer: (Map<String, String>?) -> Unit) {
+    var values by remember(prompt) { mutableStateOf(prompt.labels.associateWith { TextFieldValue("") }) }
+    AlertDialog(
+        onDismissRequest = { onAnswer(null) },
+        title = { Text("Values for this run") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                prompt.labels.forEach { label ->
+                    TextFieldX(
+                        modifier = Modifier.fillMaxWidth(),
+                        value = values.getValue(label),
+                        label = label,
+                        singleLine = true,
+                        onValueChange = { values = values + (label to it) },
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onAnswer(values.mapValues { it.value.text }) }) { Text("Play") }
+        },
+        dismissButton = { TextButton(onClick = { onAnswer(null) }) { Text("Cancel") } },
+    )
 }
 
 @Composable
@@ -300,7 +331,8 @@ private fun RecorderCard(
         }
         HelpText(
             "Saving with an existing name replaces that macro. Copy as CLI gives a one-liner for the selected targets, or all connected devices when none is selected. " +
-                "Taps and swipes are saved as screen percentages, so they land in the same spot on any resolution.",
+                "Taps and swipes are saved as screen percentages, so they land in the same spot on any resolution. " +
+                "Step text can use \${package} (the selected package), \${serial} (each device) and \${text:Label} (asked before each run).",
             Modifier.padding(top = 4.dp)
         )
     }
