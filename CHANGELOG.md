@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Targets: a Device info card under the device list shows the model, Android version and API level, resolution, density, battery, storage and Wi-Fi IP of the first selected device (or the first connected one), with a refresh button.
 - Macros: the target devices are resolved once when playback starts (instead of querying `adb devices` before every step), and playback stops with a log message when no device is connected.
 - Macros: each step runs on all target devices at the same time, so recorded timing stays the same on every device instead of drifting with each extra device.
 - Macros: new "Independent timelines" switch (saved). Each device replays the whole macro at its own pace, so a slow device does not hold back the others.

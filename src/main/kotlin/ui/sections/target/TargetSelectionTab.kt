@@ -1,5 +1,6 @@
 package ui.sections.target
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -18,7 +19,16 @@ fun TargetSelectionTab(model: AppStore = koinInject()) {
     } else {
         Column {
             AllTargetsAndRefreshButton()
-            TargetList()
+            Box(Modifier.weight(1f)) { TargetList() }
+            val serial = state.selectedTargetsList.firstOrNull() ?: state.targetsList.firstOrNull()?.serial
+            if (serial != null) {
+                DeviceInfoCard(
+                    serial = serial,
+                    info = state.deviceInfo[serial],
+                    onRefresh = { model.loadDeviceInfo(serial) },
+                    modifier = Modifier.padding(top = Dimensions.cardPadding),
+                )
+            }
         }
     }
 }

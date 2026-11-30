@@ -19,6 +19,7 @@ import kotlinx.coroutines.yield
 import model.BuiltInAction
 import model.Annotation
 import model.Annotator
+import model.DeviceInfo
 import model.ExtraType
 import model.Gallery
 import java.awt.Toolkit
@@ -189,6 +190,7 @@ class AppStore(
         val windowToggleCount: Int = 0,
         val trayNotice: TrayNotice? = null,
         val galleryFiles: List<File> = listOf(),
+        val deviceInfo: Map<String, DeviceInfo> = mapOf(),
         val customButtonResult: CustomButtonResult? = null,
         val savedDeepLinks: List<DeepLink> = listOf(),
         val computerShellOutput: List<String> = listOf(),
@@ -1185,6 +1187,17 @@ class AppStore(
     internal var folderOpener: (File) -> Unit = { runCatching { java.awt.Desktop.getDesktop().open(it) } }
     internal var imageCopier: (java.awt.Image) -> Unit = {
         utils.Clipboard.copyImage(Toolkit.getDefaultToolkit().systemClipboard, it)
+    }
+
+    /** Reads the summary of one device and keeps it by serial. */
+    fun loadDeviceInfo(serial: String) {
+        launch {
+            val result = terminal.runScriptPerDevice(
+                mapOf(serial to DeviceInfo.SCRIPT), DeviceInfo.SCRIPT_TIMEOUT_SECONDS
+            )[serial] ?: return@launch
+            val info = DeviceInfo.parse(result.output)
+            setState { copy(deviceInfo = deviceInfo + (serial to info)) }
+        }
     }
 
     fun refreshGallery() {

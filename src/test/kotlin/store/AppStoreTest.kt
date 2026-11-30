@@ -1006,4 +1006,14 @@ class AppStoreTest {
         store.openGalleryFolder()
         assertEquals(dir, opened)
     }
+
+    @Test
+    fun `loads the device info of a serial`() = run {
+        coEvery { terminal.runScriptPerDevice(mapOf("A" to model.DeviceInfo.SCRIPT), any()) } returns mapOf(
+            "A" to CommandResult(0, listOf("model=Acme X", "android=14|34"))
+        )
+        store.loadDeviceInfo("A")
+        advanceUntilIdle()
+        assertEquals("14 (API 34)", store.state.deviceInfo["A"]?.androidVersion)
+    }
 }

@@ -22,6 +22,7 @@ Tabs: **Select**, **Connect**.
 - List connected devices and emulators, refresh list.
 - Select one, several, or all targets (radio/checkbox selection).
 - Kill emulator.
+- Device info card (Select tab): model, Android version and API, resolution, density, battery, storage and Wi-Fi IP of the first selected (or first connected) device, read in one shell call; refresh button.
 - ADB server control: start server, kill server, USB mode, disconnect all.
 - Wireless connection: `adb tcpip <port>`, `adb connect <ip:port>`, `adb disconnect <ip:port>`, `adb pair <ip:port> <code>`, get device IP.
 
