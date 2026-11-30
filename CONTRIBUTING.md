@@ -23,6 +23,12 @@ This guide outlines how you can contribute to the ADBugger project on GitHub.
 * Run the app with `./gradlew run` and build with `./gradlew build` before opening a pull request.
 * Dependency versions live in `gradle/libs.versions.toml` (libraries) and `gradle.properties` (Kotlin, Compose).
 
+**UI Changes**
+
+* Use the shared theme tokens in `src/main/kotlin/ui/theme/` (`MyColors`, `Dimensions`, `Motion`) instead of hardcoded colors, sizes or durations.
+* Reuse widgets from `src/main/kotlin/ui/widgets/` before adding new ones.
+* Include screenshots in the pull request, and update `docs/screenshots/` if the change affects them. Use placeholder data (for example `com.example.app`) in screenshots.
+
 **Coding Style**
 
 * It's helpful to follow consistent coding conventions to improve code readability and maintainability. 

@@ -6,6 +6,8 @@
 [![platform - macOS](https://img.shields.io/badge/platform-macOS-000.svg?logo=apple&style=for-the-badge)](https://developer.apple.com/ios)
 [![platform - windows](https://img.shields.io/badge/platform-Windows-0067b8.svg?logo=windows&style=for-the-badge)](https://www.microsoft.com/en-us/windows)
 
+![ADBugger](docs/screenshots/packages.png)
+
 ADBugger is a desktop tool for debugging and QA of Android devices and emulators. It simplifies testing, debugging, and performance analysis, offering device management, automated testing, log analysis, and remote control capabilities to ensure smooth app performance across different setups.
 
 *Core Functionality*
@@ -18,6 +20,13 @@ ADBugger is a desktop tool for debugging and QA of Android devices and emulators
 - **Port Forwarding:** List and reverse specific ports.
 - **One To All:** Execute commands simultaneously on multiple devices.
 - **Educating:** Display the underlying commands used.
+
+*Look and feel*
+
+- Modern dark theme with green and cyan accents, rounded panels and consistent spacing.
+- Sidebar grouped into Start, Device, Control and Debug, with a sliding selection indicator and a collapsible mode.
+- Grouped top bar actions and a status bar showing connection state, current target and package.
+- Smooth animations: page transitions, sliding tab indicators, expandable cards, hover and press feedback.
 
 **Tech stack**
 
@@ -48,8 +57,8 @@ src/main/kotlin/
     sections/                         One package/file per page (target, emulator, packages, permissions,
                                       input, ports, scaling, logcat, AdbLogsPage, DevicePropsPage, misc,
                                       SettingsPage, welcome)
-    widgets/                          Reusable composables (buttons, tabs, lists, text fields, tables)
-    theme/                            Colors, dimensions, click animation
+    widgets/                          Reusable composables (buttons, tabs, lists, text fields, tables, tooltip)
+    theme/                            Design tokens: MyColors, Dimensions, Motion, AppTheme, hover and click animation
   utils/        Clipboard, escaping, key conversion, platform detection
 src/main/composeResources/values/     UI strings (one XML per page)
 src/main/resources/                   Icons, macOS entitlements
@@ -69,7 +78,13 @@ Typical flow: a page in `ui/sections` calls an `AppStore` method, which builds a
 
 Changelog: see [CHANGELOG.md](CHANGELOG.md).
 
-<img width="600" alt="image" src="https://github.com/user-attachments/assets/500e92a4-384d-4876-adf9-6217af81ad85">
+**Screenshots**
+
+| Targets | Logcat |
+|---|---|
+| ![Targets](docs/screenshots/devices.png) | ![Logcat](docs/screenshots/logcat.png) |
+| **Emulators** | **Keyboard** |
+| ![Emulators](docs/screenshots/emulators.png) | ![Keyboard](docs/screenshots/keyboard.png) |
 
 ------
 **Roadmap:**

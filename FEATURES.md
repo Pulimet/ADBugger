@@ -8,7 +8,9 @@ Desktop app (Kotlin, Compose Multiplatform; macOS and Windows) that wraps `adb`,
 - **Educating:** Every executed command is echoed to the ADB Logs page so users can see the underlying command.
 - **Persistence:** Selected targets, selected package and favorite packages are stored in preferences (`pref/Pref.kt`).
 - **Settings-driven paths:** `adb` platform-tools path and emulator path are configurable and validated.
-- **Status bar** at the bottom of the window shows current status (`ui/navigation/StatusBar.kt`, `store/Status.kt`).
+- **Status bar** at the bottom of the window shows a connection indicator (pulses when targets are connected), the current target and the selected package (`ui/navigation/StatusBar.kt`).
+- **Look and feel:** dark theme built from shared tokens in `ui/theme/` (`MyColors`, `Dimensions`, `Motion`, `AppTheme`). Animated page transitions, sliding tab and sidebar indicators, expandable cards, and hover and press feedback on buttons.
+- **Sidebar:** pages grouped into Start, Device, Control and Debug; collapsible to an icon rail with tooltips.
 
 ## Pages
 
@@ -78,7 +80,7 @@ Tabs: **Properties**, **Features**.
 
 ## Desktop integration
 
-- **Top bar:** logo, quick access to Input and Logs, menu bar with Exit (`TopMenuBar.kt`).
+- **Top bar:** logo, grouped device actions (navigation keys, settings, power, day and night mode, snapshot), toggles for Input forwarding and Logs; menu bar with Exit (`TopMenuBar.kt`).
 - **System tray:** Basic Controls, Package Commands, Show/Hide window, Quit (`Tray.kt`).
 - Window position persistence (`WindowPosition.kt`).
 - Packaging: DMG (macOS) and MSI (Windows) via Gradle; release workflow in `.github/workflows/release.yml`.
