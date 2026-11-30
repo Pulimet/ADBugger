@@ -5,6 +5,7 @@ import pref.preference
 import terminal.commands.Commands
 import terminal.process.Cmd
 import terminal.process.ProcessCreation
+import utils.PlatformX
 
 class CommandLauncher(private val cmd: Cmd) {
     private var adbPath: String by preference("adbPath", DefaultPath.getPlatformToolsDefaultPath())
@@ -43,7 +44,12 @@ class CommandLauncher(private val cmd: Cmd) {
         cmd.stream(command, workDir, onLine)
 
     suspend fun streamAdbShell(serial: String, command: String, onLine: (String) -> Unit) =
-        cmd.stream(cmd.joinPath(adbPath, "adb -s $serial shell $command"), null, onLine)
+        cmd.stream(cmd.joinPath(adbPath, "adb -s $serial shell ${quoteForHost(command)}"), null, onLine)
+
+    // Keeps pipes, && and quotes in the command for the device shell instead of the host shell
+    private fun quoteForHost(command: String) =
+        if (PlatformX.isWindows) "\"${command.replace("\"", "\\\"")}\""
+        else "'${command.replace("'", "'\\''")}'"
 
     suspend fun runDetached(command: String, path: String = adbPath) = cmd.launchDetached(command, log, path)
 

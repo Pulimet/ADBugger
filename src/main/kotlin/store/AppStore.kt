@@ -141,6 +141,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         val shellWorkDir: String = System.getProperty("user.home"),
         val isShellRunning: Boolean = false,
         val isShellOnDevice: Boolean = false,
+        val shellDeviceDir: String = "/sdcard",
         val avdDevices: List<String> = listOf(),
         val systemImages: List<String> = listOf(),
         val isAvdBusy: Boolean = false
@@ -365,7 +366,8 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
             appendShellLines(listOf("Error: select a target first (Targets page)"))
             return
         }
-        if (!onDevice && (command == "cd" || command.startsWith("cd "))) {
+        val isCd = command == "cd" || command.startsWith("cd ")
+        if (!onDevice && isCd) {
             changeShellDir(command.removePrefix("cd").trim())
             return
         }
@@ -374,8 +376,21 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         shellJob = launch {
             try {
                 val onLine = { line: String -> appendShellLines(listOf(line)) }
-                val exitCode = if (onDevice) {
-                    terminal.runDeviceShellStreaming(serials, command, onLine)
+                val exitCode = if (onDevice && isCd) {
+                    val arg = command.removePrefix("cd").trim().ifEmpty { "/sdcard" }
+                    val lines = mutableListOf<String>()
+                    val code = terminal.runDeviceShellStreaming(
+                        serials.take(1),
+                        "cd '${state.shellDeviceDir}' && cd $arg && pwd",
+                    ) { lines.add(it) }
+                    if (code == 0 && lines.isNotEmpty()) {
+                        setState { copy(shellDeviceDir = lines.last().trim()) }
+                    } else {
+                        lines.forEach(onLine)
+                    }
+                    code
+                } else if (onDevice) {
+                    terminal.runDeviceShellStreaming(serials, "cd '${state.shellDeviceDir}' && $command", onLine)
                 } else {
                     terminal.runShellStreaming(command, state.shellWorkDir, onLine)
                 }

@@ -90,7 +90,7 @@ fun ShellPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
     val isRunning = model.state.isShellRunning
     val onDevice = model.state.isShellOnDevice
     val targets = model.state.selectedTargetsList
-    val promptPath = if (onDevice) "device" else shortPath(model.state.shellWorkDir)
+    val promptPath = if (onDevice) model.state.shellDeviceDir else shortPath(model.state.shellWorkDir)
     val focus = remember { FocusRequester() }
     val listState = rememberLazyListState()
 
