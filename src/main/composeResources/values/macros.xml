@@ -17,4 +17,7 @@
     <string name="macros_saved_item">%1$s (%2$d steps)</string>
     <string name="macros_empty_steps">No steps yet</string>
     <string name="macros_empty_saved">No saved macros</string>
+    <string name="macros_btn_export">Export</string>
+    <string name="macros_btn_import">Import</string>
+    <string name="macros_export_hint">Export saves the checked macros, or all of them if none is checked.</string>
 </resources>

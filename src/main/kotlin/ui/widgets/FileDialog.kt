@@ -8,10 +8,17 @@ import java.awt.Frame
 @Composable
 fun FileDialog(
     parent: Frame? = null,
+    mode: Int = FileDialog.LOAD,
+    title: String = "Choose a file",
+    defaultFile: String? = null,
     onCloseRequest: (directory: String?, file: String?) -> Unit
 ) = AwtWindow(
     create = {
-        object : FileDialog(parent, "Choose a file", LOAD) {
+        object : FileDialog(parent, title, mode) {
+            init {
+                defaultFile?.let { file = it }
+            }
+
             override fun setVisible(value: Boolean) {
                 super.setVisible(value)
                 if (value) {

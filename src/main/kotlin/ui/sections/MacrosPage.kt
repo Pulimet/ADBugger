@@ -7,10 +7,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.Icon
+import androidx.compose.material.Checkbox
+import androidx.compose.material.CheckboxDefaults
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Close
@@ -29,6 +32,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import java.awt.FileDialog as AwtFileDialog
 import net.alexandroid.adbugger.adbugger.generated.resources.Res
 import net.alexandroid.adbugger.adbugger.generated.resources.macros_btn_add_delay
 import net.alexandroid.adbugger.adbugger.generated.resources.macros_btn_clear
@@ -47,12 +51,16 @@ import net.alexandroid.adbugger.adbugger.generated.resources.macros_label_name
 import net.alexandroid.adbugger.adbugger.generated.resources.macros_saved
 import net.alexandroid.adbugger.adbugger.generated.resources.macros_saved_item
 import net.alexandroid.adbugger.adbugger.generated.resources.macros_steps
+import net.alexandroid.adbugger.adbugger.generated.resources.macros_btn_export
+import net.alexandroid.adbugger.adbugger.generated.resources.macros_btn_import
+import net.alexandroid.adbugger.adbugger.generated.resources.macros_export_hint
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import store.AppStore
 import ui.theme.Dimensions
 import ui.theme.MyColors
 import ui.widgets.CardX
+import ui.widgets.FileDialog
 import ui.widgets.TextFieldX
 import ui.widgets.buttons.BtnIcon
 import ui.widgets.buttons.BtnWithText
@@ -62,6 +70,8 @@ fun MacrosPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
     val state = model.state
     var delayInput by remember { mutableStateOf(TextFieldValue("1000")) }
     var nameInput by remember { mutableStateOf(TextFieldValue("")) }
+    var selected by remember { mutableStateOf(setOf<String>()) }
+    var dialogMode by remember { mutableStateOf<Int?>(null) }
     val delayMs = delayInput.text.toLongOrNull()
     val idle = !state.isMacroRecording && !state.isMacroPlaying
 
@@ -161,13 +171,39 @@ fun MacrosPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
                 )
             }
 
-            Text(stringResource(Res.string.macros_saved), color = MyColors.textPrimary)
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    stringResource(Res.string.macros_saved),
+                    color = MyColors.textPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+                BtnWithText(
+                    icon = Icons.Rounded.ArrowForward,
+                    description = stringResource(Res.string.macros_btn_export),
+                    enabled = idle && state.macros.isNotEmpty(),
+                    onClick = { dialogMode = AwtFileDialog.SAVE },
+                )
+                BtnWithText(
+                    icon = Icons.Rounded.ArrowBack,
+                    description = stringResource(Res.string.macros_btn_import),
+                    enabled = idle,
+                    onClick = { dialogMode = AwtFileDialog.LOAD },
+                )
+            }
+            if (state.macros.isNotEmpty()) {
+                Text(stringResource(Res.string.macros_export_hint), color = MyColors.textMuted)
+            }
             if (state.macros.isEmpty()) {
                 Text(stringResource(Res.string.macros_empty_saved), color = MyColors.textMuted)
             }
             LazyColumn(modifier = Modifier.weight(1f)) {
                 itemsIndexed(state.macros) { _, macro ->
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Checkbox(
+                            checked = macro.name in selected,
+                            onCheckedChange = { selected = if (it) selected + macro.name else selected - macro.name },
+                            colors = CheckboxDefaults.colors(checkedColor = MyColors.accent),
+                        )
                         Text(
                             stringResource(Res.string.macros_saved_item, macro.name, macro.steps.size),
                             color = MyColors.textSecondary,
@@ -204,6 +240,20 @@ fun MacrosPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
                         )
                     }
                 }
+            }
+        }
+    }
+
+    dialogMode?.let { mode ->
+        val exporting = mode == AwtFileDialog.SAVE
+        FileDialog(
+            mode = mode,
+            title = if (exporting) "Export macros" else "Import macros",
+            defaultFile = if (exporting) "macros.txt" else null,
+        ) { dir, file ->
+            dialogMode = null
+            if (!dir.isNullOrEmpty() && !file.isNullOrEmpty()) {
+                if (exporting) model.exportMacros(selected, dir + file) else model.importMacros(dir + file)
             }
         }
     }

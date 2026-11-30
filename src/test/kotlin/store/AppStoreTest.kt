@@ -483,6 +483,21 @@ class AppStoreTest {
     }
 
     @Test
+    fun `macros export selected and import`() = run {
+        store.onMacroRecordToggle(); store.onBackClick(); store.onMacroRecordToggle()
+        store.saveMacro("one")
+        store.onTapClick(1, 2); store.onMacroRecordToggle(); store.onHomeClick(); store.onMacroRecordToggle()
+        store.saveMacro("two")
+        val file = kotlin.io.path.createTempFile().toFile()
+        store.exportMacros(setOf("two"), file.path)
+        store.deleteMacro("one"); store.deleteMacro("two")
+        store.importMacros(file.path)
+        assertEquals(listOf("two"), store.state.macros.map { it.name })
+        store.deleteMacro("two")
+        file.delete()
+    }
+
+    @Test
     fun `empty deep link is logged`() = run {
         selectTarget(); selectPackage()
         store.onOpenDeepLink("  ")

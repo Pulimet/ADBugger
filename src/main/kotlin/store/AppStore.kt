@@ -22,6 +22,8 @@ import ui.navigation.sidebar.MenuItemId
 import utils.Escaping
 import utils.KeysConverter
 import model.Macro
+import model.MacroFile
+import java.io.File
 import model.MacroStep
 import pref.MacroStore
 import terminal.commands.AmCommands
@@ -174,6 +176,29 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
 
     fun deleteMacro(name: String) {
         macroStore.delete(name)
+        setState { copy(macros = macroStore.loadAll()) }
+    }
+
+    fun exportMacros(names: Set<String>, path: String) {
+        val toExport = state.macros.filter { names.isEmpty() || it.name in names }
+        if (toExport.isEmpty()) {
+            log("No macros to export")
+            return
+        }
+        runCatching { File(path).writeText(MacroFile.encode(toExport)) }
+            .onSuccess { log("Exported ${toExport.size} macro(s) to $path") }
+            .onFailure { log("Macro export failed: ${it.message}") }
+    }
+
+    fun importMacros(path: String) {
+        val imported = runCatching { MacroFile.decode(File(path).readText()) }
+            .getOrElse {
+                log("Macro import failed: ${it.message}")
+                return
+            }
+        val saved = imported.count { macroStore.save(it) }
+        if (saved < imported.size) log("${imported.size - saved} macro(s) skipped: too long or invalid name")
+        log("Imported $saved macro(s) from $path (existing macros with the same name were replaced)")
         setState { copy(macros = macroStore.loadAll()) }
     }
 
