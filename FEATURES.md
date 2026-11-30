@@ -51,6 +51,10 @@ Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**.
 - Tap and swipe panel (coordinates in pixels, swipe duration in ms) and a phone-shaped card: click to tap, drag to swipe.
 - Arrow, letter, number and custom input panels; keyboard events from the host can be converted to key codes (`utils/KeysConverter.kt`).
 
+### Custom buttons
+- Save adb shell, local shell or Terminal window commands as buttons, seeded with samples.
+- Optional global shortcuts (modifier plus letter, digit or F1-F12) work while other apps are focused. macOS needs the Accessibility permission.
+
 ### Macros
 - Record taps, swipes, keys and text with the timing between them, add manual delays, then save, edit, play and delete macros on the selected targets.
 - Export macros (checked ones or all) to a text file and import them back.

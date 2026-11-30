@@ -20,11 +20,15 @@ import pref.preference
 import terminal.Terminal
 import ui.navigation.sidebar.MenuItemId
 import utils.Escaping
+import utils.GlobalHotkeys
 import utils.KeysConverter
+import model.CustomButton
+import model.CustomButtonType
 import model.Macro
 import model.MacroFile
 import java.io.File
 import model.MacroStep
+import pref.CustomButtonStore
 import pref.MacroStore
 import terminal.commands.AmCommands
 import terminal.commands.InputCommands
@@ -46,6 +50,10 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         private set
 
     private val macroStore by lazy { MacroStore() }
+    private val customButtonStore by lazy { CustomButtonStore() }
+    private val hotkeys = GlobalHotkeys { shortcut ->
+        state.customButtons.filter { it.shortcut == shortcut }.forEach(::runCustomButton)
+    }
     private var macroPlayJob: Job? = null
     private var lastMacroStepAt = 0L
     private var logcatJob: Job? = null
@@ -71,7 +79,11 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         setState { copy(favoritePackages = convertToPackageList(favoritePackagesPref)) }
         setState { copy(selectedPackage = selectedPackagePref) }
         setState { copy(macros = macroStore.loadAll()) }
+        customButtonStore.seedSamples()
+        reloadCustomButtons()
     }
+
+    fun onAppExit() = hotkeys.stop()
 
     // State
     private fun initialState() = AppState()
@@ -109,7 +121,8 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         val isMacroRecording: Boolean = false,
         val isMacroPlaying: Boolean = false,
         val macroSteps: List<MacroStep> = listOf(),
-        val macros: List<Macro> = listOf()
+        val macros: List<Macro> = listOf(),
+        val customButtons: List<CustomButton> = listOf()
     )
 
     // Logs
@@ -225,6 +238,48 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
 
     fun stopMacro() {
         macroPlayJob?.cancel()
+    }
+
+    // Custom buttons
+    private fun reloadCustomButtons() {
+        val buttons = customButtonStore.loadAll()
+        setState { copy(customButtons = buttons) }
+        hotkeys.update(buttons.mapNotNull { it.shortcut }, ::log)
+    }
+
+    fun saveCustomButton(button: CustomButton, replacedName: String? = null) {
+        if (button.name.isBlank() || button.command.isBlank()) {
+            log("Custom button needs a name and a command")
+            return
+        }
+        val clash = state.customButtons.firstOrNull {
+            button.shortcut != null && it.shortcut == button.shortcut && it.name != replacedName
+        }
+        if (clash != null) {
+            log("Shortcut ${button.shortcut} is already used by '${clash.name}'")
+            return
+        }
+        if (!customButtonStore.save(button)) {
+            log("Custom button is too long or its name is invalid")
+            return
+        }
+        if (replacedName != null && replacedName != button.name) customButtonStore.delete(replacedName)
+        reloadCustomButtons()
+    }
+
+    fun deleteCustomButton(name: String) {
+        customButtonStore.delete(name)
+        reloadCustomButtons()
+    }
+
+    fun runCustomButton(button: CustomButton) {
+        launch {
+            when (button.type) {
+                CustomButtonType.ADB_SHELL -> terminal.runShell(state.selectedTargetsList, button.command)
+                CustomButtonType.LOCAL_SHELL -> terminal.runLocal(button.command)
+                CustomButtonType.TERMINAL -> terminal.openInTerminal(button.command)
+            }
+        }
     }
 
     // Navigation

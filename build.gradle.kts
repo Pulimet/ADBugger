@@ -21,6 +21,7 @@ dependencies {
     implementation(compose.desktop.currentOs)
     implementation("org.jetbrains.compose.components:components-resources:${property("compose.version")}")
     implementation(libs.material.icons.core)
+    implementation(libs.jnativehook)
 
     // Koin
     implementation(libs.stately.concurrent.collections)
@@ -75,7 +76,7 @@ compose.desktop {
             outputBaseDir.set(getLayout().buildDirectory.dir("output"))
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             // Required by java.util.prefs and process handling in the packaged runtime
-            modules("java.prefs")
+            modules("java.prefs", "java.logging")
             packageName = "ADBugger"
             packageVersion = appVersion
             description = "ADBugger is a tool for Android Developers to debug their apps on real devices and emulators."

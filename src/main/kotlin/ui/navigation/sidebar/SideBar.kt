@@ -52,6 +52,7 @@ import compose.icons.tablericons.ChevronsRight
 import compose.icons.tablericons.FileInfo
 import compose.icons.tablericons.Home
 import compose.icons.tablericons.PlayerPlay
+import compose.icons.tablericons.Terminal
 import compose.icons.tablericons.Notes
 import compose.icons.tablericons.Resize
 import compose.icons.tablericons.Ruler
@@ -66,6 +67,7 @@ import net.alexandroid.adbugger.adbugger.generated.resources.side_expand
 import net.alexandroid.adbugger.adbugger.generated.resources.side_keyboard
 import net.alexandroid.adbugger.adbugger.generated.resources.side_logcat
 import net.alexandroid.adbugger.adbugger.generated.resources.side_macros
+import net.alexandroid.adbugger.adbugger.generated.resources.side_custom_buttons
 import net.alexandroid.adbugger.adbugger.generated.resources.side_misc
 import net.alexandroid.adbugger.adbugger.generated.resources.side_packages
 import net.alexandroid.adbugger.adbugger.generated.resources.side_permissions
@@ -89,7 +91,7 @@ import ui.theme.Motion
 import ui.theme.MyColors
 
 enum class MenuItemId {
-    WELCOME, DEVICES, EMULATORS, PACKAGES, PERMISSIONS, KEYBOARD, PORTS, SCALING, LOGCAT, LOGS, PROPS, MISC, SETTINGS, MACROS;
+    WELCOME, DEVICES, EMULATORS, PACKAGES, PERMISSIONS, KEYBOARD, PORTS, SCALING, LOGCAT, LOGS, PROPS, MISC, SETTINGS, MACROS, CUSTOM_BUTTONS;
 
     companion object {
         fun getByOrdinal(ordinal: Int): MenuItemId {
@@ -121,6 +123,7 @@ private val sections = listOf(
             NavItem(MenuItemId.KEYBOARD, FontAwesomeIcons.Regular.Keyboard, Res.string.side_keyboard),
             NavItem(MenuItemId.PORTS, TablerIcons.ArrowsRightLeft, Res.string.side_ports),
             NavItem(MenuItemId.MACROS, TablerIcons.PlayerPlay, Res.string.side_macros),
+            NavItem(MenuItemId.CUSTOM_BUTTONS, TablerIcons.Terminal, Res.string.side_custom_buttons),
             NavItem(MenuItemId.SCALING, TablerIcons.Resize, Res.string.side_scaling),
         )
     ),

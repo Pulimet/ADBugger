@@ -22,6 +22,7 @@ import terminal.commands.WmCommands
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import utils.Escaping
+import utils.PlatformX
 
 private const val RECORDING_TIMEOUT_SECONDS = 200L
 
@@ -324,6 +325,22 @@ class Terminal(private val launcher: CommandLauncher) {
 
     suspend fun runShell(selectedTarget: List<String>, command: String) {
         launcher.runAdbShell(selectedTarget, command)
+    }
+
+    suspend fun runLocal(command: String) {
+        logResults(launcher.run(command, path = "", timeoutSeconds = ProcessCreation.NETWORK_TIMEOUT_SECONDS))
+    }
+
+    suspend fun openInTerminal(command: String) {
+        val os = System.getProperty("os.name").lowercase()
+        val escaped = command.replace("\\", "\\\\").replace("\"", "\\\"")
+        val launch = when {
+            PlatformX.isWindows -> "start cmd /k \"$command\""
+            os.contains("mac") ->
+                "osascript -e 'tell application \"Terminal\" to activate' -e 'tell application \"Terminal\" to do script \"$escaped\"'"
+            else -> "x-terminal-emulator -e sh -c '${command.replace("'", "'\\''")}; exec \$SHELL'"
+        }
+        launcher.runDetached(launch, path = "")
     }
 
     suspend fun sendTap(selectedTarget: List<String>, x: Int, y: Int) {

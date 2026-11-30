@@ -25,7 +25,7 @@ fun main() = application {
     Window(
         title = "ADBugger",
         state = windowState,
-        onCloseRequest = ::exitApplication,
+        onCloseRequest = { model.onAppExit(); exitApplication() },
         onKeyEvent = { model.onKeyEvent(it) }
     ) {
         setMinimumSize()
