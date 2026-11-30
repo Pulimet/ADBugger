@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -54,24 +55,28 @@ fun SideBarItem(
         Motion.fast()
     )
 
-    TooltipX(title, enabled = collapsed) {
-        Row(
-            modifier = modifier.fillMaxWidth()
-                .height(Dimensions.sideBarItemHeight)
-                .clip(RoundedCornerShape(Dimensions.controlCornerRadius))
-                .background(bg)
-                .hover(hover, enabled)
-                .bounceClick(onClick, enabled, 0.9f)
-                .padding(start = 11.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(icon, contentDescription = title, tint = tint, modifier = Modifier.size(17.dp))
-            AnimatedVisibility(
-                visible = !collapsed,
-                enter = fadeIn(Motion.medium()) + expandHorizontally(Motion.medium()),
-                exit = fadeOut(Motion.fast()) + shrinkHorizontally(Motion.medium()),
+    // The caller's modifier sits outside the tooltip so layout callbacks (e.g. onPlaced)
+    // report the same position whether or not the tooltip wrapper is present.
+    Box(modifier = modifier.fillMaxWidth()) {
+        TooltipX(title, enabled = collapsed) {
+            Row(
+                modifier = Modifier.fillMaxWidth()
+                    .height(Dimensions.sideBarItemHeight)
+                    .clip(RoundedCornerShape(Dimensions.controlCornerRadius))
+                    .background(bg)
+                    .hover(hover, enabled)
+                    .bounceClick(onClick, enabled, 0.9f)
+                    .padding(start = 11.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                SideBarTitle(title = title, isSelected = toggle)
+                Icon(icon, contentDescription = title, tint = tint, modifier = Modifier.size(17.dp))
+                AnimatedVisibility(
+                    visible = !collapsed,
+                    enter = fadeIn(Motion.medium()) + expandHorizontally(Motion.medium()),
+                    exit = fadeOut(Motion.fast()) + shrinkHorizontally(Motion.medium()),
+                ) {
+                    SideBarTitle(title = title, isSelected = toggle)
+                }
             }
         }
     }

@@ -58,6 +58,7 @@ Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**.
 ### Shell
 - Run any command on this computer from the Shell page: output (stdout and stderr) streams live, Stop kills the process, Up/Down recall history, and `cd` changes the working directory for later commands. Every command runs in one long lived zsh session, so `cd`, `export`, aliases and functions (for example `prx`) carry over. The session loads `~/.zprofile` and `~/.zshrc` when they exist; a switch at the top turns this off and restarts the session. Typing `exit` ends the session and the next command starts a new one.
 - Switch to Device mode to run `adb shell` commands on the selected targets instead (a message asks you to select a target if none is selected). Device mode starts in `/sdcard` (the device root is read-only) and `cd` is remembered between commands; pipes and `&&` run on the device.
+- Computer and Device modes each keep their own output, command history and draft line.
 
 ### Macros
 - Record taps, swipes, keys and text with the timing between them, add manual delays, then save, edit, play and delete macros on the selected targets.

@@ -17,6 +17,9 @@
 - Macros: reorder steps, edit commands and waits, add commands by hand after recording, and copy a macro as a one-line CLI (command-line interface) command for the selected targets.
 - Ports: reverse rules now use both ports you enter (before, the "from" port was used twice).
 - Removed the Shared buffer page.
+- Shell: Computer and Device modes keep separate output, command history and draft line, so switching tabs no longer mixes them.
+- Sidebar: fixed the selection highlight drifting below the selected item when the sidebar is collapsed.
+- New app icon (green to cyan bug, matching the in-app logo) for macOS, Windows, Linux and the tray.
 
 ## 1.0.8 (2026-11-30)
 

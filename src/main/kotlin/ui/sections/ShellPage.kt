@@ -85,19 +85,20 @@ private fun shortPath(path: String): String {
 
 @Composable
 fun ShellPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
-    var input by remember { mutableStateOf(TextFieldValue("")) }
+    val onDevice = model.state.isShellOnDevice
+    // Each mode keeps its own draft line and history position
+    var input by remember(onDevice) { mutableStateOf(TextFieldValue("")) }
     // -1 means a fresh line, otherwise an index into the history
-    var historyIndex by remember { mutableStateOf(-1) }
+    var historyIndex by remember(onDevice) { mutableStateOf(-1) }
     val history = model.state.shellHistory
     val output = model.state.shellOutput
     val isRunning = model.state.isShellRunning
-    val onDevice = model.state.isShellOnDevice
     val targets = model.state.selectedTargetsList
     val promptPath = if (onDevice) model.state.shellDeviceDir else shortPath(model.state.shellWorkDir)
     val focus = remember { FocusRequester() }
     val listState = rememberLazyListState()
 
-    LaunchedEffect(output.size, isRunning) {
+    LaunchedEffect(output.size, isRunning, onDevice) {
         // Output lines plus the prompt line
         listState.scrollToItem(output.size)
     }

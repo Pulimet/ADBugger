@@ -137,8 +137,10 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         val customButtons: List<CustomButton> = listOf(),
         val customButtonResult: CustomButtonResult? = null,
         val savedDeepLinks: List<DeepLink> = listOf(),
-        val shellOutput: List<String> = listOf(),
-        val shellHistory: List<String> = listOf(),
+        val computerShellOutput: List<String> = listOf(),
+        val computerShellHistory: List<String> = listOf(),
+        val deviceShellOutput: List<String> = listOf(),
+        val deviceShellHistory: List<String> = listOf(),
         val shellWorkDir: String = System.getProperty("user.home"),
         val isShellRunning: Boolean = false,
         val isShellOnDevice: Boolean = false,
@@ -147,7 +149,10 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         val avdDevices: List<String> = listOf(),
         val systemImages: List<String> = listOf(),
         val isAvdBusy: Boolean = false
-    )
+    ) {
+        val shellOutput: List<String> get() = if (isShellOnDevice) deviceShellOutput else computerShellOutput
+        val shellHistory: List<String> get() = if (isShellOnDevice) deviceShellHistory else computerShellHistory
+    }
 
     // Logs
     fun clearAdbLogs() {
@@ -344,18 +349,24 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
     // Shell
     private var shellJob: Job? = null
 
-    private fun appendShellLines(lines: List<String>) {
-        setState { copy(shellOutput = (shellOutput + lines).takeLast(MAX_SHELL_LINES)) }
+    private fun appendShellLines(lines: List<String>, onDevice: Boolean = state.isShellOnDevice) {
+        setState {
+            if (onDevice) copy(deviceShellOutput = (deviceShellOutput + lines).takeLast(MAX_SHELL_LINES))
+            else copy(computerShellOutput = (computerShellOutput + lines).takeLast(MAX_SHELL_LINES))
+        }
     }
 
     fun clearShellOutput() {
-        setState { copy(shellOutput = listOf()) }
+        setState { if (isShellOnDevice) copy(deviceShellOutput = listOf()) else copy(computerShellOutput = listOf()) }
     }
 
     fun runShellCommand(input: String) {
         val command = input.trim()
         if (command.isEmpty() || state.isShellRunning) return
-        setState { copy(shellHistory = (shellHistory - command + command).takeLast(MAX_SHELL_HISTORY)) }
+        setState {
+            if (isShellOnDevice) copy(deviceShellHistory = (deviceShellHistory - command + command).takeLast(MAX_SHELL_HISTORY))
+            else copy(computerShellHistory = (computerShellHistory - command + command).takeLast(MAX_SHELL_HISTORY))
+        }
         if (command == "clear") {
             clearShellOutput()
             return
@@ -377,7 +388,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         setState { copy(isShellRunning = true) }
         shellJob = launch {
             try {
-                val onLine = { line: String -> appendShellLines(listOf(line)) }
+                val onLine = { line: String -> appendShellLines(listOf(line), onDevice) }
                 val exitCode = if (onDevice && isCd) {
                     val arg = command.removePrefix("cd").trim().ifEmpty { "/sdcard" }
                     val lines = mutableListOf<String>()
@@ -397,12 +408,12 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
                     terminal.runShellStreaming(command, state.shellWorkDir, state.isShellLoadingZsh, onLine)
                         .also { terminal.shellDir?.let { dir -> setState { copy(shellWorkDir = dir) } } }
                 }
-                if (exitCode != 0) appendShellLines(listOf("[exit code $exitCode]"))
+                if (exitCode != 0) appendShellLines(listOf("[exit code $exitCode]"), onDevice)
             } catch (e: CancellationException) {
-                appendShellLines(listOf("[stopped]"))
+                appendShellLines(listOf("[stopped]"), onDevice)
                 throw e
             } catch (e: Exception) {
-                appendShellLines(listOf("Error: ${e.message}"))
+                appendShellLines(listOf("Error: ${e.message}"), onDevice)
             } finally {
                 setState { copy(isShellRunning = false) }
             }
