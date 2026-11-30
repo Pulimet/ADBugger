@@ -1,161 +1,258 @@
 package ui.sections
 
-import ui.theme.MyColors
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.Divider
-import androidx.compose.material.Switch
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import compose.icons.TablerIcons
+import compose.icons.tablericons.Check
+import compose.icons.tablericons.DeviceMobile
+import compose.icons.tablericons.Folder
+import compose.icons.tablericons.Moon
+import compose.icons.tablericons.Palette
 import compose.icons.tablericons.Refresh
+import compose.icons.tablericons.Sun
+import compose.icons.tablericons.Terminal2
+import compose.icons.tablericons.Variable
 import net.alexandroid.adbugger.adbugger.generated.resources.Res
 import net.alexandroid.adbugger.adbugger.generated.resources.settings_desc_check
 import net.alexandroid.adbugger.adbugger.generated.resources.settings_desc_refresh
-import net.alexandroid.adbugger.adbugger.generated.resources.settings_emulators_path
 import net.alexandroid.adbugger.adbugger.generated.resources.settings_env_vars
-import net.alexandroid.adbugger.adbugger.generated.resources.settings_platform_tools
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import pref.preference
 import store.AppStore
+import store.Status
 import terminal.DefaultPath
-import net.alexandroid.adbugger.adbugger.generated.resources.settings_light_theme
-import ui.theme.Dimensions
-import ui.widgets.CardX
+import ui.theme.Motion
+import ui.theme.MyColors
+import ui.theme.hover
+import ui.theme.rememberHoverState
+import ui.widgets.ActionButton
+import ui.widgets.HelpText
+import ui.widgets.Pill
+import ui.widgets.RowIconButton
+import ui.widgets.SectionCard
+import ui.widgets.SegmentedControl
 import ui.widgets.TextFieldX
-import ui.widgets.buttons.BtnIcon
 import ui.widgets.buttons.StatusIcon
-import ui.widgets.list.ListX
+import ui.widgets.list.SearchBox
+import java.awt.Toolkit
+import java.awt.datatransfer.StringSelection
+import java.io.File
 
 @Composable
 fun SettingsPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier.fillMaxSize().padding(top = 8.dp, bottom = 8.dp).verticalScroll(rememberScrollState())
+    ) {
+        SdkPathsCard(model)
+        AppearanceCard()
+        EnvironmentCard(model)
+    }
+}
+
+@Composable
+private fun SdkPathsCard(model: AppStore) {
     var adbPath: String by preference("adbPath", DefaultPath.getPlatformToolsDefaultPath())
     var emulatorPath: String by preference("emulatorPath", DefaultPath.getEmulatorDefaultPath())
 
-    var adbPathTextField by remember { mutableStateOf(TextFieldValue(adbPath)) }
-    var emulatorPathTextField by remember { mutableStateOf(TextFieldValue(emulatorPath)) }
-
-    val list by remember(model.state.environmentVariables) {
-        derivedStateOf {
-            val result = mutableListOf<String>()
-
-            model.state.environmentVariables.forEach {
-                if (it.value.contains(':')) {
-                    result += "--------- START of ${it.key} ------------"
-                    it.value.split(':').forEach { value ->
-                        result += value
-                    }
-                    result += "--------END of ${it.key}---------"
-                } else {
-                    result += "${it.key} => ${it.value}"
-                }
-            }
-            mutableStateOf(result)
+    SectionCard(
+        title = "Android SDK",
+        icon = TablerIcons.Folder,
+        description = "Folders that contain the adb and emulator binaries. Check verifies that ADBugger can run them.",
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 14.dp)) {
+            PathRow(
+                icon = TablerIcons.Terminal2,
+                label = "Platform tools",
+                hint = "Folder with adb",
+                value = adbPath,
+                defaultValue = DefaultPath.getPlatformToolsDefaultPath(),
+                status = model.state.isAdbAccessOk,
+                onChange = { adbPath = it },
+                onCheck = model::checkPlatformTools,
+            )
+            PathRow(
+                icon = TablerIcons.DeviceMobile,
+                label = "Emulator",
+                hint = "Folder with emulator",
+                value = emulatorPath,
+                defaultValue = DefaultPath.getEmulatorDefaultPath(),
+                status = model.state.isEmulatorAccessOk,
+                onChange = { emulatorPath = it },
+                onCheck = model::checkEmulators,
+            )
         }
     }
+}
 
-    CardX(modifier = modifier) {
-        Column(modifier = Modifier.padding(Dimensions.cardPadding).fillMaxSize()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(Res.string.settings_platform_tools),
-                    fontSize = Dimensions.subtitleFontSize,
-                    textAlign = TextAlign.Start,
-                    color = MyColors.textSecondary,
-                    modifier = Modifier.width(200.dp)
-                )
-                TextFieldX(
-                    value = adbPathTextField,
-                    onValueChange = { newText ->
-                        adbPathTextField = newText
-                        adbPath = newText.text
-                    },
-                    padding = PaddingValues(top = 8.dp),
-                    modifier = Modifier.width(400.dp).padding(vertical = 5.dp, horizontal = 4.dp)
-                )
-
-                StatusIcon(
-                    status = model.state.isAdbAccessOk,
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                    onClick = { model.checkPlatformTools() },
-                    description = stringResource(Res.string.settings_desc_check)
-                )
+@Composable
+private fun PathRow(
+    icon: ImageVector,
+    label: String,
+    hint: String,
+    value: String,
+    defaultValue: String,
+    status: Status,
+    onChange: (String) -> Unit,
+    onCheck: () -> Unit,
+) {
+    var field by remember { mutableStateOf(TextFieldValue(value)) }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(icon, null, tint = MyColors.textSecondary, modifier = Modifier.size(18.dp))
+        Column(Modifier.width(130.dp)) {
+            Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MyColors.textPrimary)
+            HelpText(hint)
+        }
+        TextFieldX(
+            value = field,
+            onValueChange = {
+                field = it
+                onChange(it.text)
+            },
+            modifier = Modifier.weight(1f),
+        )
+        if (field.text != defaultValue) {
+            RowIconButton(TablerIcons.Refresh, "Reset to default", {
+                field = TextFieldValue(defaultValue)
+                onChange(defaultValue)
+            })
+        }
+        StatusIcon(status = status, onClick = onCheck, description = stringResource(Res.string.settings_desc_check))
+        Box(Modifier.width(78.dp)) {
+            when (status) {
+                Status.OK -> Pill("Found", MyColors.ok)
+                Status.FAIL -> Pill("Not found", MyColors.fail)
+                Status.UNKNOWN -> Pill("Not checked", MyColors.textMuted)
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(Res.string.settings_emulators_path),
-                    fontSize = Dimensions.subtitleFontSize,
-                    textAlign = TextAlign.Start,
-                    color = MyColors.textSecondary,
-                    modifier = Modifier.width(200.dp)
-                )
-                TextFieldX(
-                    value = emulatorPathTextField,
-                    onValueChange = { newText ->
-                        emulatorPathTextField = newText
-                        emulatorPath = newText.text
-                    },
-                    padding = PaddingValues(top = 8.dp),
-                    modifier = Modifier.width(400.dp).padding(vertical = 5.dp, horizontal = 4.dp)
-                )
-                StatusIcon(
-                    status = model.state.isEmulatorAccessOk,
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                    onClick = { model.checkEmulators() },
-                    description = stringResource(Res.string.settings_desc_check)
-                )
-            }
+        }
+        ActionButton(stringResource(Res.string.settings_desc_check), TablerIcons.Check, onCheck)
+    }
+}
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(Res.string.settings_light_theme),
-                    fontSize = Dimensions.subtitleFontSize,
-                    color = MyColors.textSecondary,
-                    modifier = Modifier.width(200.dp)
-                )
-                Switch(
-                    checked = MyColors.isLight,
-                    onCheckedChange = { MyColors.isLight = it },
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
-            }
-
-            Divider(thickness = 1.dp)
-
-            Text(
-                text = stringResource(Res.string.settings_env_vars),
-                fontSize = Dimensions.titleFontSize,
-                textAlign = TextAlign.Center,
-                color = MyColors.textSecondary,
-                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
+@Composable
+private fun AppearanceCard() {
+    SectionCard(
+        title = "Appearance",
+        icon = TablerIcons.Palette,
+        description = "Choose the color theme for the whole app.",
+        modifier = Modifier.fillMaxWidth(),
+        trailing = {
+            SegmentedControl(
+                options = listOf(TablerIcons.Moon to "Dark", TablerIcons.Sun to "Light"),
+                selectedIndex = if (MyColors.isLight) 1 else 0,
+                onSelect = { MyColors.isLight = it == 1 },
             )
-            if (list.value.isNotEmpty()) {
-                ListX(list.value)
-            } else {
-                BtnIcon(
-                    icon = TablerIcons.Refresh,
-                    description = stringResource(Res.string.settings_desc_refresh),
-                    onClick = { model.onGetEnvironmentVariables() }
-                )
-            }
+        }
+    )
+}
 
+@Composable
+private fun EnvironmentCard(model: AppStore) {
+    val variables = model.state.environmentVariables
+    var query by remember { mutableStateOf("") }
+    val filtered = remember(variables, query) {
+        variables.entries
+            .sortedBy { it.key }
+            .filter { query.isEmpty() || it.key.contains(query, true) || it.value.contains(query, true) }
+    }
+
+    LaunchedEffect(Unit) {
+        if (variables.isEmpty()) model.onGetEnvironmentVariables()
+    }
+
+    SectionCard(
+        title = stringResource(Res.string.settings_env_vars),
+        icon = TablerIcons.Variable,
+        description = "What ADBugger sees when it runs commands. Click a row to copy it as KEY=value.",
+        badge = if (variables.isEmpty()) "" else "${variables.size}",
+        modifier = Modifier.fillMaxWidth(),
+        trailing = {
+            SearchBox(query, { query = it }, Modifier.width(200.dp), placeholder = "Filter")
+            Spacer(Modifier.width(8.dp))
+            ActionButton(stringResource(Res.string.settings_desc_refresh), TablerIcons.Refresh, model::onGetEnvironmentVariables)
+        }
+    ) {
+        Column(Modifier.padding(top = 12.dp)) {
+            when {
+                variables.isEmpty() -> HelpText("Loading environment variables...")
+                filtered.isEmpty() -> HelpText("No variables match \"$query\".")
+                else -> filtered.forEachIndexed { index, (key, value) ->
+                    if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(MyColors.border))
+                    EnvRow(key, value)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EnvRow(key: String, value: String) {
+    val hover = rememberHoverState()
+    val bg by animateColorAsState(if (hover.isHovered) MyColors.bgHover else Color.Transparent, Motion.fast())
+    val entries = if (key.endsWith("PATH") && value.contains(File.pathSeparator)) {
+        value.split(File.pathSeparator).filter { it.isNotBlank() }
+    } else {
+        listOf(value)
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(6.dp))
+            .background(bg)
+            .hover(hover)
+            .clickable { Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection("$key=$value"), null) }
+            .padding(horizontal = 8.dp, vertical = 6.dp)
+    ) {
+        Text(
+            key,
+            color = MyColors.accent2,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 12.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.width(220.dp).padding(end = 12.dp)
+        )
+        Column(Modifier.weight(1f)) {
+            entries.forEach {
+                Text(it, color = MyColors.textPrimary, fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 17.sp)
+            }
         }
     }
 }
