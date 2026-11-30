@@ -1,6 +1,7 @@
 # Changelog
 
 - 2026-11-30: Release 1.0.6.
+- 2026-11-30: Screen recording: a Record/Stop button in the top bar and tray runs `adb shell screenrecord` on the selected targets (up to 180 seconds), then pulls the MP4 to the Desktop.
 - 2026-11-30: Theme switching: added a light theme. Toggle it in Settings; the choice is saved. Colors now come from switchable palettes in `MyColors`, and hardcoded white/gray text colors were replaced with theme tokens.
 - 2026-11-30: Input page: send taps and swipes (pixel coordinates, swipe duration) to the selected targets via `input tap` and `input swipe`. A phone-shaped card sends a tap on click and a swipe on drag, scaled to the device resolution (editable, default 1080x2400).
 - 2026-11-30: Modern UI redesign: new dark theme and design tokens (colors, dimensions, motion), grouped and collapsible sidebar with sliding indicator, grouped top bar actions, new status bar, segmented tabs, restyled tables, fields and buttons, animated page transitions and hover/press feedback. README screenshots added under `docs/screenshots/`.

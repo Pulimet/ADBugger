@@ -81,7 +81,8 @@ Tabs: **Properties**, **Features**.
 
 ## Desktop integration
 
-- **Top bar:** logo, grouped device actions (navigation keys, settings, power, day and night mode, snapshot), toggles for Input forwarding and Logs; menu bar with Exit (`TopMenuBar.kt`).
-- **System tray:** Basic Controls, Package Commands, Show/Hide window, Quit (`Tray.kt`).
+- **Screen recording:** the top bar Record button (also in the tray) runs `screenrecord` on the selected targets (all connected devices if none selected), up to 180 seconds (Android limit). Stop ends it early; the MP4 is pulled to the Desktop and removed from the device.
+- **Top bar:** logo, grouped device actions (navigation keys, settings, power, day and night mode, snapshot, screen recording), toggles for Input forwarding and Logs; menu bar with Exit (`TopMenuBar.kt`).
+- **System tray:** Basic Controls, Package Commands, Record/Stop, Show/Hide window, Quit (`Tray.kt`).
 - Window position persistence (`WindowPosition.kt`).
 - Packaging: DMG (macOS) and MSI (Windows) via Gradle; release workflow in `.github/workflows/release.yml`.
