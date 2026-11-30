@@ -48,6 +48,7 @@ import net.alexandroid.adbugger.adbugger.generated.resources.logcat_label_tag_
 import net.alexandroid.adbugger.adbugger.generated.resources.logcat_text_no_logs_yet
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import model.CrashDetector
 import store.AppStore
 import terminal.commands.LogcatCommands
 import ui.theme.Dimensions
@@ -83,7 +84,7 @@ fun LogcatPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
         SectionCard(
             title = "Logcat",
             icon = TablerIcons.Bug,
-            description = "Stream device logs, filtered by buffer, level and tag. Click a line to copy it.",
+            description = "Stream device logs, filtered by buffer, level and tag. Click a line to copy it. Crashes and ANRs are marked, notify the tray, and copy their whole stack trace on click.",
             modifier = Modifier.fillMaxWidth(),
             trailing = {
                 if (isRunning) {
@@ -178,6 +179,8 @@ fun LogcatPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
             emptyHint = "Press Start to stream logs, or Listen for activities to capture am start commands.",
             onClear = model::clearLocalLogcatLogs,
             lineColor = ::logcatLineColor,
+            lineMarked = { CrashDetector.detect(it) != null },
+            lineCopyText = CrashDetector::copyText,
             status = { if (isListening) Pill("Listening for activities", MyColors.accent2) },
             modifier = Modifier.weight(1f),
         )

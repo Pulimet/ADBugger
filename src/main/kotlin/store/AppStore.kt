@@ -21,6 +21,7 @@ import model.Annotation
 import model.Annotator
 import model.AnimationScale
 import model.DeveloperOption
+import model.CrashDetector
 import model.DeviceInfo
 import model.Simulation
 import model.ExtraType
@@ -1527,10 +1528,27 @@ class AppStore(
         setState { copy(logcatLogs = arrayListOf()) }
     }
 
+    private var pendingCrash = false
+
     private fun onNewLogcatLine(line: String) {
+        detectCrash(line)
         val newList = ArrayList(state.logcatLogs)
         newList.add(line)
         setState { copy(logcatLogs = newList) }
+    }
+
+    /** A crash header names no app, so the notice waits for the `Process:` line right after it. */
+    private fun detectCrash(line: String) {
+        val kind = CrashDetector.detect(line)
+        if (kind == CrashDetector.Kind.ANR) {
+            notify("App not responding", "${CrashDetector.processOf(line) ?: "An app"} has an ANR", true)
+        } else if (kind == CrashDetector.Kind.CRASH) {
+            pendingCrash = true
+        } else if (pendingCrash) {
+            pendingCrash = false
+            val process = CrashDetector.processOf(line)
+            notify("App crashed", if (process != null) "$process crashed" else "FATAL EXCEPTION in logcat", true)
+        }
     }
 
     fun clearTargetLogcatLogs() {

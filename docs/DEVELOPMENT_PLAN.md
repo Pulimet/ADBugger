@@ -96,7 +96,7 @@ Current state: `playMacro` runs each step through `CommandLauncher.runAdbShell`,
     - Emulator `network speed/delay` via console, toggle mobile data and Wi-Fi (`svc data/wifi`), HTTP proxy (`settings put global http_proxy`).
 24. ✅ **Locale, time and battery simulation**
     - Change locale, timezone and date; `dumpsys battery set level/unplug/reset`.
-25. **Logcat crash detector**
+25. ✅ **Logcat crash detector**
     - Watch for `FATAL EXCEPTION` and `ANR in`; highlight in Logcat, tray notification, copy stack trace.
 26. **Intent builder**
     - Full `am start` and `am broadcast` editor: action, data, category, flags, extras; save intents like deep links.

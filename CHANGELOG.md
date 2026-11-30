@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Logcat: crash detector. `FATAL EXCEPTION` and `ANR in <package>` lines are highlighted, the whole stack trace is copied when you copy such a line, and a tray notice names the crashed or unresponsive app.
 - Misc: new Locale, time and battery card. Set the language (`system_locales`), time zone and date/time (`cmd alarm`, turning automatic time off, with a button to go back), and simulate the battery level, unplugged state and reset (`dumpsys battery`). Invalid input is checked and only logged.
 - Misc: new Network simulation card with mobile data on/off (`svc data`), emulator network speed and latency presets (sent to the emulator console with `adb emu network`, real devices are skipped), and an HTTP proxy field with Apply and Remove.
 - Misc: new Developer options card with On/Off buttons for Show taps, Pointer location, Layout bounds, GPU overdraw and Don't keep activities, plus animation scale presets (Off, 0.5x, 1x, 2x, 5x) that set the window, transition and animator scales together.

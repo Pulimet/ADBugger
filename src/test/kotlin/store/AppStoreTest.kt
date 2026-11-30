@@ -1072,4 +1072,27 @@ class AppStoreTest {
         coVerify(exactly = 0) { terminal.runShell(t, match { it.contains("reboot") || it.contains("level 500") }) }
         assertEquals(3, logsList.count { it.startsWith("Invalid") })
     }
+
+    @Test
+    fun `logcat crash and ANR lines send tray notices`() = run {
+        selectTarget()
+        coEvery { terminal.logcat("S1", "b", "f", "V", "t", any()) } coAnswers {
+            val onLine = arg<(String) -> Unit>(5)
+            onLine("E AndroidRuntime: FATAL EXCEPTION: main")
+            onLine("E AndroidRuntime: Process: com.example.app, PID: 1")
+        }
+        store.startStopLogcat("b", "f", "V", "t")
+        advanceUntilIdle()
+        assertEquals("com.example.app crashed", store.state.trayNotice?.message)
+        assertTrue(store.state.trayNotice!!.isError)
+
+        store.startStopLogcat("b", "f", "V", "t")
+        coEvery { terminal.logcat("S1", "b", "f", "V", "t", any()) } coAnswers {
+            arg<(String) -> Unit>(5).invoke("E ActivityManager: ANR in com.example.app (x)")
+        }
+        store.clearTrayNotice()
+        store.startStopLogcat("b", "f", "V", "t")
+        advanceUntilIdle()
+        assertEquals("App not responding", store.state.trayNotice?.title)
+    }
 }

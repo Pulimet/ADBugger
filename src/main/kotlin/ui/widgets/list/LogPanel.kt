@@ -75,7 +75,8 @@ import java.awt.datatransfer.StringSelection
 /**
  * Terminal-style log viewer: a header with title, line count, search, copy and clear,
  * followed by a scrolling list that keeps following new lines while the user is at the bottom.
- * Clicking a line copies it. [lineColor] colors each line, for example by log level.
+ * Clicking a line copies it, or what [lineCopyText] returns. [lineColor] colors each line, for example by log level,
+ * and [lineMarked] gives a line a warning background.
  */
 @Composable
 fun LogPanel(
@@ -87,6 +88,8 @@ fun LogPanel(
     modifier: Modifier = Modifier,
     emptyHint: String = "",
     lineColor: (String) -> Color = { MyColors.textPrimary },
+    lineMarked: (String) -> Boolean = { false },
+    lineCopyText: (lines: List<String>, line: String) -> String = { _, line -> line },
     status: @Composable RowScope.() -> Unit = {},
 ) {
     var query by remember { mutableStateOf("") }
@@ -159,7 +162,7 @@ fun LogPanel(
                         state = listState,
                         modifier = Modifier.fillMaxSize().padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp)
                     ) {
-                        itemsIndexed(filtered) { _, line -> LogLine(line, query, lineColor(line)) }
+                        itemsIndexed(filtered) { _, line -> LogLine(line, query, lineColor(line), lineMarked(line)) { lineCopyText(lines, line) } }
                     }
                     VerticalScrollbar(
                         modifier = Modifier.align(Alignment.CenterEnd).padding(vertical = 4.dp, horizontal = 2.dp),
@@ -186,9 +189,16 @@ private val logTextStyle
     get() = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 17.sp)
 
 @Composable
-private fun LogLine(line: String, query: String, color: Color) {
+private fun LogLine(line: String, query: String, color: Color, marked: Boolean, copyText: () -> String) {
     val hover = rememberHoverState()
-    val bg by animateColorAsState(if (hover.isHovered) MyColors.bgHover else Color.Transparent, Motion.fast())
+    val bg by animateColorAsState(
+        when {
+            hover.isHovered -> MyColors.bgHover
+            marked -> MyColors.fail.copy(alpha = 0.18f)
+            else -> Color.Transparent
+        },
+        Motion.fast()
+    )
     SelectionContainer {
         Text(
             text = highlight(line, query),
@@ -199,7 +209,7 @@ private fun LogLine(line: String, query: String, color: Color) {
                 .clip(RoundedCornerShape(6.dp))
                 .background(bg)
                 .hover(hover)
-                .clickable { Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(line), null) }
+                .clickable { Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(copyText()), null) }
                 .padding(horizontal = 8.dp, vertical = 2.dp),
         )
     }

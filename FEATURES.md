@@ -92,6 +92,7 @@ Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**.
 ### Logcat
 - Start and stop logcat streaming with buffer, format, level, tag and search filters.
 - Copy all, clear view, clear device logcat.
+- Crash detector: crashes (`FATAL EXCEPTION`) and ANRs are highlighted, copying one copies the whole stack trace, and a tray notice shows the app name.
 - Save logs and save bugreport to file.
 - Listen to or stop listening to activity changes.
 
