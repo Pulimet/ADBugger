@@ -34,7 +34,7 @@ ADBugger is a desktop tool for debugging and QA of Android devices and emulators
 ./gradlew packageMsi  # Windows installer
 ```
 
-Dependency upgrade history: [DEPENDENCY_UPDATE_PLAN.md](DEPENDENCY_UPDATE_PLAN.md).
+Changelog: see [CHANGELOG.md](CHANGELOG.md).
 
 <img width="600" alt="image" src="https://github.com/user-attachments/assets/500e92a4-384d-4876-adf9-6217af81ad85">
 

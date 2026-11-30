@@ -21,7 +21,7 @@ This guide outlines how you can contribute to the ADBugger project on GitHub.
 **Build and Test**
 
 * Run the app with `./gradlew run` and build with `./gradlew build` before opening a pull request.
-* Dependency versions live in `gradle.properties` (Kotlin, Compose) and `build.gradle.kts` (libraries). See [DEPENDENCY_UPDATE_PLAN.md](DEPENDENCY_UPDATE_PLAN.md).
+* Dependency versions live in `gradle/libs.versions.toml` (libraries) and `gradle.properties` (Kotlin, Compose).
 
 **Coding Style**
 
