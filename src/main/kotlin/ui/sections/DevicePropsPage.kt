@@ -22,7 +22,12 @@ import androidx.compose.ui.unit.dp
 import compose.icons.TablerIcons
 import compose.icons.tablericons.Refresh
 import net.alexandroid.adbugger.adbugger.generated.resources.Res
+import net.alexandroid.adbugger.adbugger.generated.resources.device_feature
+import net.alexandroid.adbugger.adbugger.generated.resources.device_get_features
 import net.alexandroid.adbugger.adbugger.generated.resources.device_get_props
+import net.alexandroid.adbugger.adbugger.generated.resources.device_search_features
+import net.alexandroid.adbugger.adbugger.generated.resources.device_tab_features
+import net.alexandroid.adbugger.adbugger.generated.resources.device_tab_props
 import net.alexandroid.adbugger.adbugger.generated.resources.device_property
 import net.alexandroid.adbugger.adbugger.generated.resources.device_props
 import net.alexandroid.adbugger.adbugger.generated.resources.device_search
@@ -35,9 +40,69 @@ import ui.widgets.CardX
 import ui.widgets.SearchView
 import ui.widgets.Table
 import ui.widgets.buttons.BtnIcon
+import ui.widgets.tabs.Tabs
 
 @Composable
-fun DevicePropsPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
+fun DevicePropsPage(modifier: Modifier = Modifier) {
+    CardX(modifier = modifier) {
+        Column(modifier = Modifier.padding(Dimensions.cardPadding).fillMaxSize()) {
+            Tabs(
+                listOf(
+                    stringResource(Res.string.device_tab_props),
+                    stringResource(Res.string.device_tab_features)
+                ),
+                saveSelectedTabKey = "deviceTab"
+            ) {
+                when (it) {
+                    0 -> DevicePropsTab()
+                    1 -> DeviceFeaturesTab()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeviceFeaturesTab(model: AppStore = koinInject()) {
+    var textState by remember { mutableStateOf("") }
+    val list by remember(model.state.deviceFeatures) {
+        derivedStateOf { model.state.deviceFeatures.map { listOf(it) } }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            if (model.state.deviceFeatures.isNotEmpty()) {
+                SearchView(
+                    isButtonVisible = false,
+                    label = stringResource(Res.string.device_search_features)
+                ) {
+                    textState = it
+                }
+                Table(
+                    columns = 1,
+                    headerTitlesList = listOf(stringResource(Res.string.device_feature)),
+                    tableList = list,
+                    weightList = listOf(1f),
+                    copyColumnsList = listOf(0),
+                    filter = textState
+                )
+            }
+        }
+        BtnIcon(
+            icon = TablerIcons.Refresh,
+            description = stringResource(Res.string.device_get_features),
+            modifier = if (model.state.deviceFeatures.isEmpty()) {
+                Modifier.align(Alignment.Center)
+            } else {
+                Modifier.align(Alignment.BottomEnd).padding(16.dp)
+            },
+            onClick = { model.onGetDeviceFeatures() }
+        )
+    }
+}
+
+@Composable
+private fun DevicePropsTab(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
     var textState by remember { mutableStateOf("") }
 
     val list by remember(model.state.deviceProps) {
@@ -65,8 +130,8 @@ fun DevicePropsPage(modifier: Modifier = Modifier, model: AppStore = koinInject(
         }
     }
 
-    CardX(modifier = modifier) {
-        Column(modifier = Modifier.padding(Dimensions.cardPadding).fillMaxSize()) {
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
             Text(
                 text = stringResource(Res.string.device_props),
                 fontSize = Dimensions.titleFontSize,

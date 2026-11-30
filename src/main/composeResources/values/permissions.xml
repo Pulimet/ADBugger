@@ -1,5 +1,6 @@
 <resources>
     <string name="permissions_label_permission">Permission</string>
+    <string name="permissions_example">Example: CAMERA or android.permission.CAMERA (the android.permission. prefix is removed automatically)</string>
     <string name="permissions_btn_add">Add</string>
     <string name="permissions_btn_remove">Remove</string>
     <string name="permissions_btn_remove_all">Remove all</string>

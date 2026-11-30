@@ -68,6 +68,7 @@ fun LauncherPackagesTab(model: AppStore = koinInject()) {
                     selectedActivity = newText
                 },
                 label = stringResource(Res.string.packages_label_selected_activity),
+                saveValueKey = "launchComponent_${model.state.selectedPackage}".take(80),
                 modifier = Modifier.weight(1f),
                 padding = PaddingValues(top = 6.dp)
             )

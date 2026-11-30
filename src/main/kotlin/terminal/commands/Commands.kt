@@ -8,6 +8,7 @@ object Commands {
 
     // Props
     fun getDeviceProps() = "getprop"
+    fun getDeviceFeatures() = "pm list features"
 
     // Monkey
     fun getLaunchCommand(packageName: String) =

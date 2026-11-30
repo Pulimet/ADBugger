@@ -27,6 +27,7 @@ import net.alexandroid.adbugger.adbugger.generated.resources.permissions_btn_rem
 import net.alexandroid.adbugger.adbugger.generated.resources.permissions_btn_show_granted
 import net.alexandroid.adbugger.adbugger.generated.resources.permissions_column_titles
 import net.alexandroid.adbugger.adbugger.generated.resources.permissions_label_permission
+import net.alexandroid.adbugger.adbugger.generated.resources.permissions_example
 import net.alexandroid.adbugger.adbugger.generated.resources.permissions_list
 import net.alexandroid.adbugger.adbugger.generated.resources.permissions_search_permissions
 import org.jetbrains.compose.resources.stringArrayResource
@@ -37,6 +38,7 @@ import ui.theme.Dimensions
 import ui.widgets.CardX
 import ui.widgets.SearchView
 import ui.widgets.Table
+import ui.widgets.TextExample
 import ui.widgets.TextFieldAuto
 import ui.widgets.buttons.BtnWithText
 
@@ -116,6 +118,10 @@ fun PermissionsPage(
                     width = Dimensions.permissionsCommandsBtnWidth,
                 )
             }
+            TextExample(
+                stringResource(Res.string.permissions_example),
+                modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
+            )
             if (model.state.permissions.isNotEmpty()) {
                 SearchView(
                     isButtonVisible = false,

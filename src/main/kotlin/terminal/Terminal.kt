@@ -12,6 +12,7 @@ import terminal.commands.Commands
 import terminal.commands.ContentCommands
 import terminal.commands.DumpsysCommands
 import terminal.commands.EmulatorCommands
+import terminal.process.ProcessCreation
 import terminal.commands.ForwardReverseCommands
 import terminal.commands.InputCommands
 import terminal.commands.LogcatCommands
@@ -129,11 +130,11 @@ class Terminal(private val launcher: CommandLauncher) {
             .filter { !it.contains("crashdata", ignoreCase = true) }
 
     suspend fun launchEmulator(emulatorName: String, params: RunEmulatorParams) {
-        launcher.run(EmulatorCommands.getLaunchEmulator(emulatorName, params), emulatorPath)
+        launcher.runDetached(EmulatorCommands.getLaunchEmulator(emulatorName, params), emulatorPath)
     }
 
     suspend fun wipeAndLaunchEmulator(emulatorName: String) {
-        launcher.run(EmulatorCommands.getWipeDataEmulatorByName(emulatorName), emulatorPath)
+        launcher.runDetached(EmulatorCommands.getWipeDataEmulatorByName(emulatorName), emulatorPath)
     }
 
     suspend fun checkPlatformTools() =
@@ -155,7 +156,12 @@ class Terminal(private val launcher: CommandLauncher) {
     }
 
     suspend fun installApk(pathApk: String, selectedTarget: List<String>) {
-        launcher.runAdb(selectedTarget, ApkCommands.getAdbInstall(pathApk))
+        launcher.runAdb(
+            selectedTarget,
+            ApkCommands.getAdbInstall(pathApk),
+            printResults = true,
+            timeoutSeconds = ProcessCreation.INSTALL_TIMEOUT_SECONDS
+        )
     }
 
     suspend fun reverseList(selectedTarget: List<String>) {
@@ -402,6 +408,9 @@ class Terminal(private val launcher: CommandLauncher) {
     suspend fun getDeviceProps(selectedTarget: String) =
         launcher.runAdbShellCommand(selectedTarget, Commands.getDeviceProps())
 
+    suspend fun getDeviceFeatures(selectedTarget: String) =
+        launcher.runAdbShellCommand(selectedTarget, Commands.getDeviceFeatures())
+
     suspend fun testLaunch(
         selectedTargetsList: List<String>,
         selectedActivity: String,
@@ -442,7 +451,11 @@ class Terminal(private val launcher: CommandLauncher) {
     }
 
     suspend fun adbConnect(ip: String, port: String) {
-        launcher.run(Commands.getAdbConnect(ip, port), printResults = true)
+        launcher.run(
+            Commands.getAdbConnect(ip, port),
+            printResults = true,
+            timeoutSeconds = ProcessCreation.NETWORK_TIMEOUT_SECONDS
+        )
     }
 
     suspend fun adbDisconnect(ip: String, port: String) {
@@ -450,7 +463,11 @@ class Terminal(private val launcher: CommandLauncher) {
     }
 
     suspend fun adbPair(ip: String, port: String, code: String) {
-        launcher.run(Commands.getAdbPair(ip, port, code), printResults = true)
+        launcher.run(
+            Commands.getAdbPair(ip, port, code),
+            printResults = true,
+            timeoutSeconds = ProcessCreation.NETWORK_TIMEOUT_SECONDS
+        )
     }
 
     suspend fun getDeviceIp(selectedTargetsList: List<String>) {

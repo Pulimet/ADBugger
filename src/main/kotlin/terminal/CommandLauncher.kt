@@ -4,6 +4,7 @@ import model.TargetInfo
 import pref.preference
 import terminal.commands.Commands
 import terminal.process.Cmd
+import terminal.process.ProcessCreation
 
 class CommandLauncher(private val cmd: Cmd) {
     private var adbPath: String by preference("adbPath", DefaultPath.getPlatformToolsDefaultPath())
@@ -17,11 +18,14 @@ class CommandLauncher(private val cmd: Cmd) {
     }
 
     suspend fun devicesInfo() =
-        run(Commands.getDeviceList()).drop(1).dropLast(1).map {
-            // For case I need it later
-            // val avdName = launchShellCommand(it.serial, "getprop ro.boot.qemu.avd_name").stdout.toString().trim()
-            val serialAndType = it.split("\\s+".toRegex())
-            TargetInfo(serialAndType[0], serialAndType[1])
+        run(Commands.getDeviceList()).mapNotNull {
+            // Skips headers, daemon messages and blank lines. Network serials look like 192.168.1.5:5555
+            val serialAndType = it.trim().split("\\s+".toRegex())
+            if (serialAndType.size >= 2 && !it.startsWith("*") && !it.startsWith("List of devices")) {
+                TargetInfo(serialAndType[0], serialAndType[1])
+            } else {
+                null
+            }
         }.also { updateTargets(it) }
 
 
@@ -29,23 +33,27 @@ class CommandLauncher(private val cmd: Cmd) {
     suspend fun run(
         command: String,
         path: String = adbPath,
-        printResults: Boolean = false
+        printResults: Boolean = false,
+        timeoutSeconds: Long = ProcessCreation.DEFAULT_TIMEOUT_SECONDS
     ): List<String> {
-        return cmd.execute(command, log, path).also { printResults(printResults, it) }
+        return cmd.execute(command, log, path, timeoutSeconds).also { printResults(printResults, it) }
     }
+
+    suspend fun runDetached(command: String, path: String = adbPath) = cmd.launchDetached(command, log, path)
 
     // - Launch regular adb  commands
     suspend fun runAdb(
         selectedTargetsList: List<String>,
         command: String,
         path: String = adbPath,
-        printResults: Boolean = false
+        printResults: Boolean = false,
+        timeoutSeconds: Long = ProcessCreation.DEFAULT_TIMEOUT_SECONDS
     ) {
         if (selectedTargetsList.isEmpty()) {
-            runAdbOnAllDevices(command, path, printResults)
+            runAdbOnAllDevices(command, path, printResults, timeoutSeconds)
         } else {
             selectedTargetsList.forEach {
-                runAdbCommand(it, command, path, printResults)
+                runAdbCommand(it, command, path, printResults, timeoutSeconds)
             }
         }
     }
@@ -53,10 +61,11 @@ class CommandLauncher(private val cmd: Cmd) {
     private suspend fun runAdbOnAllDevices(
         command: String,
         path: String = adbPath,
-        printResults: Boolean = false
+        printResults: Boolean = false,
+        timeoutSeconds: Long = ProcessCreation.DEFAULT_TIMEOUT_SECONDS
     ) {
         devicesInfo().forEach {
-            runAdbCommand(it.serial, command, path, printResults)
+            runAdbCommand(it.serial, command, path, printResults, timeoutSeconds)
         }
     }
 
@@ -64,11 +73,14 @@ class CommandLauncher(private val cmd: Cmd) {
         serial: String,
         command: String,
         path: String = adbPath,
-        printResults: Boolean = false
+        printResults: Boolean = false,
+        timeoutSeconds: Long = ProcessCreation.DEFAULT_TIMEOUT_SECONDS
     ): List<String> {
         val commandToExecute = "adb -s $serial $command"
-        log(commandToExecute)
-        return cmd.execute(commandToExecute, null, path).also { printResults(printResults, it) }
+        // Long running commands log through Cmd so timeouts and partial output are visible
+        val verbose = timeoutSeconds != ProcessCreation.DEFAULT_TIMEOUT_SECONDS
+        if (!verbose) log(commandToExecute)
+        return cmd.execute(commandToExecute, if (verbose) log else null, path, timeoutSeconds).also { printResults(printResults, it) }
     }
 
     // - Launch adb shell commands

@@ -89,6 +89,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         val isAdbAccessOk: Status = Status.UNKNOWN,
         val isEmulatorAccessOk: Status = Status.UNKNOWN,
         val deviceProps: List<String> = listOf(),
+        val deviceFeatures: List<String> = listOf(),
         val permissions: List<String> = listOf(),
         val launchExtras: List<Extras> = listOf()
     )
@@ -646,6 +647,20 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         launch {
             val props = terminal.getDeviceProps(state.selectedTargetsList[0])
             setState { copy(deviceProps = props) }
+        }
+    }
+
+    fun onGetDeviceFeatures() {
+        if (state.selectedTargetsList.size != 1) {
+            log("Please select only one target to get device features")
+            return
+        }
+        launch {
+            val features = terminal.getDeviceFeatures(state.selectedTargetsList[0])
+                .map { it.trim().removePrefix("feature:") }
+                .filter { it.isNotEmpty() }
+                .sorted()
+            setState { copy(deviceFeatures = features) }
         }
     }
 

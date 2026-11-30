@@ -4,4 +4,9 @@
     <string name="device_property">Property</string>
     <string name="device_value">Value</string>
     <string name="device_get_props">Get Props</string>
+    <string name="device_tab_props">Properties</string>
+    <string name="device_tab_features">Features</string>
+    <string name="device_search_features">Search features...</string>
+    <string name="device_feature">Feature</string>
+    <string name="device_get_features">Get Features</string>
 </resources>

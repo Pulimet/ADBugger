@@ -10,23 +10,58 @@ import java.io.InputStreamReader
 import java.util.concurrent.TimeUnit
 
 class ProcessCreation {
-    fun createProcessAndWaitForResult(path: String = "", command: String = "", log: ((String) -> Unit)?): Process {
+    companion object {
+        const val DEFAULT_TIMEOUT_SECONDS = 5L
+        const val INSTALL_TIMEOUT_SECONDS = 300L
+        const val NETWORK_TIMEOUT_SECONDS = 30L
+    }
+
+    fun createProcessAndWaitForResult(
+        path: String = "",
+        command: String = "",
+        log: ((String) -> Unit)?,
+        timeoutSeconds: Long = DEFAULT_TIMEOUT_SECONDS
+    ): Process {
         val processBuilder: ProcessBuilder = createProcessBuilder(path + command)
         val process = processBuilder.start()
         try {
-            // Wait for the process to finish, or until 5 seconds have passed
-            val finished = process.waitFor(5, TimeUnit.SECONDS)
-            if (!finished) {
-                // Process did not finish within 5 seconds, so destroy it
-                process.destroy()
-                log?.invoke("Process timed out after 5 seconds")
-                throw RuntimeException("Process timed out after 5 seconds")
+            if (!process.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
+                val partialOutput = readAvailable(process)
+                process.destroyForcibly()
+                log?.invoke("Process timed out after $timeoutSeconds seconds")
+                if (partialOutput.isNotEmpty()) {
+                    log?.invoke("Output before timeout:")
+                    partialOutput.forEach { log?.invoke(">>> $it") }
+                }
+                throw RuntimeException("Process timed out after $timeoutSeconds seconds")
             }
         } catch (e: InterruptedException) {
             Thread.currentThread().interrupt()
         }
         return process
     }
+
+    // Starts a long running process (like the emulator) without waiting for it or killing it
+    fun launchDetached(path: String, command: String) {
+        val process = createProcessBuilder(path + command).apply {
+            redirectErrorStream(true)
+        }.start()
+        Thread {
+            runCatching {
+                BufferedReader(InputStreamReader(process.inputStream)).use { r ->
+                    r.lineSequence().forEach { println(it) }
+                }
+            }
+        }.apply { isDaemon = true }.start()
+    }
+
+    private fun readAvailable(process: Process): List<String> = runCatching {
+        listOf(process.inputStream, process.errorStream).flatMap { stream ->
+            val bytes = ByteArray(stream.available())
+            val read = stream.read(bytes)
+            if (read > 0) String(bytes, 0, read).lines().filter { it.isNotBlank() } else emptyList()
+        }
+    }.getOrDefault(emptyList())
 
     suspend fun executeAndGetData(
         pathAndCommand: String,

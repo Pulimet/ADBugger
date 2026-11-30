@@ -58,7 +58,14 @@ jobs:
           add-job-summary: on-failure
           add-job-summary-as-pr-comment: on-failure
 
-      - run: ./gradlew --stacktrace --scan packageReleaseDmg  # Runs the Gradle task to create a release version of DMG file
+      - name: Package release DMG
+        # Signing and notarization run only when MACOS_SIGN_IDENTITY is set (certificate must be in the runner keychain)
+        env:
+          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          MACOS_NOTARIZATION_APPLE_ID: ${{ secrets.MACOS_NOTARIZATION_APPLE_ID }}
+          MACOS_NOTARIZATION_PASSWORD: ${{ secrets.MACOS_NOTARIZATION_PASSWORD }}
+          MACOS_NOTARIZATION_TEAM_ID: ${{ secrets.MACOS_NOTARIZATION_TEAM_ID }}
+        run: ./gradlew --stacktrace --scan packageReleaseDmg
 
 
       - name: Upload DMG Artifact

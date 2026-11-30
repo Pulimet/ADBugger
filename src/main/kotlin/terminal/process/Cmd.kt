@@ -11,18 +11,37 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
 
 class Cmd(private val processCreation: ProcessCreation) {
-    suspend fun execute(command: String, log: ((String) -> Unit)?, path: String) =
+    suspend fun execute(
+        command: String,
+        log: ((String) -> Unit)?,
+        path: String,
+        timeoutSeconds: Long = ProcessCreation.DEFAULT_TIMEOUT_SECONDS
+    ) = withContext(Dispatchers.IO) {
+        executeAndWait(command, log, path, timeoutSeconds)
+    }
+
+    suspend fun launchDetached(command: String, log: ((String) -> Unit)?, path: String) =
         withContext(Dispatchers.IO) {
-            executeAndWait(command, log, path)
+            log?.invoke(command)
+            try {
+                processCreation.launchDetached(path, command)
+            } catch (e: IOException) {
+                log?.invoke("Error executing command: $command (${e.message})")
+            }
         }
 
-    private suspend fun executeAndWait(command: String, log: ((String) -> Unit)?, path: String) =
+    private suspend fun executeAndWait(
+        command: String,
+        log: ((String) -> Unit)?,
+        path: String,
+        timeoutSeconds: Long
+    ) =
         suspendCoroutine { continuation ->
             val result = try {
                 println("Invoking command: $command")
                 log?.invoke(command)
 
-                val process = processCreation.createProcessAndWaitForResult(path, command, log)
+                val process = processCreation.createProcessAndWaitForResult(path, command, log, timeoutSeconds)
 
                 getInputStream(process.inputStream).ifEmpty {
                     val errorStream = getInputStream(process.errorStream)

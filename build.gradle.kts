@@ -57,10 +57,12 @@ compose.desktop {
         nativeDistributions {
             outputBaseDir.set(getLayout().buildDirectory.dir("output"))
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi)
+            // Required by java.util.prefs and process handling in the packaged runtime
+            modules("java.prefs")
             packageName = "ADBugger"
             packageVersion = appVersion
             description = "ADBugger is a tool for Android Developers to debug their apps on real devices and emulators."
-            copyright = "© 2024 Alexey Korolev. All rights reserved."
+            copyright = "© 2026 Alexey Korolev. All rights reserved."
             vendor = "Alexey Korolev"
             // licenseFile.set(project.file("LICENSE.txt"))
 
@@ -84,6 +86,27 @@ compose.desktop {
 
                 //Icon
                 iconFile.set(iconsRoot.resolve("macos.icns"))
+
+                appCategory = "public.app-category.developer-tools"
+                minimumSystemVersion = "12.0"
+                entitlementsFile.set(project.file("src/main/resources/entitlements.plist"))
+                runtimeEntitlementsFile.set(project.file("src/main/resources/entitlements.plist"))
+
+                // Signing and notarization are enabled only when credentials are provided, for example:
+                // MACOS_SIGN_IDENTITY="Developer ID Application: Name (TEAMID)"
+                // MACOS_NOTARIZATION_APPLE_ID, MACOS_NOTARIZATION_PASSWORD (app-specific), MACOS_NOTARIZATION_TEAM_ID
+                val signIdentity = System.getenv("MACOS_SIGN_IDENTITY")
+                if (!signIdentity.isNullOrBlank()) {
+                    signing {
+                        sign.set(true)
+                        identity.set(signIdentity)
+                    }
+                    notarization {
+                        appleID.set(System.getenv("MACOS_NOTARIZATION_APPLE_ID"))
+                        password.set(System.getenv("MACOS_NOTARIZATION_PASSWORD"))
+                        teamID.set(System.getenv("MACOS_NOTARIZATION_TEAM_ID"))
+                    }
+                }
 
                 // Extra keys for Info.plist
                 // infoPlist {
