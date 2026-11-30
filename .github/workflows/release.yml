@@ -192,19 +192,19 @@ jobs:
         run: echo "Using version ${{ env.ALPHA_VERSION }}"
 
       - name: Download Artifact DMG
-        uses: actions/download-artifact@v4  # Uses the download-artifact action to download the previously uploaded DMG file
+        uses: actions/download-artifact@v8  # Uses the download-artifact action to download the previously uploaded DMG file
         with:
           name: ADBugger-dmg  # Name of the artifact to download
           path: ./  # Path to download the artifact to
 
       - name: Download Artifact MSI
-        uses: actions/download-artifact@v4  # Uses the download-artifact action to download the previously uploaded MSI file
+        uses: actions/download-artifact@v8  # Uses the download-artifact action to download the previously uploaded MSI file
         with:
           name: ADBugger-msi  # Name of the artifact to download
           path: ./  # Path to download the artifact to
 
       - name: Download Artifact DEB
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ADBugger-deb
           path: ./
