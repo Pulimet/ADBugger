@@ -24,6 +24,11 @@ sealed interface MacroStep {
         fun fileName(serial: String, stamp: Long) = "${safeName(name.ifBlank { "macro" })}_${safeName(serial)}_$stamp.png"
     }
 
+    /** Waits until [condition] holds for [target] on the device, failing after [timeoutSec] seconds. */
+    data class Wait(val condition: Condition, val target: String, val timeoutSec: Int = DEFAULT_WAIT_SECONDS) : MacroStep
+
+    enum class Condition { ACTIVITY, LOG, UI }
+
     fun encode(): String = "${type.prefix}${editText()}"
 
     val type: MacroStepType
@@ -37,6 +42,11 @@ sealed interface MacroStep {
             is LaunchApp -> MacroStepType.LAUNCH_APP
             is StopApp -> MacroStepType.STOP_APP
             is Screenshot -> MacroStepType.SCREENSHOT
+            is Wait -> when (condition) {
+                Condition.ACTIVITY -> MacroStepType.WAIT_ACTIVITY
+                Condition.LOG -> MacroStepType.WAIT_LOG
+                Condition.UI -> MacroStepType.WAIT_UI
+            }
         }
 
     fun label(): String = when (this) {
@@ -49,6 +59,11 @@ sealed interface MacroStep {
         is LaunchApp -> "Launch $packageName"
         is StopApp -> "Stop $packageName"
         is Screenshot -> if (name.isBlank()) "Screenshot" else "Screenshot $name"
+        is Wait -> when (condition) {
+            Condition.ACTIVITY -> "Wait for activity $target"
+            Condition.LOG -> "Wait for log /$target/"
+            Condition.UI -> "Wait for \"$target\" on screen"
+        } + " (up to $timeoutSec s)"
     }
 
     /** The text shown when editing the step; [withEditText] parses it back. */
@@ -62,6 +77,7 @@ sealed interface MacroStep {
         is LaunchApp -> packageName
         is StopApp -> packageName
         is Screenshot -> name
+        is Wait -> if (timeoutSec == DEFAULT_WAIT_SECONDS) target else "$target @${timeoutSec}s"
     }
 
     fun withEditText(text: String): MacroStep? = type.create(text)
@@ -74,6 +90,7 @@ sealed interface MacroStep {
         is LaunchApp -> LaunchApp(change(packageName))
         is StopApp -> StopApp(change(packageName))
         is Screenshot -> Screenshot(change(name))
+        is Wait -> copy(target = change(target))
         is Delay, is Tap, is Swipe -> this
     }
 
@@ -83,7 +100,7 @@ sealed interface MacroStep {
     /** The adb shell command for this step on a screen of [screen] size, or null for steps that do not run in adb shell. */
     fun shellCommand(screen: ScreenSize?): String? = when (this) {
         is Command -> command
-        is Delay, is Adb, is Local, is Screenshot -> null
+        is Delay, is Adb, is Local, is Screenshot, is Wait -> null
         is Tap -> screen?.let { "input tap ${it.xPx(x)} ${it.yPx(y)}" }
         is Swipe -> screen?.let { "input swipe ${it.xPx(x1)} ${it.yPx(y1)} ${it.xPx(x2)} ${it.yPx(y2)} $ms" }
         is LaunchApp -> "monkey -p $packageName -c android.intent.category.LAUNCHER 1"
@@ -97,6 +114,8 @@ sealed interface MacroStep {
 
     companion object {
         const val SCALE = 10_000
+        const val DEFAULT_WAIT_SECONDS = 10
+        private val TIMEOUT_SUFFIX = Regex("""^(.*?)(?:^|\s+)@(\d+)s$""")
 
         fun decode(line: String): MacroStep? {
             val type = MacroStepType.entries.firstOrNull { line.startsWith(it.prefix) } ?: return null
@@ -117,7 +136,17 @@ sealed interface MacroStep {
                 MacroStepType.LAUNCH_APP -> value.trim().takeIf { it.isNotEmpty() }?.let(::LaunchApp)
                 MacroStepType.STOP_APP -> value.trim().takeIf { it.isNotEmpty() }?.let(::StopApp)
                 MacroStepType.SCREENSHOT -> Screenshot(value.trim())
+                MacroStepType.WAIT_ACTIVITY -> wait(Condition.ACTIVITY, value)
+                MacroStepType.WAIT_LOG -> wait(Condition.LOG, value)
+                MacroStepType.WAIT_UI -> wait(Condition.UI, value)
             }
+        }
+
+        private fun wait(condition: Condition, value: String): Wait? {
+            val match = TIMEOUT_SUFFIX.find(value.trim())
+            val target = (match?.groupValues?.get(1) ?: value).trim()
+            val timeout = match?.groupValues?.get(2)?.toIntOrNull() ?: DEFAULT_WAIT_SECONDS
+            return if (target.isEmpty() || timeout <= 0) null else Wait(condition, target, timeout)
         }
 
         fun safeName(text: String) = text.replace(Regex("[^A-Za-z0-9._-]"), "_")
@@ -152,7 +181,10 @@ enum class MacroStepType(val prefix: String, val title: String, val hint: String
     LOCAL("local:", "Computer", "Command on this computer, e.g. ./gradlew installDebug"),
     LAUNCH_APP("launchApp:", "Launch app", "Package, e.g. com.example.app"),
     STOP_APP("stopApp:", "Stop app", "Package, e.g. com.example.app"),
-    SCREENSHOT("screenshot:", "Screenshot", "File name prefix (optional), saved to the Desktop");
+    SCREENSHOT("screenshot:", "Screenshot", "File name prefix (optional), saved to the Desktop"),
+    WAIT_ACTIVITY("waitActivity:", "Wait for activity", "Activity, e.g. .MainActivity; add @20s for a longer timeout"),
+    WAIT_LOG("waitLog:", "Wait for log", "Logcat regex, e.g. Login (ok|done); add @20s for a longer timeout"),
+    WAIT_UI("waitUi:", "Wait for UI", "Text, resource id or content description; add @20s for a longer timeout");
 
     /** Builds a step of this type from editor text, or null when the text is not valid for it. */
     fun create(text: String): MacroStep? {
@@ -185,6 +217,50 @@ object MacroVariables {
     }
 
     fun withSerial(step: MacroStep, serial: String): MacroStep = step.mapText { it.replace(SERIAL, serial) }
+}
+
+/** Device side POSIX scripts for waits, shared by playback and the CLI one-liner. */
+object MacroChecks {
+    private const val UI_DUMP = "/sdcard/adbugger_ui.xml"
+
+    fun quote(text: String) = "'${text.replace("'", "'\\''")}'"
+
+    /** Seconds the host waits for the script before giving up, a bit more than the device side timeout. */
+    fun hostTimeoutSeconds(step: MacroStep): Long = when (step) {
+        is MacroStep.Wait -> step.timeoutSec + 15L
+        else -> 30L
+    }
+
+    fun script(step: MacroStep): String? = when (step) {
+        is MacroStep.Wait -> when (step.condition) {
+            MacroStep.Condition.LOG ->
+                "timeout ${step.timeoutSec} logcat -T \"\$(date '+%m-%d %H:%M:%S.000')\" -m 1 -e ${quote(step.target)} || " +
+                    "{ echo ${quote("No log line matched ${step.target} within ${step.timeoutSec} s")}; exit 1; }"
+
+            else -> {
+                val check = check(step.condition, step.target)
+                val what = if (step.condition == MacroStep.Condition.UI) "\"${step.target}\" on screen" else "activity ${step.target}"
+                "end=\$((\$(date +%s)+${step.timeoutSec})); until $check; do " +
+                    "if [ \$(date +%s) -ge \$end ]; then echo ${quote("No $what within ${step.timeoutSec} s")}; exit 1; fi; " +
+                    "sleep 0.5; done"
+            }
+        }
+
+        else -> null
+    }
+
+    private fun check(condition: MacroStep.Condition, target: String): String = when (condition) {
+        MacroStep.Condition.ACTIVITY ->
+            "dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -qF -- ${quote(target)}"
+
+        MacroStep.Condition.UI -> {
+            val value = target.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;")
+            val patterns = listOf("text=\"$value\"", "resource-id=\"$value\"", ":id/$value\"", "content-desc=\"$value\"")
+            "{ uiautomator dump $UI_DUMP >/dev/null 2>&1 && grep -qF ${patterns.joinToString(" ") { "-e ${quote(it)}" }} $UI_DUMP; }"
+        }
+
+        MacroStep.Condition.LOG -> error("Log lines are matched by logcat, not polled")
+    }
 }
 
 /** A device screen in pixels, as reported by `wm size` (the override size when one is set). */
@@ -263,12 +339,13 @@ object MacroCli {
         val prompts = mutableListOf<String>()
         val pkg = packageName ?: if (MacroVariables.usesPackage(steps)) {
             prompts += "printf 'Package: '; read -r P"
-            "\$P"
+            "\u0001P"
         } else null
         val texts = MacroVariables.textLabels(steps).withIndex().associate { (i, label) ->
-            prompts += "printf '%s: ' '${label.replace("'", "'\\''")}'; read -r T${i + 1}"
-            label to "\$T${i + 1}"
+            prompts += "printf '%s: ' ${MacroChecks.quote(label)}; read -r T${i + 1}"
+            label to "\u0001T${i + 1}"
         }
+        // Variables read at the start are marked with \u0001 and become $NAME once quoting is done
         val parts = steps.map { MacroVariables.resolve(it, pkg, texts) }.mapNotNull { step ->
             when (step) {
                 is MacroStep.Delay -> if (step.ms > 0) "sleep ${formatSeconds(step.ms)}" else null
@@ -288,15 +365,21 @@ object MacroCli {
                 )
 
                 is MacroStep.Adb -> onDevices(serials) { "adb -s $it ${step.args.replace(MacroVariables.SERIAL, it)}" }
+                is MacroStep.Wait -> onDevices(serials) { serial ->
+                    // The script is single quoted for the host, so shell variables are spliced in outside the quotes
+                    val withSerial = MacroVariables.withSerial(step, if (serial.startsWith("\$")) "\u0001s" else serial)
+                    val quoted = MacroChecks.quote(MacroChecks.script(withSerial)!!)
+                    "adb -s $serial shell " + quoted.replace(Regex("\u0001(\\w+)")) { "'\"\$${it.groupValues[1]}\"'" }
+                }
                 is MacroStep.Screenshot -> onDevices(serials) { serial ->
                     val prefix = step.name.replace(MacroVariables.SERIAL, "").ifBlank { "macro" }
-                        .replace(Regex("[^A-Za-z0-9._\\-\$]"), "_")
+                        .replace(Regex("[^A-Za-z0-9._\\-\$\u0001]"), "_")
                     "adb -s $serial exec-out screencap -p > ~/Desktop/${prefix}_${serial}_\$(date +%s).png"
                 }
             }
         }
         val prefix = if (serials.isEmpty() && hasDeviceSteps) listOf(ALL_DEVICES) else emptyList()
-        return (prompts + prefix + parts).joinToString("; ")
+        return (prompts + prefix + parts).joinToString("; ").replace("\u0001", "\$")
     }
 
     private fun px(arg: Int, fraction: Int) = "\$((\$$arg*$fraction/${MacroStep.SCALE}))"

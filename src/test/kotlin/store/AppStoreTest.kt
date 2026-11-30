@@ -648,6 +648,22 @@ class AppStoreTest {
     }
 
     @Test
+    fun `macro wait runs a device script with a host timeout and fails on timeout`() = run {
+        coEvery { terminal.resolveTargets(emptyList()) } returns listOf("A", "B")
+        coEvery { terminal.runScriptPerDevice(any(), 25) } returns mapOf(
+            "A" to CommandResult(0, emptyList(), emptyList()),
+            "B" to CommandResult(1, listOf("No \"Home\" on screen within 10 s"), emptyList()),
+        )
+        val wait = MacroStep.Wait(MacroStep.Condition.UI, "Home")
+        store.playMacro(listOf(wait))
+        advanceUntilIdle()
+        val script = model.MacroChecks.script(wait)!!
+        coVerify { terminal.runScriptPerDevice(mapOf("A" to script, "B" to script), 25) }
+        assertEquals(listOf(MacroRunStatus.PASSED, MacroRunStatus.FAILED), store.state.macroRunResults.map { it.status })
+        assertEquals(listOf("No \"Home\" on screen within 10 s"), store.state.macroRunResults[1].lastOutput)
+    }
+
+    @Test
     fun `macros export selected and import`() = run {
         store.onMacroRecordToggle(); store.onBackClick(); store.onMacroRecordToggle()
         store.saveMacro("one")

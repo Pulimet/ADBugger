@@ -33,6 +33,7 @@ import model.DeepLink
 import terminal.commands.EmulatorCommands
 import model.CustomButtonType
 import model.Macro
+import model.MacroChecks
 import model.MacroCli
 import model.MacroFile
 import model.MacroPrompt
@@ -250,6 +251,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
             is MacroStep.LaunchApp -> step.packageName.isNotBlank()
             is MacroStep.StopApp -> step.packageName.isNotBlank()
             is MacroStep.Tap, is MacroStep.Swipe, is MacroStep.Screenshot -> true
+            is MacroStep.Wait -> step.target.isNotBlank() && step.timeoutSec > 0
         }
         if (!valid) return
         setState { copy(macroSteps = macroSteps.mapIndexed { i, s -> if (i == index) step else s }) }
@@ -374,7 +376,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
             when (step) {
                 is MacroStep.Delay -> delay(step.ms)
                 is MacroStep.Command, is MacroStep.Tap, is MacroStep.Swipe, is MacroStep.Adb, is MacroStep.Local,
-                is MacroStep.LaunchApp, is MacroStep.StopApp, is MacroStep.Screenshot -> {
+                is MacroStep.LaunchApp, is MacroStep.StopApp, is MacroStep.Screenshot, is MacroStep.Wait -> {
                     val results = runMacroStep(step, active, screens)
                     val failed = results.filterValues { !it.isSuccess }.keys
                     results.forEach { (serial, result) ->
@@ -428,6 +430,11 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
 
             is MacroStep.Command, is MacroStep.LaunchApp, is MacroStep.StopApp ->
                 return terminal.runShellParallel(serials, step.shellCommand(null)!!)
+
+            is MacroStep.Wait -> {
+                val script = MacroChecks.script(step)!!
+                return terminal.runScriptPerDevice(serials.associateWith { script }, MacroChecks.hostTimeoutSeconds(step))
+            }
 
             is MacroStep.Delay -> return emptyMap()
             is MacroStep.Tap, is MacroStep.Swipe -> {}

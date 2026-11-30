@@ -51,6 +51,7 @@ import compose.icons.tablericons.HandFinger
 import compose.icons.tablericons.Copy
 import compose.icons.tablericons.DeviceFloppy
 import compose.icons.tablericons.Eraser
+import compose.icons.tablericons.Eye
 import compose.icons.tablericons.FileExport
 import compose.icons.tablericons.FileImport
 import compose.icons.tablericons.Pencil
@@ -450,6 +451,7 @@ private fun StepItem(
                 is MacroStep.LaunchApp -> TablerIcons.Rocket
                 is MacroStep.StopApp -> TablerIcons.Ban
                 is MacroStep.Screenshot -> TablerIcons.Camera
+                is MacroStep.Wait -> TablerIcons.Eye
             },
             null,
             tint = if (isDelay) MyColors.textMuted else MyColors.accent,

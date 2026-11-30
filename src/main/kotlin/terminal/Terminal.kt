@@ -373,6 +373,14 @@ class Terminal(private val launcher: CommandLauncher) {
             }.awaitAll().toMap()
         }
 
+    /** Runs each serial's own device shell script at the same time; the scripts are quoted for the host shell. */
+    suspend fun runScriptPerDevice(scripts: Map<String, String>, timeoutSeconds: Long): Map<String, CommandResult> =
+        coroutineScope {
+            scripts.map { (serial, script) ->
+                async { serial to launcher.runAdbShellScriptWithStatus(serial, script, timeoutSeconds) }
+            }.awaitAll().toMap()
+        }
+
     /** Runs `adb -s <serial> <args>` (install, push, reverse...) on every serial at the same time. */
     suspend fun runAdbParallel(serials: List<String>, args: String): Map<String, CommandResult> =
         coroutineScope {

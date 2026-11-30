@@ -172,6 +172,33 @@ class MacroTest {
     }
 
     @Test
+    fun `wait steps keep their timeout and build device scripts`() {
+        val ui = MacroStep.Wait(MacroStep.Condition.UI, "Log in", 20)
+        assertEquals("waitUi:Log in @20s", ui.encode())
+        assertEquals(ui, MacroStep.decode(ui.encode()))
+        assertEquals(MacroStep.Wait(MacroStep.Condition.LOG, "a @b"), MacroStep.decode("waitLog:a @b"))
+        assertEquals("waitActivity:.Main", MacroStep.Wait(MacroStep.Condition.ACTIVITY, ".Main").encode())
+        assertEquals(null, MacroStepType.WAIT_UI.create(" @5s"))
+        assertEquals(null, MacroStepType.WAIT_UI.create("x @0s"))
+
+        val uiScript = MacroChecks.script(MacroStep.Wait(MacroStep.Condition.UI, """it's "ok""""))!!
+        assertTrue("uiautomator dump" in uiScript && """-e 'text="it'\''s &quot;ok&quot;"'""" in uiScript, uiScript)
+        assertTrue("$((\$(date +%s)+10))" in uiScript)
+        val logScript = MacroChecks.script(MacroStep.Wait(MacroStep.Condition.LOG, "done|ok", 3))!!
+        assertTrue(logScript.startsWith("timeout 3 logcat -T") && "-m 1 -e 'done|ok' ||" in logScript, logScript)
+        assertEquals(35, MacroChecks.hostTimeoutSeconds(ui))
+    }
+
+    @Test
+    fun `cli one-liner quotes wait scripts and splices variables`() {
+        val cli = MacroCli.oneLiner(listOf(MacroStep.Wait(MacroStep.Condition.ACTIVITY, "\${text:Screen}.\${serial}")))
+        assertTrue(cli.startsWith("printf '%s: ' 'Screen'; read -r T1; S="), cli)
+        // Inside the host single quotes the device sees '<value>' built from "$T1" and "$s"
+        assertTrue("""grep -qF -- '\'''"${'$'}T1"'.'"${'$'}s"''\'' ||""".replace(" ||", "") in cli, cli)
+        assertTrue(cli.endsWith("& done; wait"), cli)
+    }
+
+    @Test
     fun `moved reorders and ignores out of range indices`() {
         assertEquals(listOf("b", "c", "a"), listOf("a", "b", "c").moved(0, 2))
         assertEquals(listOf("a", "c", "b"), listOf("a", "b", "c").moved(2, 1))

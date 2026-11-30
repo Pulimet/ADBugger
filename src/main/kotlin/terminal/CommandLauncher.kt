@@ -134,6 +134,10 @@ class CommandLauncher(private val cmd: Cmd) {
         timeoutSeconds: Long = ProcessCreation.DEFAULT_TIMEOUT_SECONDS,
     ): CommandResult = runAdbCommandWithStatus(serial, "shell $command", timeoutSeconds)
 
+    /** Runs a device shell script (pipes, quotes, loops) with [runAdbShellCommandWithStatus]. */
+    suspend fun runAdbShellScriptWithStatus(serial: String, script: String, timeoutSeconds: Long): CommandResult =
+        runAdbShellCommandWithStatus(serial, quoteForHost(script), timeoutSeconds)
+
     /** Runs `adb -s <serial> <command>` and keeps the exit code and error output. */
     suspend fun runAdbCommandWithStatus(
         serial: String,

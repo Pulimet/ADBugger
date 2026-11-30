@@ -46,7 +46,7 @@ Current state: `playMacro` runs each step through `CommandLauncher.runAdbShell`,
 8. ✅ **Variables**
    - Placeholders `${package}`, `${serial}`, `${text:Label}`.
    - Resolve `${package}` from selected package, `${serial}` per device; prompt once for `${text:...}` before the run.
-9. **Wait conditions**
+9. ✅ **Wait conditions**
    - `waitActivity:<component>` (poll `dumpsys activity activities`), `waitLog:<regex>` (logcat stream), `waitUi:<text or resource-id>` (`uiautomator dump`).
    - Timeout per step, default 10 seconds.
 10. **Assertions**
