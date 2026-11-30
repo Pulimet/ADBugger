@@ -20,6 +20,8 @@ import terminal.commands.LogcatCommands
 import terminal.commands.PmCommands
 import terminal.commands.SettingsCommands
 import terminal.commands.WmCommands
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import utils.Escaping
@@ -356,6 +358,14 @@ class Terminal(private val launcher: CommandLauncher) {
     suspend fun runShell(selectedTarget: List<String>, command: String) {
         launcher.runAdbShell(selectedTarget, command)
     }
+
+    /** Runs an adb shell command on every serial at the same time and returns each device's output. */
+    suspend fun runShellParallel(serials: List<String>, command: String): Map<String, List<String>> =
+        coroutineScope {
+            serials.map { serial -> async { serial to launcher.runAdbShellCommand(serial, command) } }
+                .awaitAll()
+                .toMap()
+        }
 
     suspend fun runLocal(command: String): List<String> =
         launcher.run(command, path = "", timeoutSeconds = ProcessCreation.NETWORK_TIMEOUT_SECONDS)

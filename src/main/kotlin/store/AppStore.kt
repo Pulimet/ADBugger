@@ -283,7 +283,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
                 steps.forEach {
                     when (it) {
                         is MacroStep.Delay -> delay(it.ms)
-                        is MacroStep.Command -> terminal.runShell(serials, it.command)
+                        is MacroStep.Command -> terminal.runShellParallel(serials, it.command)
                     }
                 }
             } finally {

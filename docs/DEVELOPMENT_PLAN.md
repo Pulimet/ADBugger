@@ -19,7 +19,7 @@ Current state: `playMacro` runs each step through `CommandLauncher.runAdbShell`,
 1. ✅ **Resolve targets once per run**
    - In `AppStore.playMacro`, resolve serials at start: `selectedTargetsList.ifEmpty { devicesInfo().map { it.serial } }`.
    - Avoids one `adb devices` call per step when no target is selected.
-2. **Run steps in parallel across devices**
+2. ✅ **Run steps in parallel across devices**
    - Add `Terminal.runShellParallel(serials, command)` using `coroutineScope { serials.map { async { runAdbShellCommand(it, command) } }.awaitAll() }`.
    - Keeps recorded timing consistent on all devices.
 3. **Per-device playback mode (optional setting)**

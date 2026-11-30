@@ -478,7 +478,7 @@ class AppStoreTest {
         store.playMacro(store.state.macroSteps)
         advanceUntilIdle()
         coVerify(exactly = 1) { terminal.resolveTargets(any()) }
-        coVerify { terminal.runShell(listOf("S1"), "input tap 1 2") }
+        coVerify { terminal.runShellParallel(listOf("S1"), "input tap 1 2") }
         assertFalse(store.state.isMacroPlaying)
         store.deleteMacro("m1")
         assertTrue(store.state.macros.isEmpty())
@@ -489,7 +489,7 @@ class AppStoreTest {
         coEvery { terminal.resolveTargets(emptyList()) } returns emptyList()
         store.playMacro(listOf(model.MacroStep.Command("input keyevent 4")))
         advanceUntilIdle()
-        coVerify(exactly = 0) { terminal.runShell(any(), any()) }
+        coVerify(exactly = 0) { terminal.runShellParallel(any(), any()) }
         assertFalse(store.state.isMacroPlaying)
         assertTrue(store.state.adbLogs.any { "no device connected" in it })
     }

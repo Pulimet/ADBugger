@@ -246,6 +246,15 @@ class TerminalTest {
     }
 
     @Test
+    fun `runShellParallel runs the command on all devices at the same time`() = runBlocking {
+        val bStarted = kotlinx.coroutines.CompletableDeferred<Unit>()
+        coEvery { launcher.runAdbShellCommand("A", "cmd", any()) } coAnswers { bStarted.await(); listOf("a") }
+        coEvery { launcher.runAdbShellCommand("B", "cmd", any()) } coAnswers { bStarted.complete(Unit); listOf("b") }
+        val result = kotlinx.coroutines.withTimeout(2_000) { terminal.runShellParallel(listOf("A", "B"), "cmd") }
+        assertEquals(mapOf("A" to listOf("a"), "B" to listOf("b")), result)
+    }
+
+    @Test
     fun `callbacks are forwarded to launcher`() {
         val logSlot = slot<(String) -> Unit>()
         io.mockk.verify { launcher.setupCallBacks(capture(logSlot), any()) }

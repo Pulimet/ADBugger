@@ -61,7 +61,7 @@ Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**.
 - Computer and Device modes each keep their own output, command history and draft line.
 
 ### Macros
-- Record taps, swipes, keys and text with the timing between them, add manual delays, then save, edit, play and delete macros on the selected targets (all connected devices when none is selected, resolved once per run).
+- Record taps, swipes, keys and text with the timing between them, add manual delays, then save, edit, play and delete macros on the selected targets (all connected devices when none is selected, resolved once per run). Each step runs on all targets in parallel, so timing matches on every device.
 - Reorder steps, edit commands and waits, and add commands by hand after recording.
 - Copy a macro as a one-line shell command (`adb shell ...; sleep ...`) for the selected targets.
 - Export macros (checked ones or all) to a text file and import them back.
