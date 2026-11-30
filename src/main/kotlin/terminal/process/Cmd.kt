@@ -90,6 +90,6 @@ class Cmd(private val processCreation: ProcessCreation) {
         commandRunCallback: (String) -> Unit
     ) = withContext(Dispatchers.IO) {
         log.invoke(command)
-        processCreation.executeAndGetData(path + command, commandRunCallback)
+        processCreation.executeAndGetData(processCreation.joinPath(path, command), commandRunCallback)
     }
 }

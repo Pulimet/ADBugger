@@ -22,7 +22,7 @@ class ProcessCreation {
         log: ((String) -> Unit)?,
         timeoutSeconds: Long = DEFAULT_TIMEOUT_SECONDS
     ): Process {
-        val processBuilder: ProcessBuilder = createProcessBuilder(path + command)
+        val processBuilder: ProcessBuilder = createProcessBuilder(joinPath(path, command))
         val process = processBuilder.start()
         try {
             if (!process.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
@@ -43,7 +43,7 @@ class ProcessCreation {
 
     // Starts a long running process (like the emulator) without waiting for it or killing it
     fun launchDetached(path: String, command: String) {
-        val process = createProcessBuilder(path + command).apply {
+        val process = createProcessBuilder(joinPath(path, command)).apply {
             redirectErrorStream(true)
         }.start()
         Thread {
@@ -88,6 +88,11 @@ class ProcessCreation {
             process.destroy()
         }
     }
+
+    // Paths without a trailing separator (e.g. the Windows defaults) would otherwise glue onto the command name
+    fun joinPath(path: String, command: String): String =
+        if (path.isEmpty() || path.endsWith("/") || path.endsWith("\\")) path + command
+        else path + (if (PlatformX.isWindows) "\\" else "/") + command
 
     fun getEnvironmentVariables(): Map<String, String> = createProcessBuilder().environment()
 

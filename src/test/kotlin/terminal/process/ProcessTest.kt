@@ -16,6 +16,15 @@ class ProcessCreationTest {
     private val creation = ProcessCreation()
 
     @Test
+    fun `joinPath inserts a separator only when missing`() {
+        assertEquals("cmd", creation.joinPath("", "cmd"))
+        assertEquals("/sdk/cmd", creation.joinPath("/sdk/", "cmd"))
+        assertEquals("C:\\sdk\\cmd", creation.joinPath("C:\\sdk\\", "cmd"))
+        val sep = if (utils.PlatformX.isWindows) "\\" else "/"
+        assertEquals("/sdk${sep}cmd", creation.joinPath("/sdk", "cmd"))
+    }
+
+    @Test
     fun `runs a command and returns finished process`() {
         val process = creation.createProcessAndWaitForResult("", "echo hello", null)
         assertEquals("hello", process.inputStream.bufferedReader().readLine())
@@ -128,6 +137,7 @@ class CmdTest {
     fun `executeAndGetData logs command and delegates`() = runBlocking {
         val logs = mutableListOf<String>()
         val received = mutableListOf<String>()
+        every { creation.joinPath("path", "cmd") } returns "pathcmd"
         coEvery { creation.executeAndGetData("pathcmd", any()) } coAnswers {
             secondArg<(String) -> Unit>().invoke("line")
         }
