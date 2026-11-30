@@ -69,7 +69,7 @@ jobs:
 
 
       - name: Upload DMG Artifact
-        uses: actions/upload-artifact@v4  # Uses the upload-artifact action to upload the DMG file
+        uses: actions/upload-artifact@v7  # Uses the upload-artifact action to upload the DMG file
         with:
           name: ADBugger-dmg  # Name of the artifact
           path: build/output/main-release/dmg/ADBugger-${{ env.VERSION }}.dmg  # Path to the DMG file, using the version input
@@ -114,7 +114,7 @@ jobs:
       - run: ./gradlew --stacktrace --scan packageReleaseMsi  # Runs the Gradle task to create a release version of MSI file
 
       - name: Upload MSI Artifact
-        uses: actions/upload-artifact@v4  # Uses the upload-artifact action to upload the MSI file
+        uses: actions/upload-artifact@v7  # Uses the upload-artifact action to upload the MSI file
         with:
           name: ADBugger-msi  # Name of the artifact
           path: build/output/main-release/msi/ADBugger-${{ env.VERSION }}.msi  # Path to the MSI file, using the version input
@@ -159,7 +159,7 @@ jobs:
         run: mv build/output/main-release/deb/adbugger_*.deb build/output/main-release/deb/ADBugger-${{ env.VERSION }}.deb
 
       - name: Upload DEB Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ADBugger-deb
           path: build/output/main-release/deb/ADBugger-${{ env.VERSION }}.deb
