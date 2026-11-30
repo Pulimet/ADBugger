@@ -13,18 +13,18 @@ version = appVersion
 
 repositories {
     mavenCentral()
-    maven("https://maven.pkg.jetbrains.space/public/p/compose/dev")
     google()
 }
 
 dependencies {
     implementation(compose.desktop.currentOs)
-    implementation(compose.components.resources)
+    implementation("org.jetbrains.compose.components:components-resources:${property("compose.version")}")
+    implementation("org.jetbrains.compose.material:material-icons-core:1.7.3")
 
     // Koin
     implementation("co.touchlab:stately-concurrent-collections:2.1.0")
-    implementation("io.insert-koin:koin-core:4.0.0")
-    implementation("io.insert-koin:koin-compose:4.0.0")
+    implementation("io.insert-koin:koin-core:4.2.2")
+    implementation("io.insert-koin:koin-compose:4.2.2")
 
     // Icons Packs
     listOf(

@@ -18,6 +18,11 @@ This guide outlines how you can contribute to the ADBugger project on GitHub.
 2. **Fill out the pull request form:**  Provide a clear and descriptive title for your pull request and a detailed description of the changes you've made. 
 3. **Request a review:**  Once you're satisfied with your pull request, request a review from the project maintainer (Alexey Korolev).
 
+**Build and Test**
+
+* Run the app with `./gradlew run` and build with `./gradlew build` before opening a pull request.
+* Dependency versions live in `gradle.properties` (Kotlin, Compose) and `build.gradle.kts` (libraries). See [DEPENDENCY_UPDATE_PLAN.md](DEPENDENCY_UPDATE_PLAN.md).
+
 **Coding Style**
 
 * It's helpful to follow consistent coding conventions to improve code readability and maintainability. 
