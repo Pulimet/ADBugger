@@ -42,6 +42,9 @@ class CommandLauncher(private val cmd: Cmd) {
     suspend fun stream(command: String, workDir: String?, onLine: (String) -> Unit) =
         cmd.stream(command, workDir, onLine)
 
+    suspend fun streamAdbShell(serial: String, command: String, onLine: (String) -> Unit) =
+        cmd.stream("adb -s $serial shell $command", adbPath, onLine)
+
     suspend fun runDetached(command: String, path: String = adbPath) = cmd.launchDetached(command, log, path)
 
     // - Launch regular adb  commands

@@ -53,6 +53,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.icons.TablerIcons
 import compose.icons.tablericons.Copy
+import compose.icons.tablericons.DeviceDesktop
+import compose.icons.tablericons.DeviceMobile
 import compose.icons.tablericons.Eraser
 import compose.icons.tablericons.PlayerStop
 import org.koin.compose.koinInject
@@ -61,6 +63,7 @@ import ui.theme.MyColors
 import ui.widgets.HelpText
 import ui.widgets.Pill
 import ui.widgets.RowIconButton
+import ui.widgets.SegmentedControl
 import utils.Clipboard
 import java.awt.Toolkit
 
@@ -85,6 +88,9 @@ fun ShellPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
     val history = model.state.shellHistory
     val output = model.state.shellOutput
     val isRunning = model.state.isShellRunning
+    val onDevice = model.state.isShellOnDevice
+    val targets = model.state.selectedTargetsList
+    val promptPath = if (onDevice) "device" else shortPath(model.state.shellWorkDir)
     val focus = remember { FocusRequester() }
     val listState = rememberLazyListState()
 
@@ -110,6 +116,14 @@ fun ShellPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
         modifier = modifier.fillMaxSize().padding(top = 8.dp)
     ) {
         val shape = RoundedCornerShape(12.dp)
+        SegmentedControl(
+            options = listOf(TablerIcons.DeviceDesktop to "Computer", TablerIcons.DeviceMobile to "Device"),
+            selectedIndex = if (onDevice) 1 else 0,
+            onSelect = { model.setShellOnDevice(it == 1) },
+        )
+        if (onDevice && targets.isEmpty()) {
+            HelpText("Select a target on the Targets page to run commands on a device.", color = MyColors.warn)
+        }
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -118,7 +132,7 @@ fun ShellPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
                 .border(1.dp, MyColors.border, shape)
         ) {
             TitleBar(
-                title = "shell: ${shortPath(model.state.shellWorkDir)}",
+                title = if (onDevice) "adb shell: ${targets.joinToString().ifEmpty { "no target" }}" else "shell: $promptPath",
                 isRunning = isRunning,
                 onCopy = { Clipboard.copyAllLogsToClipboard(Toolkit.getDefaultToolkit().systemClipboard, output) },
                 onClear = model::clearShellOutput,
@@ -142,7 +156,7 @@ fun ShellPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
                             Text(
                                 buildAnnotatedString {
                                     withStyle(SpanStyle(color = MyColors.accent2, fontWeight = FontWeight.Bold)) {
-                                        append(shortPath(model.state.shellWorkDir))
+                                        append(promptPath)
                                     }
                                     withStyle(SpanStyle(color = MyColors.accent, fontWeight = FontWeight.Bold)) {
                                         append(" $ ")
@@ -214,7 +228,7 @@ fun ShellPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
             }
         }
         HelpText(
-            "Runs on this computer, use adb ... to reach devices. Enter runs, Up and Down walk the history, " +
+            "Computer mode runs on this computer, Device mode runs adb shell on the selected targets. Enter runs, Up and Down walk the history, " +
                     "Ctrl+C stops the running command, Ctrl+L or clear clears the screen."
         )
     }

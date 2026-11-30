@@ -369,6 +369,17 @@ class Terminal(private val launcher: CommandLauncher) {
     suspend fun runShellStreaming(command: String, workDir: String?, onLine: (String) -> Unit): Int =
         launcher.stream(command, workDir, onLine)
 
+    /** Streams an adb shell command from each serial in turn, returning the first non-zero exit code. */
+    suspend fun runDeviceShellStreaming(serials: List<String>, command: String, onLine: (String) -> Unit): Int {
+        var result = 0
+        serials.forEach { serial ->
+            if (serials.size > 1) onLine("[$serial]")
+            val code = launcher.streamAdbShell(serial, command, onLine)
+            if (result == 0) result = code
+        }
+        return result
+    }
+
     suspend fun openInTerminal(command: String) {
         val os = System.getProperty("os.name").lowercase()
         val escaped = command.replace("\\", "\\\\").replace("\"", "\\\"")

@@ -57,6 +57,7 @@ Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**.
 
 ### Shell
 - Run any command on this computer from the Shell page: output (stdout and stderr) streams live, Stop kills the process, Up/Down recall history, and `cd` changes the working directory for later commands.
+- Switch to Device mode to run `adb shell` commands on the selected targets instead (a message asks you to select a target if none is selected).
 
 ### Macros
 - Record taps, swipes, keys and text with the timing between them, add manual delays, then save, edit, play and delete macros on the selected targets.

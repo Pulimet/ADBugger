@@ -140,6 +140,7 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         val shellHistory: List<String> = listOf(),
         val shellWorkDir: String = System.getProperty("user.home"),
         val isShellRunning: Boolean = false,
+        val isShellOnDevice: Boolean = false,
         val avdDevices: List<String> = listOf(),
         val systemImages: List<String> = listOf(),
         val isAvdBusy: Boolean = false
@@ -358,7 +359,13 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         }
         appendShellLines(listOf("$ $command"))
 
-        if (command == "cd" || command.startsWith("cd ")) {
+        val onDevice = state.isShellOnDevice
+        val serials = state.selectedTargetsList
+        if (onDevice && serials.isEmpty()) {
+            appendShellLines(listOf("Error: select a target first (Targets page)"))
+            return
+        }
+        if (!onDevice && (command == "cd" || command.startsWith("cd "))) {
             changeShellDir(command.removePrefix("cd").trim())
             return
         }
@@ -366,7 +373,12 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
         setState { copy(isShellRunning = true) }
         shellJob = launch {
             try {
-                val exitCode = terminal.runShellStreaming(command, state.shellWorkDir) { appendShellLines(listOf(it)) }
+                val onLine = { line: String -> appendShellLines(listOf(line)) }
+                val exitCode = if (onDevice) {
+                    terminal.runDeviceShellStreaming(serials, command, onLine)
+                } else {
+                    terminal.runShellStreaming(command, state.shellWorkDir, onLine)
+                }
                 if (exitCode != 0) appendShellLines(listOf("[exit code $exitCode]"))
             } catch (e: CancellationException) {
                 appendShellLines(listOf("[stopped]"))
@@ -377,6 +389,11 @@ class AppStore(private val terminal: Terminal, coroutineScope: CoroutineScope) :
                 setState { copy(isShellRunning = false) }
             }
         }
+    }
+
+    fun setShellOnDevice(onDevice: Boolean) {
+        if (state.isShellRunning) return
+        setState { copy(isShellOnDevice = onDevice) }
     }
 
     fun stopShellCommand() {
