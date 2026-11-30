@@ -31,7 +31,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.icons.TablerIcons
 import compose.icons.tablericons.DeviceMobile
+import compose.icons.tablericons.Bug
 import compose.icons.tablericons.DeviceMobileRotated
+import compose.icons.tablericons.Video
 import compose.icons.tablericons.Lock
 import compose.icons.tablericons.MapPin
 import compose.icons.tablericons.MapPinOff
@@ -122,6 +124,19 @@ fun MiscPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
                 }
             }
             HelpText("Locking an orientation turns auto-rotate off first, otherwise Android ignores it.")
+        }
+
+        SectionCard(
+            title = "Bug report bundle",
+            icon = TablerIcons.Bug,
+            description = "Zips a screenshot, the last 2000 logcat lines, device properties and the selected app " +
+                    "version to the Desktop, one zip per target. Attach it to a bug ticket.",
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+                ActionButton("Create bundle", TablerIcons.Bug, { model.createBugReport() }, primary = true)
+                ActionButton("With 10s recording", TablerIcons.Video, { model.createBugReport(includeRecording = true) })
+            }
+            HelpText("Also available as a global shortcut on the Shortcuts page.")
         }
     }
 }

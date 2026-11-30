@@ -17,6 +17,7 @@ enum class BuiltInAction(val title: String, val group: String) {
     TOGGLE_DARK_MODE("Toggle dark mode", "Device"),
     TOGGLE_ROTATION("Toggle auto rotation", "Device"),
     TOGGLE_AIRPLANE_MODE("Toggle airplane mode", "Device"),
+    BUG_REPORT_BUNDLE("Create a bug report bundle", "Capture"),
     TOGGLE_WINDOW("Show or hide the app window", "App window");
 
     // The ids are saved, so they must not change when the labels do

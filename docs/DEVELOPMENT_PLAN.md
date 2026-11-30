@@ -75,7 +75,7 @@ Current state: `playMacro` runs each step through `CommandLauncher.runAdbShell`,
     - Back, Home, Recents, Power.
     - Open deep link from clipboard, type clipboard text on device.
     - Toggle dark mode, rotation, airplane mode.
-    - Switch to next device profile (Phase 4 step 27), bug report bundle (step 19). Not done yet: add these two to `BuiltInAction` when those steps land.
+    - Switch to next device profile (Phase 4 step 27, not done yet: add it to `BuiltInAction` when that step lands), bug report bundle (step 19, done).
     - Show or hide the app window.
 17. ✅ **Shortcuts settings page**
     - Table of actions with an editable shortcut field (reuse `Shortcut.parse`), conflict warnings, reset (no shortcut is set by default, so reset clears all), export and import.
@@ -84,7 +84,7 @@ Current state: `playMacro` runs each step through `CommandLauncher.runAdbShell`,
 
 ## Phase 4: New features
 
-19. **Bug report bundle**
+19. ✅ **Bug report bundle**
     - One action: screenshot, last N logcat lines, `getprop`, app version (`dumpsys package`), optional recording, zipped to Desktop.
 20. **Screenshot gallery**
     - Store captures in an app folder, thumbnail grid, copy to clipboard, open folder, simple annotation (rectangle and arrow).

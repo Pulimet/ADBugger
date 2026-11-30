@@ -487,6 +487,7 @@ class AppStore(
                 airplaneModeOn = !airplaneModeOn
                 if (airplaneModeOn) onAirplaneOn() else onAirplaneOff()
             }
+            BuiltInAction.BUG_REPORT_BUNDLE -> createBugReport()
             BuiltInAction.TOGGLE_WINDOW -> setState { copy(windowToggleCount = windowToggleCount + 1) }
         }
     }
@@ -1497,6 +1498,25 @@ class AppStore(
             return
         }
         launch { terminal.saveBugReport(state.selectedTargetsList[0]) }
+    }
+
+    /** Zips a screenshot, logcat, properties and app version of each target to the Desktop, one zip per target. */
+    fun createBugReport(includeRecording: Boolean = false) {
+        launch {
+            val serials = terminal.resolveTargets(state.selectedTargetsList)
+            if (serials.isEmpty()) {
+                log("No device connected for the bug report")
+                return@launch
+            }
+            val pckg = selectedPackageOrNull()
+            serials.forEach { serial ->
+                val result = terminal.createBugReport(serial, pckg, includeRecording)
+                log(
+                    if (result.isSuccess) "Bug report saved to ${result.output.firstOrNull()}"
+                    else "Bug report failed for $serial: ${result.lines.firstOrNull().orEmpty()}"
+                )
+            }
+        }
     }
 
     private suspend fun getEnvironmentVariables() {

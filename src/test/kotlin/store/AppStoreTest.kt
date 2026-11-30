@@ -875,6 +875,12 @@ class AppStoreTest {
         store.runBuiltInAction(model.BuiltInAction.TYPE_CLIPBOARD_TEXT)
         assertTrue(logsList.any { "clipboard has no text" in it })
 
+        coEvery { terminal.resolveTargets(listOf("S1")) } returns listOf("S1")
+        coEvery { terminal.createBugReport("S1", null, false, any()) } returns CommandResult(0, listOf("/d/b.zip"))
+        store.runBuiltInAction(model.BuiltInAction.BUG_REPORT_BUNDLE)
+        advanceUntilIdle()
+        assertTrue(logsList.any { "Bug report saved to /d/b.zip" in it })
+
         store.runBuiltInAction(model.BuiltInAction.TOGGLE_WINDOW)
         assertEquals(1, store.state.windowToggleCount)
         store.assignShortcut(model.BuiltInAction.BACK.action(), null)

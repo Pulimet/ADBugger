@@ -1,5 +1,6 @@
 package terminal
 
+import model.BugReport
 import model.Extras
 import model.Package
 import model.RunEmulatorParams
@@ -29,6 +30,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import utils.Escaping
 import utils.PlatformX
+import java.io.File
 
 private const val RECORDING_TIMEOUT_SECONDS = 200L
 
@@ -150,6 +152,57 @@ class Terminal(private val launcher: CommandLauncher) {
     suspend fun saveBugReport(selectedTarget: String) {
         val fileName = "bugreport_$selectedTarget"
         launcher.runAdbCommand(selectedTarget, "bugreport ~/Desktop/$fileName.zip")
+    }
+
+    /** Collects a screenshot, logcat, properties, app version and an optional recording, and zips them to the Desktop. */
+    suspend fun createBugReport(
+        serial: String,
+        packageName: String?,
+        includeRecording: Boolean,
+        desktop: File = File(System.getProperty("user.home"), "Desktop"),
+    ): CommandResult {
+        val stamp = System.currentTimeMillis()
+        val entries = linkedMapOf<String, ByteArray>()
+        val temp = File.createTempFile("bugreport", "").apply { delete(); mkdirs() }
+        try {
+            val shot = "bug_${BugReport.safeName(serial)}_$stamp.png"
+            if (launcher.runAdbShellCommandWithStatus(serial, "screencap -p /sdcard/$shot").isSuccess) {
+                val pulled = launcher.runAdbCommandWithStatus(
+                    serial, "pull /sdcard/$shot ${temp.absolutePath}/$shot", ProcessCreation.NETWORK_TIMEOUT_SECONDS
+                )
+                val local = File(temp, shot)
+                if (pulled.isSuccess && local.exists()) entries["screenshot.png"] = local.readBytes()
+                launcher.runAdbShellCommand(serial, "rm /sdcard/$shot")
+            }
+            if (includeRecording) {
+                val rec = "bug_${BugReport.safeName(serial)}_$stamp.mp4"
+                launcher.runAdbCommandWithStatus(
+                    serial, "shell screenrecord --time-limit ${BugReport.RECORD_SECONDS} /sdcard/$rec",
+                    RECORDING_TIMEOUT_SECONDS
+                )
+                launcher.runAdbCommandWithStatus(
+                    serial, "pull /sdcard/$rec ${temp.absolutePath}/$rec", ProcessCreation.NETWORK_TIMEOUT_SECONDS
+                )
+                val local = File(temp, rec)
+                if (local.exists()) entries["recording.mp4"] = local.readBytes()
+                launcher.runAdbShellCommand(serial, "rm /sdcard/$rec")
+            }
+            val logcat = launcher.runAdbCommandWithStatus(serial, "logcat -d -t ${BugReport.LOG_LINES}")
+            entries["logcat.txt"] = BugReport.text(BugReport.lastLines(logcat.output))
+            entries["getprop.txt"] = BugReport.text(launcher.runAdbShellCommand(serial, Commands.getDeviceProps()))
+            if (packageName != null) {
+                val dump = launcher.runAdbShellCommand(serial, "dumpsys package $packageName")
+                entries["app_version.txt"] = BugReport.text(listOf(packageName) + BugReport.versionInfo(dump))
+            }
+            desktop.mkdirs()
+            val zip = File(desktop, BugReport.fileName(serial, stamp))
+            BugReport.write(zip, entries)
+            return CommandResult(0, listOf(zip.absolutePath))
+        } catch (e: Exception) {
+            return CommandResult(-1, emptyList(), listOf(e.message ?: e.toString()))
+        } finally {
+            temp.deleteRecursively()
+        }
     }
 
     private fun logResults(resultList: List<String>) {
