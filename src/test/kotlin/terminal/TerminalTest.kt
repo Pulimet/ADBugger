@@ -1,0 +1,235 @@
+package terminal
+
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.mockk
+import io.mockk.slot
+import kotlinx.coroutines.runBlocking
+import model.ExtraType
+import model.Extras
+import model.RunEmulatorParams
+import model.TargetInfo
+import terminal.commands.AmCommands
+import terminal.commands.EmulatorCommands
+import terminal.process.ProcessCreation
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class TerminalTest {
+    private val launcher = mockk<CommandLauncher>(relaxed = true)
+    private val terminal = Terminal(launcher)
+    private val sel = listOf("S1")
+    private val logs = mutableListOf<String>()
+
+    @BeforeTest
+    fun setup() {
+        terminal.setupCallBacks({ logs += it }, {})
+        coEvery { launcher.runAdbCommand(any(), any(), any(), any(), any()) } returns emptyList()
+        coEvery { launcher.runAdbShellCommand(any(), any(), any()) } returns emptyList()
+        coEvery { launcher.run(any(), any(), any(), any()) } returns emptyList()
+    }
+
+    private fun devices(vararg serials: String) {
+        coEvery { launcher.devicesInfo() } returns serials.map { TargetInfo(it, "device") }
+    }
+
+    private fun c(command: String, action: suspend () -> Unit) = action to command
+
+    @Test
+    fun `adb shell actions send the expected command`() = runBlocking {
+        val cases: List<Pair<suspend () -> Unit, String>> = listOf(
+            c("monkey -p p -c android.intent.category.LAUNCHER 1") { terminal.openPackage("p", sel) },
+            c("am force-stop  p") { terminal.closePackage("p", sel) },
+            c("pm clear p") { terminal.clearData("p", sel) },
+            c("am start -a android.intent.action.MAIN -c android.intent.category.HOME") { terminal.showHome(sel) },
+            c("am start com.android.settings") { terminal.showSettings(sel) },
+            c("input keyevent 187") { terminal.showRecentApps(sel) },
+            c("input keyevent 4") { terminal.pressBack(sel) },
+            c("input keyevent 61") { terminal.pressTab(sel) },
+            c("input keyevent 66") { terminal.pressEnter(sel) },
+            c("input keyevent 26") { terminal.pressPower(sel) },
+            c("input keyevent 19") { terminal.pressUp(sel) },
+            c("input keyevent 20") { terminal.pressDown(sel) },
+            c("input keyevent 21") { terminal.pressLeft(sel) },
+            c("input keyevent 22") { terminal.pressRight(sel) },
+            c("input keyevent 67") { terminal.pressDelete(sel) },
+            c("cmd uimode night no") { terminal.setDarkModeOff(sel) },
+            c("cmd uimode night yes") { terminal.setDarkModeOn(sel) },
+            c("input keyevent 9") { terminal.sendInput(sel, 9) },
+            c("input keyevent 10") { terminal.sendInputNum(sel, 3) },
+            c("input text \"a%sb\"") { terminal.sendText(sel, "a b") },
+            c("pm reset-permissions -p p") { terminal.removeAllPermissions(sel, "p") },
+            c("pm grant p android.permission.CAMERA") { terminal.addPermission(sel, "CAMERA", "p") },
+            c("pm revoke p android.permission.CAMERA") { terminal.removePermission(sel, "CAMERA", "p") },
+            c("settings put system font_scale 1.3") { terminal.changeFontSize(1.3, sel) },
+            c("wm density reset") { terminal.changeDisplayDensity(0, sel) },
+            c("wm density 300") { terminal.changeDisplayDensity(300, sel) },
+            c("wm size reset") { terminal.changeDisplaySize("0", sel) },
+            c("wm size 10x20") { terminal.changeDisplaySize("10x20", sel) },
+            c("settings put global http_proxy h:1") { terminal.setProxy("h:1", sel) },
+            c("settings put global http_proxy :0") { terminal.removeProxy(sel) },
+            c("cmd connectivity airplane-mode enable") { terminal.onAirplaneOn(sel) },
+            c("cmd connectivity airplane-mode disable") { terminal.onAirplaneOff(sel) },
+            c("cmd -w wifi set-wifi-enabled enabled") { terminal.onWifiOn(sel) },
+            c("cmd -w wifi set-wifi-enabled disabled") { terminal.onWifiOff(sel) },
+            c("settings put secure location_mode 3") { terminal.onGpsOn(sel) },
+            c("settings put secure location_mode 0") { terminal.onGpsOff(sel) },
+            c("content insert --uri content://settings/system --bind name:s:accelerometer_rotation --bind value:i:1") { terminal.onRotationAutoTurnOn(sel) },
+            c("content insert --uri content://settings/system --bind name:s:accelerometer_rotation --bind value:i:0") { terminal.onRotationAutoTurnOff(sel) },
+            c("content insert --uri content://settings/system --bind name:s:user_rotation --bind value:i:1") { terminal.onRotationLandscape(sel) },
+            c("content insert --uri content://settings/system --bind name:s:user_rotation --bind value:i:0") { terminal.onRotationPortrait(sel) },
+            c("content insert --uri content://settings/system --bind name:s:user_rotation --bind value:i:2") { terminal.onRotationPortraitUpSideDown(sel) },
+            c("content insert --uri content://settings/system --bind name:s:user_rotation --bind value:i:3") { terminal.onRotationLandscapeUpSideDow(sel) },
+            c("am start -W -a android.intent.action.VIEW -d \"u\" p") { terminal.openDeepLink(sel, "u", "p") },
+        )
+        for ((action, command) in cases) {
+            action()
+            coVerify { launcher.runAdbShell(sel, command, false) }
+        }
+    }
+
+    @Test
+    fun `adb shell actions that print results`() = runBlocking {
+        terminal.getApkPath("p", sel)
+        coVerify { launcher.runAdbShell(sel, "pm path p", true) }
+        terminal.getProxy(sel)
+        coVerify { launcher.runAdbShell(sel, "settings get global http_proxy", true) }
+        terminal.getDeviceIp(sel)
+        coVerify { launcher.runAdbShell(sel, match { it.startsWith("ip addr show wlan0") }, true) }
+        terminal.getPackageActivities(sel, "p")
+        coVerify { launcher.runAdbShell(sel, "dumpsys package | grep -i \"p\" | grep Activity", true) }
+    }
+
+    @Test
+    fun `testLaunch builds am start with extras`() = runBlocking {
+        terminal.testLaunch(sel, "p/.A", listOf(Extras("k", "v", ExtraType.STRING)))
+        coVerify { launcher.runAdbShell(sel, AmCommands.getOpenPackageCommand("p/.A", listOf(Extras("k", "v", ExtraType.STRING))), false) }
+        terminal.testLaunch(sel, "p/.A")
+    }
+
+    @Test
+    fun `adb actions`() = runBlocking {
+        terminal.uninstall("p", sel)
+        coVerify { launcher.runAdb(sel, "uninstall p", any(), false, any()) }
+        terminal.killEmulatorBySerial("S1")
+        coVerify { launcher.runAdb(listOf("S1"), "emu kill", any(), false, any()) }
+        terminal.installApk("a.apk", sel)
+        coVerify { launcher.runAdb(sel, "install a.apk", any(), true, ProcessCreation.INSTALL_TIMEOUT_SECONDS) }
+        terminal.reverseList(sel)
+        coVerify { launcher.runAdb(sel, "reverse --list", any(), true, any()) }
+        terminal.forwardList(sel)
+        coVerify { launcher.runAdb(sel, "forward --list", any(), true, any()) }
+        terminal.forwardListClear(sel)
+        coVerify { launcher.runAdb(sel, "forward --remove-all", any(), false, any()) }
+        terminal.reverseListClear(sel)
+        coVerify { launcher.runAdb(sel, "reverse --remove-all", any(), false, any()) }
+        terminal.adbUsb(sel)
+        coVerify { launcher.runAdb(sel, "usb", any(), true, any()) }
+        terminal.adbTcpIp("5555", sel)
+        coVerify { launcher.runAdb(sel, "tcpip 5555", any(), true, any()) }
+    }
+
+    @Test
+    fun `adb server and connection commands`() = runBlocking {
+        terminal.startAdbServer()
+        coVerify { launcher.run("adb start-server", any(), true, any()) }
+        terminal.killAdbServer()
+        coVerify { launcher.run("adb kill-server", any(), true, any()) }
+        terminal.disconnectAll()
+        coVerify { launcher.run("adb disconnect", any(), true, any()) }
+        terminal.adbDisconnect("1.1.1.1", "5")
+        coVerify { launcher.run("adb disconnect 1.1.1.1:5", any(), true, any()) }
+        terminal.adbConnect("1.1.1.1", "5")
+        coVerify { launcher.run("adb connect 1.1.1.1:5", any(), true, ProcessCreation.NETWORK_TIMEOUT_SECONDS) }
+        terminal.adbPair("1.1.1.1", "5", "123")
+        coVerify { launcher.run("adb pair 1.1.1.1:5 123", any(), true, ProcessCreation.NETWORK_TIMEOUT_SECONDS) }
+        terminal.checkPlatformTools()
+        coVerify { launcher.run(match { it.startsWith("adb version") }, any(), true, any()) }
+        terminal.checkEmulators()
+        coVerify { launcher.run(match { it.startsWith("emulator -version") }, any(), true, any()) }
+    }
+
+    @Test
+    fun `devices and emulators`() = runBlocking {
+        devices("A", "B")
+        terminal.devicesInfo()
+        terminal.killAllEmulators()
+        coVerify { launcher.runAdb(listOf("A"), "emu kill", any(), any(), any()) }
+        coVerify { launcher.runAdb(listOf("B"), "emu kill", any(), any(), any()) }
+
+        coEvery { launcher.run("emulator -list-avds", any(), any(), any()) } returns listOf("Pixel", "INFO | crashdata", "Tab")
+        assertEquals(listOf("Pixel", "Tab"), terminal.emulators())
+
+        terminal.launchEmulator("Pixel", RunEmulatorParams())
+        coVerify { launcher.runDetached(EmulatorCommands.getLaunchEmulator("Pixel", RunEmulatorParams()), any()) }
+        terminal.wipeAndLaunchEmulator("Pixel")
+        coVerify { launcher.runDetached("emulator -avd Pixel -wipe-data", any()) }
+    }
+
+    @Test
+    fun `snapshot uses selected targets or all devices and sanitizes names`() = runBlocking {
+        terminal.takeSnapshot(listOf("192.168.0.1:5555"))
+        coVerify { launcher.runAdbShellCommand("192.168.0.1:5555", "screencap -p /sdcard/snap_192.168.0.1_555.png", false) }
+        coVerify { launcher.runAdbCommand("192.168.0.1:5555", "pull /sdcard/snap_192.168.0.1_555.png ~/Desktop/snap_192.168.0.1_555.png", any(), any(), any()) }
+        coVerify { launcher.runAdbShellCommand("192.168.0.1:5555", "rm /sdcard/snap_192.168.0.1_555.png", false) }
+
+        devices("X")
+        terminal.takeSnapshot(emptyList())
+        coVerify { launcher.runAdbShellCommand("X", "screencap -p /sdcard/snap_X.png", false) }
+    }
+
+    @Test
+    fun `logcat streaming`() = runBlocking {
+        terminal.logcat("S", "", "", "V", "", {})
+        coVerify { launcher.executeAndGetData("adb -s S logcat \"*:V\"", any(), any(), any()) }
+        terminal.listenForActivities("S") {}
+        coVerify { launcher.executeAndGetData("adb -s S logcat \"ActivityTaskManager:V *:S\"", any(), any(), "") }
+    }
+
+    @Test
+    fun `port forwarding logs non empty results`() = runBlocking {
+        devices("A")
+        coEvery { launcher.runAdbCommand("A", any(), any(), any(), any()) } returns listOf("ok", "")
+        terminal.reversePort(1, 2)
+        terminal.forwardPort(3, 4)
+        coVerify { launcher.runAdbCommand("A", "reverse tcp:1 tcp:2", any(), any(), any()) }
+        coVerify { launcher.runAdbCommand("A", "forward tcp:3 tcp:4", any(), any(), any()) }
+        assertEquals(listOf("ok", "ok"), logs)
+    }
+
+    @Test
+    fun `logcat file commands`() = runBlocking {
+        terminal.clearLogcat("S")
+        coVerify { launcher.runAdbCommand("S", "logcat -c", any(), any(), any()) }
+        terminal.saveLogcatToDesktop("S")
+        coVerify { launcher.runAdbCommand("S", "logcat -d > ~/Desktop/logs_S.txt", any(), any(), any()) }
+        terminal.saveBugReport("S")
+        coVerify { launcher.runAdbCommand("S", "bugreport ~/Desktop/bugreport_S.zip", any(), any(), any()) }
+    }
+
+    @Test
+    fun `packages are parsed`() = runBlocking {
+        coEvery { launcher.runAdbShellCommand("S", "pm list packages -3", any()) } returns
+            listOf("package:com.a", "package:com.b:version:3", "package:")
+        val result = terminal.packages("S", "-3")
+        assertEquals(listOf("com.a", "com.b - version - 3"), result.map { it.name })
+    }
+
+    @Test
+    fun `queries return launcher results`() = runBlocking {
+        coEvery { launcher.runAdbShellCommand("S", any(), any()) } returns listOf("r")
+        assertEquals(listOf("r"), terminal.getPermissions(listOf("S", "T"), "p"))
+        assertEquals(listOf("r"), terminal.getDeviceProps("S"))
+        assertEquals(listOf("r"), terminal.getDeviceFeatures("S"))
+        val env = mutableMapOf("A" to "1")
+        coEvery { launcher.getEnvironmentVariables() } returns env
+        assertEquals(env, terminal.getEnvironmentVariables())
+    }
+
+    @Test
+    fun `callbacks are forwarded to launcher`() {
+        val logSlot = slot<(String) -> Unit>()
+        io.mockk.verify { launcher.setupCallBacks(capture(logSlot), any()) }
+    }
+}

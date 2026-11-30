@@ -1,5 +1,13 @@
 # Changelog
 
 - 2026-11-30: Modern UI redesign: new dark theme and design tokens (colors, dimensions, motion), grouped and collapsible sidebar with sliding indicator, grouped top bar actions, new status bar, segmented tabs, restyled tables, fields and buttons, animated page transitions and hover/press feedback. README screenshots added under `docs/screenshots/`.
-- 2026-11-30: Longer timeouts for install (5 min) and adb connect/pair (30 s) with partial output logged on timeout; emulator launch no longer killed after 5 seconds; more robust device list parsing for network devices; launch component is saved per package; permission input accepts prefix/manifest line with an example; "Features" tab (`pm list features`) in Device section; macOS signing, notarization and entitlements setup for official release.
+- 2026-11-30: Added unit tests (kotlin-test, mockk, coroutines-test) with a JaCoCo coverage report (`./gradlew test jacocoTestReport`). Logic, state, terminal and process layers are covered; Compose UI is not.
+- 2026-11-30: Fixed:
+  - Install timeout: `adb install` now allows 5 minutes (was 5 seconds). On timeout, the log shows the output captured so far.
+  - Emulator killed after 5 seconds: the emulator now launches as a detached process that is not waited on or killed. Wipe-and-launch works the same way.
+  - Device connected via network: the `adb connect` and `adb pair` timeout is now 30 seconds. The device list parser skips daemon messages and blank lines, so a network serial like `192.168.1.5:5555` is not dropped or corrupted. This is a best-guess fix and has not been tested with a real network device.
+  - Official macOS release: added entitlements, the developer-tools app category, minimum macOS 12, and the `java.prefs` module. Signing and notarization only run when the `MACOS_SIGN_IDENTITY` and `MACOS_NOTARIZATION_*` secrets are set; add those secrets and a Developer ID certificate on the runner.
+  - Launch component names: the component name is now saved per selected package.
+  - Permissions: the input accepts `CAMERA`, `android.permission.CAMERA`, or a full manifest line. The prefix is removed automatically, and an example is shown on the page.
+  - Device features tab: a new Features tab runs `adb shell pm list features`, with search and copy.
 - 2026-11-30: Updated dependencies (Gradle 9.9.3, Kotlin 2.4.21, Compose 1.12.2, Koin 4.2.2), added a version catalog and Dependabot.

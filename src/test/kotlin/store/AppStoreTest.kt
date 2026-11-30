@@ -1,0 +1,465 @@
+package store
+
+import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.coVerifyOrder
+import io.mockk.mockk
+import io.mockk.slot
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import model.ExtraType
+import model.Extras
+import model.Package
+import model.RunEmulatorParams
+import model.TargetInfo
+import pref.Pref
+import terminal.Terminal
+import ui.navigation.sidebar.MenuItemId
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class, InternalComposeUiApi::class)
+class AppStoreTest {
+    private val terminal = mockk<Terminal>(relaxed = true)
+    private val scope = TestScope()
+    private lateinit var store: AppStore
+    private val target = TargetInfo("S1", "device")
+
+    @BeforeTest
+    fun setup() {
+        Pref.prefs.clear()
+        store = AppStore(terminal, scope)
+    }
+
+    private fun run(block: suspend TestScope.() -> Unit) = scope.runTest {
+        block()
+        advanceUntilIdle()
+    }
+
+    private fun selectTarget() = store.onTargetClick(target, true)
+    private fun selectPackage(name: String = "com.p") = store.onPackageClick(Package(name))
+    private val selected get() = store.state.selectedTargetsList
+    private val logsList get() = store.state.adbLogs
+
+    private fun key(key: Key, type: KeyEventType = KeyEventType.KeyDown, shift: Boolean = false) =
+        KeyEvent(key = key, type = type, isShiftPressed = shift)
+
+    // State and navigation
+    @Test
+    fun `initial state and simple setters`() {
+        assertEquals(MenuItemId.DEVICES, store.state.menuItemSelected)
+        store.showPage(MenuItemId.LOGCAT)
+        assertEquals(MenuItemId.LOGCAT, store.state.menuItemSelected)
+        store.onForwardUserInputToggle(true)
+        assertTrue(store.state.isUserForwardInputEnabled)
+        store.onChangeAlwaysShowLog(true)
+        assertTrue(store.isBottomLogsShown())
+        store.showPage(MenuItemId.LOGS)
+        assertFalse(store.isBottomLogsShown())
+        store.openFilePicker()
+        assertTrue(store.state.isFilePickerShown)
+    }
+
+    @Test
+    fun `launched effect wires callbacks and restores preferences`() = run {
+        val logger = slot<(String) -> Unit>()
+        val update = slot<(List<TargetInfo>) -> Unit>()
+        coEvery { terminal.setupCallBacks(capture(logger), capture(update)) } returns Unit
+        coEvery { terminal.devicesInfo() } coAnswers { update.captured(listOf(target, TargetInfo("S2", "device"))) }
+        coEvery { terminal.emulators() } returns listOf("Pixel")
+        coEvery { terminal.getEnvironmentVariables() } returns mutableMapOf("A" to "1")
+
+        selectTarget()
+        selectPackage("com.fav")
+        store.addPackageNameToFavorites("com.fav")
+        store = AppStore(terminal, scope)
+        store.onLaunchedEffect()
+        advanceUntilIdle()
+
+        logger.captured("hello")
+        assertEquals(listOf("hello"), logsList)
+        assertEquals(listOf("S1"), selected)
+        assertEquals(listOf("Pixel"), store.state.emulatorsList)
+        assertEquals(mapOf("A" to "1"), store.state.environmentVariables)
+        assertEquals(listOf(Package("com.fav")), store.state.favoritePackages)
+        assertEquals("com.fav", store.state.selectedPackage)
+        assertFalse(store.state.isDevicesLoading)
+        store.clearAdbLogs()
+        assertEquals(emptyList(), logsList)
+        store.onGetEnvironmentVariables()
+    }
+
+    @Test
+    fun `refreshing devices clears selection when not launched effect`() = run {
+        selectTarget()
+        store.getDevicesList()
+        advanceUntilIdle()
+        assertEquals(emptyList(), selected)
+    }
+
+    // Targets and packages
+    @Test
+    fun `target selection`() {
+        selectTarget()
+        store.onTargetClick(TargetInfo("S2", "device"), true)
+        assertEquals(listOf("S1", "S2"), selected)
+        store.onTargetClick(target, false)
+        assertEquals(listOf("S2"), selected)
+        store.onTargetClick(TargetInfo(AppStore.ALL_DEVICES, ""), true)
+        assertEquals(emptyList(), selected)
+    }
+
+    @Test
+    fun `package list requires a target`() = run {
+        store.onGetPackageListClick("-3")
+        assertEquals(listOf("Can't get packages. No target selected"), logsList)
+        coVerify(exactly = 0) { terminal.packages(any(), any()) }
+    }
+
+    @Test
+    fun `package list loads from first target`() = run {
+        coEvery { terminal.packages("S1", "-3") } returns listOf(Package("a"))
+        selectTarget()
+        store.onTargetClick(TargetInfo("S2", "device"), true)
+        store.onGetPackageListClick("-3")
+        advanceUntilIdle()
+        assertEquals(listOf(Package("a")), store.state.packageList)
+        assertFalse(store.state.isPackagesLoading)
+        assertEquals(AppStore.PACKAGE_NONE, store.state.selectedPackage)
+        assertTrue(logsList.single().startsWith("Multiple target selected"))
+    }
+
+    @Test
+    fun `favorites add and remove`() {
+        store.addPackageNameToFavorites("a")
+        store.addPackageNameToFavorites("b")
+        assertEquals(listOf(Package("a"), Package("b")), store.state.favoritePackages)
+        store.removePackageNamFromFavorites("a")
+        assertEquals(listOf(Package("b")), store.state.favoritePackages)
+    }
+
+    @Test
+    fun `emulators list`() = run {
+        coEvery { terminal.emulators() } returns listOf("E")
+        store.getEmulatorsListClick()
+        advanceUntilIdle()
+        assertEquals(listOf("E"), store.state.emulatorsList)
+        assertFalse(store.state.isEmulatorsLoading)
+    }
+
+    // Package actions
+    @Test
+    fun `package actions are ignored without a package`() = run {
+        store.onOpenClick(); store.onApkPath(); store.onCloseClick(); store.onRestartClick()
+        store.onClearDataClick(); store.onClearAndRestartClick(); store.onUninstallClick()
+        advanceUntilIdle()
+        coVerify(exactly = 0) { terminal.openPackage(any(), any()) }
+        coVerify(exactly = 0) { terminal.closePackage(any(), any()) }
+        coVerify(exactly = 0) { terminal.uninstall(any(), any()) }
+    }
+
+    @Test
+    fun `package actions call terminal`() = run {
+        selectTarget(); selectPackage()
+        val t = listOf("S1")
+        store.onOpenClick(); store.onApkPath(); store.onCloseClick(); store.onClearDataClick(); store.onUninstallClick()
+        advanceUntilIdle()
+        coVerify { terminal.openPackage("com.p", t) }
+        coVerify { terminal.getApkPath("com.p", t) }
+        coVerify { terminal.closePackage("com.p", t) }
+        coVerify { terminal.clearData("com.p", t) }
+        coVerify { terminal.uninstall("com.p", t) }
+    }
+
+    @Test
+    fun `restart and clear and restart sequences`() = run {
+        selectTarget(); selectPackage()
+        val t = listOf("S1")
+        store.onRestartClick()
+        advanceUntilIdle()
+        coVerifyOrder { terminal.closePackage("com.p", t); terminal.openPackage("com.p", t) }
+        store.onClearAndRestartClick()
+        advanceUntilIdle()
+        coVerifyOrder { terminal.closePackage("com.p", t); terminal.clearData("com.p", t); terminal.openPackage("com.p", t) }
+    }
+
+    @Test
+    fun `emulator actions`() = run {
+        store.onLaunchEmulatorClick("E", RunEmulatorParams())
+        store.onWipeAndLaunch("E")
+        store.onKillEmulatorClick("S1")
+        store.onKillAllEmulatorClick()
+        advanceUntilIdle()
+        coVerify { terminal.launchEmulator("E", RunEmulatorParams()) }
+        coVerify { terminal.wipeAndLaunchEmulator("E") }
+        coVerify { terminal.killEmulatorBySerial("S1") }
+        coVerify { terminal.killAllEmulators() }
+    }
+
+    // Input and navigation buttons
+    @Test
+    fun `button actions call terminal with selected targets`() = run {
+        selectTarget()
+        val t = listOf("S1")
+        store.onHomeClick(); store.onSettingsClick(); store.onRecentClick(); store.onBackClick()
+        store.onTabClick(); store.onEnterClick(); store.onPowerClick(); store.onSnapClick()
+        store.onDayClick(); store.onNightClick(); store.onUpClick(); store.onDownClick()
+        store.onLeftClick(); store.onRightClick(); store.onBackSpaceClick()
+        store.onSendTextClick("hi"); store.onSendInputClick(5); store.onNumberClick(2); store.onLetterClick("B")
+        advanceUntilIdle()
+        coVerify {
+            terminal.showHome(t); terminal.showSettings(t); terminal.showRecentApps(t); terminal.pressBack(t)
+            terminal.pressTab(t); terminal.pressEnter(t); terminal.pressPower(t); terminal.takeSnapshot(t)
+            terminal.setDarkModeOff(t); terminal.setDarkModeOn(t); terminal.pressUp(t); terminal.pressDown(t)
+            terminal.pressLeft(t); terminal.pressRight(t); terminal.pressDelete(t)
+            terminal.sendText(t, "hi"); terminal.sendInput(t, 5); terminal.sendInputNum(t, 2); terminal.sendInput(t, 30)
+        }
+    }
+
+    @Test
+    fun `settings buttons call terminal`() = run {
+        selectTarget()
+        val t = listOf("S1")
+        store.setProxy("h:1"); store.removeProxy(); store.getProxy()
+        store.onAirplaneOn(); store.onAirplaneOff(); store.onWifiOn(); store.onWifiOff()
+        store.onGpsOn(); store.onGpsOff()
+        store.onRotationAutoTurnOn(); store.onRotationAutoTurnOff(); store.onRotationLandscape()
+        store.onRotationPortrait(); store.onRotationPortraitUpSideDown(); store.onRotationLandscapeUpSideDow()
+        store.scaleFontTo(1.5); store.setDensity(300); store.setSize("1x1")
+        store.onGetDeviceIp()
+        advanceUntilIdle()
+        coVerify {
+            terminal.setProxy("h:1", t); terminal.removeProxy(t); terminal.getProxy(t)
+            terminal.onAirplaneOn(t); terminal.onAirplaneOff(t); terminal.onWifiOn(t); terminal.onWifiOff(t)
+            terminal.onGpsOn(t); terminal.onGpsOff(t)
+            terminal.onRotationAutoTurnOn(t); terminal.onRotationAutoTurnOff(t); terminal.onRotationLandscape(t)
+            terminal.onRotationPortrait(t); terminal.onRotationPortraitUpSideDown(t); terminal.onRotationLandscapeUpSideDow(t)
+            terminal.changeFontSize(1.5, t); terminal.changeDisplayDensity(300, t); terminal.changeDisplaySize("1x1", t)
+            terminal.getDeviceIp(t)
+        }
+    }
+
+    @Test
+    fun `adb connection buttons call terminal`() = run {
+        selectTarget()
+        val t = listOf("S1")
+        store.onStartServer(); store.onKillServer(); store.onAdbUsb(); store.onAdbTcpIp("5555")
+        store.onDisconnectAll(); store.onAdbConnect("i", "p"); store.onAdbDisconnect("i", "p"); store.onAdbPair("i", "p", "c")
+        advanceUntilIdle()
+        coVerify {
+            terminal.startAdbServer(); terminal.killAdbServer(); terminal.adbUsb(t); terminal.adbTcpIp("5555", t)
+            terminal.disconnectAll(); terminal.adbConnect("i", "p"); terminal.adbDisconnect("i", "p"); terminal.adbPair("i", "p", "c")
+        }
+    }
+
+    // Key events
+    @Test
+    fun `key events are ignored unless forwarding is enabled and key is down`() {
+        assertFalse(store.onKeyEvent(key(Key.A)))
+        store.onForwardUserInputToggle(true)
+        assertFalse(store.onKeyEvent(key(Key.A, KeyEventType.KeyUp)))
+    }
+
+    @Test
+    fun `key events forward key codes text or are unhandled`() = run {
+        selectTarget()
+        store.onForwardUserInputToggle(true)
+        assertTrue(store.onKeyEvent(key(Key.Enter)))
+        assertTrue(store.onKeyEvent(key(Key.A, shift = true)))
+        assertFalse(store.onKeyEvent(key(Key.Escape)))
+        advanceUntilIdle()
+        coVerify { terminal.sendInput(listOf("S1"), 66) }
+        coVerify { terminal.sendText(listOf("S1"), "A") }
+        assertTrue(logsList.single().startsWith("Ket not handled"))
+    }
+
+    // Ports and permissions
+    @Test
+    fun `port actions`() = run {
+        selectTarget()
+        store.onAdbReverse(1, 2); store.onAdbForward(3, 4)
+        store.onAdbReverse(null, 2); store.onAdbForward(3, null)
+        store.onAdbReverseList(); store.onAdbForwardList(); store.onAdbReverseClear(); store.onAdbForwardClear()
+        advanceUntilIdle()
+        coVerify(exactly = 1) { terminal.reversePort(any(), any()) }
+        coVerify(exactly = 1) { terminal.forwardPort(any(), any()) }
+        coVerify { terminal.reversePort(1, 2); terminal.forwardPort(3, 4) }
+        val t = listOf("S1")
+        coVerify { terminal.reverseList(t); terminal.forwardList(t); terminal.reverseListClear(t); terminal.forwardListClear(t) }
+    }
+
+    @Test
+    fun `permission actions`() = run {
+        selectTarget(); selectPackage()
+        store.onAddPermission("CAMERA"); store.onRemovePermission("CAMERA"); store.onRemoveAllPermissions()
+        advanceUntilIdle()
+        val t = listOf("S1")
+        coVerify { terminal.addPermission(t, "CAMERA", "com.p"); terminal.removePermission(t, "CAMERA", "com.p") }
+        coVerify { terminal.removeAllPermissions(t, "com.p") }
+    }
+
+    @Test
+    fun `get permissions validates selection`() = run {
+        store.onGetPermissions()
+        selectTarget()
+        store.onGetPermissions()
+        assertEquals(
+            listOf("Please select only one target to get it permissions", "Please select a package to get it permissions"),
+            logsList
+        )
+    }
+
+    @Test
+    fun `get permissions stores result`() = run {
+        selectTarget(); selectPackage()
+        coEvery { terminal.getPermissions(listOf("S1"), "com.p") } returns listOf("perm")
+        store.onGetPermissions()
+        advanceUntilIdle()
+        assertEquals(listOf("perm"), store.state.permissions)
+    }
+
+    // File picker
+    @Test
+    fun `file picker result`() = run {
+        selectTarget()
+        store.openFilePicker()
+        store.onFilePickerResult(null, "a.apk")
+        assertFalse(store.state.isFilePickerShown)
+        store.onFilePickerResult("/d/", "")
+        assertEquals(listOf("File not picked", "File not picked"), logsList)
+        store.onFilePickerResult("/d/", "a.apk")
+        advanceUntilIdle()
+        coVerify { terminal.installApk("/d/a.apk", listOf("S1")) }
+        assertEquals("File picked: /d/a.apk", logsList.last())
+    }
+
+    // Logcat
+    @Test
+    fun `logcat requires a single target`() {
+        store.startStopLogcat("b", "f", "V", "")
+        store.onListenForActivities()
+        store.clearTargetLogcatLogs()
+        store.saveLogcatLogsToDesktop()
+        store.saveBugreport()
+        store.onGetDeviceProps()
+        store.onGetDeviceFeatures()
+        assertEquals(7, logsList.size)
+        assertFalse(store.state.isLogcatRunning)
+    }
+
+    @Test
+    fun `logcat start collect and stop`() = run {
+        selectTarget()
+        coEvery { terminal.logcat("S1", "b", "f", "V", "t", any()) } coAnswers {
+            arg<(String) -> Unit>(5).invoke("line1")
+            arg<(String) -> Unit>(5).invoke("line2")
+        }
+        store.startStopLogcat("b", "f", "V", "t")
+        advanceUntilIdle()
+        assertTrue(store.state.isLogcatRunning)
+        assertEquals(listOf("line1", "line2"), store.state.logcatLogs)
+        store.startStopLogcat("b", "f", "V", "t")
+        assertFalse(store.state.isLogcatRunning)
+        assertEquals("Stopping logcat", logsList.last())
+        store.clearLocalLogcatLogs()
+        assertEquals(emptyList(), store.state.logcatLogs)
+    }
+
+    @Test
+    fun `listen for activities converts matching lines`() = run {
+        selectTarget()
+        coEvery { terminal.listenForActivities("S1", any()) } coAnswers {
+            secondArg<(String) -> Unit>().invoke("START {act=a.MAIN flg=0x1 cmp=com.a/.B x}")
+            secondArg<(String) -> Unit>().invoke("unrelated")
+        }
+        store.onListenForActivities()
+        advanceUntilIdle()
+        assertTrue(store.state.isLogcatActivitiesRunning)
+        assertEquals(listOf("adb shell am start -a 'a.MAIN' -n 'com.a/.B'"), store.state.logcatLogs)
+        store.onListenForActivities()
+        assertEquals("Logcat activities already running", logsList.last())
+        store.stopLogcatActivities()
+        assertFalse(store.state.isLogcatActivitiesRunning)
+    }
+
+    @Test
+    fun `logcat device actions`() = run {
+        selectTarget()
+        store.clearTargetLogcatLogs(); store.saveLogcatLogsToDesktop(); store.saveBugreport()
+        advanceUntilIdle()
+        coVerify { terminal.clearLogcat("S1"); terminal.saveLogcatToDesktop("S1"); terminal.saveBugReport("S1") }
+    }
+
+    // Device info
+    @Test
+    fun `device props and features`() = run {
+        selectTarget()
+        coEvery { terminal.getDeviceProps("S1") } returns listOf("p1")
+        coEvery { terminal.getDeviceFeatures("S1") } returns listOf("feature:b", " feature:a ", "")
+        store.onGetDeviceProps()
+        store.onGetDeviceFeatures()
+        advanceUntilIdle()
+        assertEquals(listOf("p1"), store.state.deviceProps)
+        assertEquals(listOf("a", "b"), store.state.deviceFeatures)
+    }
+
+    @Test
+    fun `access checks`() = run {
+        coEvery { terminal.checkPlatformTools() } returns listOf("Android Debug Bridge version 1")
+        coEvery { terminal.checkEmulators() } returns emptyList()
+        store.checkPlatformTools(); store.checkEmulators()
+        advanceUntilIdle()
+        assertEquals(Status.OK, store.state.isAdbAccessOk)
+        assertEquals(Status.FAIL, store.state.isEmulatorAccessOk)
+        coEvery { terminal.checkEmulators() } returns listOf("Android emulator version 1")
+        store.checkEmulators()
+        advanceUntilIdle()
+        assertEquals(Status.OK, store.state.isEmulatorAccessOk)
+    }
+
+    // Launch with extras and deep links
+    @Test
+    fun `extras add validate and delete`() {
+        store.addExtra(" ", "v", "string")
+        store.addExtra("k", "", "string")
+        assertEquals(2, logsList.size)
+        store.addExtra("k", "v", "int")
+        store.addExtra("k2", "v2", "boolean")
+        assertEquals(listOf(Extras("k", "v", ExtraType.INT), Extras("k2", "v2", ExtraType.BOOLEAN)), store.state.launchExtras)
+        store.onExtraDeleteClick("k")
+        assertEquals(listOf(Extras("k2", "v2", ExtraType.BOOLEAN)), store.state.launchExtras)
+    }
+
+    @Test
+    fun `test launch and activities need a package`() = run {
+        store.testLaunch("a")
+        store.onGetPackageActivities()
+        store.onOpenDeepLink("u")
+        assertEquals(3, logsList.size)
+        selectTarget(); selectPackage()
+        store.addExtra("k", "v", "string")
+        store.testLaunch("p/.A")
+        store.onGetPackageActivities()
+        store.onOpenDeepLink("http://x")
+        advanceUntilIdle()
+        coVerify { terminal.testLaunch(listOf("S1"), "p/.A", listOf(Extras("k", "v", ExtraType.STRING))) }
+        coVerify { terminal.getPackageActivities(listOf("S1"), "com.p") }
+        coVerify { terminal.openDeepLink(listOf("S1"), "http://x", "com.p") }
+    }
+
+    @Test
+    fun `empty deep link is logged`() = run {
+        selectTarget(); selectPackage()
+        store.onOpenDeepLink("  ")
+        assertEquals("Please enter deep link url", logsList.single())
+    }
+}

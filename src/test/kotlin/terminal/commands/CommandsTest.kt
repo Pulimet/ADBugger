@@ -1,0 +1,193 @@
+package terminal.commands
+
+import model.ExtraType
+import model.Extras
+import model.RunEmulatorParams
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class CommandsTest {
+    @Test
+    fun `adb commands`() {
+        assertEquals("adb devices", Commands.getDeviceList())
+        assertEquals("pull /sdcard/f.png ~/Desktop/f.png", Commands.getAdbPull("f.png"))
+        assertEquals("getprop", Commands.getDeviceProps())
+        assertEquals("pm list features", Commands.getDeviceFeatures())
+        assertEquals("monkey -p a.b -c android.intent.category.LAUNCHER 1", Commands.getLaunchCommand("a.b"))
+        assertEquals("adb start-server", Commands.getAdbStartServer())
+        assertEquals("adb kill-server", Commands.getAdbKillServer())
+        assertEquals("usb", Commands.getAdbUsb())
+        assertEquals("tcpip 5555", Commands.getAdbTcpIp("5555"))
+        assertEquals("adb connect 1.2.3.4:5555", Commands.getAdbConnect("1.2.3.4", "5555"))
+        assertEquals("adb disconnect 1.2.3.4:5555", Commands.getAdbDisconnect("1.2.3.4", "5555"))
+        assertEquals("adb pair 1.2.3.4:1 123456", Commands.getAdbPair("1.2.3.4", "1", "123456"))
+        assertEquals("adb disconnect", Commands.getAdbDisconnectAll())
+        assertTrue(Commands.getDeviceIp().startsWith("ip addr show wlan0"))
+    }
+
+    @Test
+    fun `am commands`() {
+        assertEquals("am start -a android.intent.action.MAIN -c android.intent.category.HOME", AmCommands.getShowHome())
+        assertEquals("am start com.android.settings", AmCommands.getShowSettings())
+        assertEquals("am force-stop  p", AmCommands.getCloseCommand("p"))
+        assertEquals(
+            "am start -W -a android.intent.action.VIEW -d \"http://x\" p",
+            AmCommands.getOpenDeepLink("http://x", "p")
+        )
+        assertEquals(AmCommands.typesLists.size, AmCommands.typesListsDetails.size)
+    }
+
+    @Test
+    fun `open package maps every extra type`() {
+        val extras = listOf(
+            Extras("a", "1", ExtraType.STRING), Extras("b", "2", ExtraType.INT),
+            Extras("c", "3", ExtraType.LONG), Extras("d", "4", ExtraType.FLOAT),
+            Extras("e", "true", ExtraType.BOOLEAN), Extras("f", "u", ExtraType.URI),
+        )
+        assertEquals(
+            "am start -n p/.A -a android.intent.action.VIEW -c android.intent.category.DEFAULT " +
+                "--es a 1 --ei b 2 --el c 3 --ef d 4 --ez e true --eu f u",
+            AmCommands.getOpenPackageCommand("p/.A", extras)
+        )
+        assertEquals(
+            "am start -n p/.A -a android.intent.action.VIEW -c android.intent.category.DEFAULT ",
+            AmCommands.getOpenPackageCommand("p/.A", emptyList())
+        )
+    }
+
+    @Test
+    fun `pm commands`() {
+        assertEquals("pm clear p", PmCommands.getClearDataCommand("p"))
+        assertEquals("pm path p", PmCommands.getApkPathCommand("p"))
+        assertEquals("pm reset-permissions -p p", PmCommands.getRevokeAllPermissions("p"))
+        assertEquals("pm list packages -3", PmCommands.getPackageList("-3"))
+        assertEquals(PmCommands.optionsList.size, PmCommands.optionsListDetails.size)
+    }
+
+    @Test
+    fun `permission normalization`() {
+        assertEquals("CAMERA", PmCommands.normalizePermission("CAMERA"))
+        assertEquals("CAMERA", PmCommands.normalizePermission("  android.permission.CAMERA "))
+        assertEquals(
+            "CAMERA",
+            PmCommands.normalizePermission("<uses-permission android:name=\"android.permission.CAMERA\" />")
+        )
+        assertEquals("pm grant p android.permission.CAMERA", PmCommands.addSpecificPermission("p", "CAMERA"))
+        assertEquals(
+            "pm revoke p android.permission.CAMERA",
+            PmCommands.revokeSpecificPermission("p", "android.permission.CAMERA")
+        )
+    }
+
+    @Test
+    fun `input commands`() {
+        assertEquals("input keyevent 61", InputCommands.getPressTab())
+        assertEquals("input keyevent 66", InputCommands.getPressEnter())
+        assertEquals("input keyevent 26", InputCommands.getPressPower())
+        assertEquals("input keyevent 19", InputCommands.getUp())
+        assertEquals("input keyevent 20", InputCommands.getDown())
+        assertEquals("input keyevent 21", InputCommands.getLeft())
+        assertEquals("input keyevent 22", InputCommands.getRight())
+        assertEquals("input keyevent 67", InputCommands.getDelete())
+        assertEquals("input keyevent 4", InputCommands.getPressBack())
+        assertEquals("input keyevent 187", InputCommands.getShowRecentApps())
+        assertEquals("input keyevent 7", InputCommands.sendInputCommand(7))
+        assertEquals("input text hi", InputCommands.sendTextCommand("hi"))
+    }
+
+    @Test
+    fun `simple command groups`() {
+        assertEquals("cmd uimode night no", CmdCommands.getDarkModeOff())
+        assertEquals("cmd uimode night yes", CmdCommands.getDarkModeOn())
+        assertEquals("cmd connectivity airplane-mode enable", CmdCommands.getAirplaneOn())
+        assertEquals("cmd connectivity airplane-mode disable", CmdCommands.getAirplaneOff())
+        assertEquals("cmd -w wifi set-wifi-enabled enabled", CmdCommands.getWifiOn())
+        assertEquals("cmd -w wifi set-wifi-enabled disabled", CmdCommands.getWifiOff())
+        assertEquals("install a.apk", ApkCommands.getAdbInstall("a.apk"))
+        assertEquals("uninstall p", ApkCommands.getUninstallCommand("p"))
+        assertEquals("settings put secure location_mode 3", SettingsCommands.getGpdOn())
+        assertEquals("settings put secure location_mode 0", SettingsCommands.getGpsOff())
+        assertEquals("settings put system font_scale 1.5", SettingsCommands.getChangeFontSize(1.5))
+        assertEquals("wm density 300", WmCommands.getChangeDisplayDensity("300"))
+        assertEquals("wm size 10x10", WmCommands.getChangeDisplaySize("10x10"))
+        assertEquals("dumpsys package p | grep permission | grep granted=true", DumpsysCommands.getGrantedPermissions("p"))
+        assertEquals(
+            "dumpsys package | grep -i \"p\" | grep Activity",
+            DumpsysCommands.getPackageActivities("p")
+        )
+    }
+
+    @Test
+    fun `content rotation commands`() {
+        assertTrue(ContentCommands.getRotationAutoTurnOff().endsWith("accelerometer_rotation --bind value:i:0"))
+        assertTrue(ContentCommands.getRotationAutoTurnOn().endsWith("accelerometer_rotation --bind value:i:1"))
+        assertTrue(ContentCommands.getRotationPortrait().endsWith("user_rotation --bind value:i:0"))
+        assertTrue(ContentCommands.getRotationLandscape().endsWith("user_rotation --bind value:i:1"))
+        assertTrue(ContentCommands.getRotationUpSideDown().endsWith("user_rotation --bind value:i:2"))
+        assertTrue(ContentCommands.getRotationLandscape2().endsWith("user_rotation --bind value:i:3"))
+    }
+
+    @Test
+    fun `forward and reverse`() {
+        assertEquals("reverse tcp:1 tcp:2", ForwardReverseCommands.adbReverse(1, 2))
+        assertEquals("forward tcp:1 tcp:2", ForwardReverseCommands.adbForward(1, 2))
+        assertEquals("reverse --list", ForwardReverseCommands.adbReverseList())
+        assertEquals("forward --list", ForwardReverseCommands.adbForwardList())
+        assertEquals("reverse --remove-all", ForwardReverseCommands.adbReverseListClear())
+        assertEquals("forward --remove-all", ForwardReverseCommands.adbForwardListClear())
+    }
+
+    @Test
+    fun `logcat command`() {
+        assertEquals("adb -s S logcat \"ActivityTaskManager:V *:S\"", LogcatCommands.getListenForActivities("S"))
+        assertEquals("adb logcat \"*:V\"", LogcatCommands.getLogCatCommand("", "", "", "V", ""))
+        assertEquals("adb logcat \"*:V\"", LogcatCommands.getLogCatCommand("", "default", "threadtime", "V", ""))
+        assertEquals(
+            "adb -s S logcat -b crash -v brief \"Tag:E *:S\"",
+            LogcatCommands.getLogCatCommand("S", "crash", "brief", "E", "Tag")
+        )
+        assertEquals(LogcatCommands.bufferList.size, LogcatCommands.bufferListDetails.size)
+        assertEquals(LogcatCommands.formatLst.size, LogcatCommands.formatLstDetails.size)
+        assertEquals(LogcatCommands.priorityLevelList.size, LogcatCommands.priorityLevelListDetails.size)
+    }
+
+    @Test
+    fun `emulator simple commands and lists`() {
+        assertEquals("emulator -list-avds", EmulatorCommands.getEmulatorList())
+        assertEquals("emulator -avd X -wipe-data", EmulatorCommands.getWipeDataEmulatorByName("X"))
+        assertEquals("emu kill", EmulatorCommands.getKillEmulatorBySerial())
+        assertEquals("settings put global http_proxy h:1", EmulatorCommands.getSetProxy("h:1"))
+        assertEquals("settings put global http_proxy :0", EmulatorCommands.getRemoveProxy())
+        assertEquals("settings get global http_proxy", EmulatorCommands.getFetchProxy())
+        assertEquals(EmulatorCommands.networkDelayList.size, EmulatorCommands.networkDelayListDetails.size)
+        assertEquals(EmulatorCommands.networkSpeedList.size, EmulatorCommands.networkSpeedListDetails.size)
+        assertEquals(EmulatorCommands.quickBootList.size, EmulatorCommands.quickBootListDetails.size)
+        assertEquals(EmulatorCommands.touchList.size, EmulatorCommands.touchListDetails.size)
+    }
+
+    @Test
+    fun `launch emulator defaults`() {
+        assertEquals("emulator -avd X -netfast", EmulatorCommands.getLaunchEmulator("X", RunEmulatorParams()))
+    }
+
+    @Test
+    fun `launch emulator with all options`() {
+        val params = RunEmulatorParams(
+            proxy = "h:1", ram = 2048, partition = 1000, latency = "gsm", speed = "lte",
+            quickBoot = "-no-snapshot", touchMode = "multi-touch",
+            bootAnimEnabled = false, audioEnabled = false,
+        )
+        assertEquals(
+            "emulator -avd X -netdelay gsm -netspeed lte -http-proxy h:1 -memory 2048  -partition 1000 " +
+                "-no-snapshot -no-boot-anim -noaudio -screen multi-touch",
+            EmulatorCommands.getLaunchEmulator("X", params)
+        )
+    }
+
+    @Test
+    fun `launch emulator ignores out of range ram and partition`() {
+        val cmd = EmulatorCommands.getLaunchEmulator("X", RunEmulatorParams(ram = 100, partition = 10))
+        assertEquals("emulator -avd X -netfast", cmd)
+    }
+}

@@ -4,6 +4,7 @@ plugins {
     kotlin("jvm")
     id("org.jetbrains.compose")
     id("org.jetbrains.kotlin.plugin.compose")
+    jacoco
 }
 
 val appVersion = "1.0.5"
@@ -26,6 +27,10 @@ dependencies {
     implementation(libs.koin.core)
     implementation(libs.koin.compose)
 
+    testImplementation(kotlin("test"))
+    testImplementation("io.mockk:mockk:1.14.12")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+
     // Icons Packs
     listOf(
         "simple-icons",
@@ -41,6 +46,18 @@ dependencies {
     ).forEach {
         implementation("br.com.devsrsouza.compose.icons:$it:${libs.versions.composeIcons.get()}")
     }
+}
+
+tasks.test {
+    useJUnitPlatform()
+    // Keeps tests away from the real user preferences
+    systemProperty("java.util.prefs.PreferencesFactory", "testsupport.InMemoryPreferencesFactory")
+    finalizedBy(tasks.jacocoTestReport)
+}
+
+tasks.jacocoTestReport {
+    dependsOn(tasks.test)
+    reports.xml.required.set(true)
 }
 
 compose.desktop {
