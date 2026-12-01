@@ -44,21 +44,54 @@ import compose.icons.tablericons.Wifi
 import compose.icons.tablericons.WifiOff
 import org.koin.compose.koinInject
 import store.AppStore
+import ui.sections.ScalingPage
+import ui.theme.Dimensions
 import ui.theme.Motion
 import ui.theme.MyColors
 import ui.theme.bounceClick
 import ui.theme.hover
 import ui.theme.rememberHoverState
 import ui.widgets.ActionButton
+import ui.widgets.CardX
 import ui.widgets.HelpText
 import ui.widgets.SectionCard
 import ui.widgets.SubHeader
+import ui.widgets.tabs.Tabs
 
 @Composable
-fun MiscPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
+fun DeviceControlsPage(modifier: Modifier = Modifier) {
+    CardX(modifier = modifier) {
+        Column(modifier = Modifier.padding(Dimensions.cardPadding)) {
+            Tabs(
+                listOf("Display", "Connectivity", "System"),
+                saveSelectedTabKey = "deviceControlsTab"
+            ) {
+                when (it) {
+                    0 -> ScalingPage(header = { RotationCard() })
+                    1 -> ConnectivityTab()
+                    2 -> SystemTab()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SystemTab(model: AppStore = koinInject()) {
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = modifier.fillMaxSize().padding(top = 8.dp).verticalScroll(rememberScrollState())
+        modifier = Modifier.fillMaxSize().padding(top = 8.dp).verticalScroll(rememberScrollState())
+    ) {
+        TimeAndBatteryCard(model)
+        DeveloperOptionsCard(model)
+    }
+}
+
+@Composable
+private fun ConnectivityTab(model: AppStore = koinInject()) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxSize().padding(top = 8.dp).verticalScroll(rememberScrollState())
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -94,6 +127,12 @@ fun MiscPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
             )
         }
 
+        NetworkSimulationCard(model)
+    }
+}
+
+@Composable
+private fun RotationCard(model: AppStore = koinInject()) {
         SectionCard(
             title = "Screen rotation",
             icon = TablerIcons.Rotate,
@@ -125,26 +164,6 @@ fun MiscPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
             }
             HelpText("Locking an orientation turns auto-rotate off first, otherwise Android ignores it.")
         }
-
-        NetworkSimulationCard(model)
-
-        TimeAndBatteryCard(model)
-
-        DeveloperOptionsCard(model)
-
-        SectionCard(
-            title = "Bug report bundle",
-            icon = TablerIcons.Bug,
-            description = "Zips a screenshot, the last 2000 logcat lines, device properties and the selected app " +
-                    "version to the Desktop, one zip per target. Attach it to a bug ticket.",
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-                ActionButton("Create bundle", TablerIcons.Bug, { model.createBugReport() }, primary = true)
-                ActionButton("With 10s recording", TablerIcons.Video, { model.createBugReport(includeRecording = true) })
-            }
-            HelpText("Also available as a global shortcut on the Shortcuts page.")
-        }
-    }
 }
 
 @Composable

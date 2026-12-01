@@ -57,17 +57,20 @@ import pref.preference
 import store.AppStore
 import store.Status
 import terminal.DefaultPath
+import ui.theme.Dimensions
 import ui.theme.Motion
 import ui.theme.MyColors
 import ui.theme.hover
 import ui.theme.rememberHoverState
 import ui.widgets.ActionButton
+import ui.widgets.CardX
 import ui.widgets.HelpText
 import ui.widgets.Pill
 import ui.widgets.RowIconButton
 import ui.widgets.SectionCard
 import ui.widgets.SegmentedControl
 import ui.widgets.TextFieldX
+import ui.widgets.tabs.Tabs
 import ui.widgets.buttons.StatusIcon
 import ui.widgets.list.SearchBox
 import java.awt.Toolkit
@@ -76,13 +79,32 @@ import java.io.File
 
 @Composable
 fun SettingsPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
+    CardX(modifier = modifier) {
+        Column(modifier = Modifier.padding(Dimensions.cardPadding)) {
+            Tabs(
+                listOf("General", "Environment", "Shortcuts"),
+                saveSelectedTabKey = "settingsTab"
+            ) {
+                when (it) {
+                    0 -> SettingsTab {
+                        SdkPathsCard(model)
+                        AppearanceCard()
+                    }
+                    1 -> SettingsTab { EnvironmentCard(model) }
+                    2 -> ShortcutsPage(Modifier.fillMaxSize())
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsTab(content: @Composable () -> Unit) {
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = modifier.fillMaxSize().padding(top = 8.dp, bottom = 8.dp).verticalScroll(rememberScrollState())
+        modifier = Modifier.fillMaxSize().padding(top = 8.dp, bottom = 8.dp).verticalScroll(rememberScrollState())
     ) {
-        SdkPathsCard(model)
-        AppearanceCard()
-        EnvironmentCard(model)
+        content()
     }
 }
 

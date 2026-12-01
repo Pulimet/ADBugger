@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -57,6 +58,8 @@ import compose.icons.tablericons.Terminal
 import compose.icons.tablericons.Terminal2
 import compose.icons.tablericons.Notes
 import compose.icons.tablericons.Activity
+import compose.icons.tablericons.Lock
+import compose.icons.tablericons.AdjustmentsHorizontal
 import compose.icons.tablericons.Folder
 import compose.icons.tablericons.Photo
 import compose.icons.tablericons.Resize
@@ -64,29 +67,27 @@ import compose.icons.tablericons.Ruler
 import compose.icons.tablericons.Settings
 import compose.icons.tablericons.SettingsAutomation
 import net.alexandroid.adbugger.adbugger.generated.resources.Res
-import net.alexandroid.adbugger.adbugger.generated.resources.side_adb_ogs
 import net.alexandroid.adbugger.adbugger.generated.resources.side_collapse
 import net.alexandroid.adbugger.adbugger.generated.resources.side_device
+import net.alexandroid.adbugger.adbugger.generated.resources.side_device_controls
+import net.alexandroid.adbugger.adbugger.generated.resources.side_logs
+import net.alexandroid.adbugger.adbugger.generated.resources.side_ports
+import net.alexandroid.adbugger.adbugger.generated.resources.side_section_apps
+import net.alexandroid.adbugger.adbugger.generated.resources.side_section_connect
+import net.alexandroid.adbugger.adbugger.generated.resources.side_section_diagnose
+import net.alexandroid.adbugger.adbugger.generated.resources.side_section_interact
 import net.alexandroid.adbugger.adbugger.generated.resources.side_emulators
 import net.alexandroid.adbugger.adbugger.generated.resources.side_expand
 import net.alexandroid.adbugger.adbugger.generated.resources.side_files
 import net.alexandroid.adbugger.adbugger.generated.resources.side_gallery
 import net.alexandroid.adbugger.adbugger.generated.resources.side_performance
 import net.alexandroid.adbugger.adbugger.generated.resources.side_keyboard
-import net.alexandroid.adbugger.adbugger.generated.resources.side_logcat
 import net.alexandroid.adbugger.adbugger.generated.resources.side_macros
 import net.alexandroid.adbugger.adbugger.generated.resources.side_custom_buttons
-import net.alexandroid.adbugger.adbugger.generated.resources.side_misc
 import net.alexandroid.adbugger.adbugger.generated.resources.side_packages
 import net.alexandroid.adbugger.adbugger.generated.resources.side_permissions
-import net.alexandroid.adbugger.adbugger.generated.resources.side_ports
-import net.alexandroid.adbugger.adbugger.generated.resources.side_scaling
 import net.alexandroid.adbugger.adbugger.generated.resources.side_shell
-import net.alexandroid.adbugger.adbugger.generated.resources.side_shortcuts
-import net.alexandroid.adbugger.adbugger.generated.resources.side_section_control
-import net.alexandroid.adbugger.adbugger.generated.resources.side_section_debug
 import net.alexandroid.adbugger.adbugger.generated.resources.side_section_device
-import net.alexandroid.adbugger.adbugger.generated.resources.side_section_start
 import net.alexandroid.adbugger.adbugger.generated.resources.side_settings
 import net.alexandroid.adbugger.adbugger.generated.resources.side_targets
 import net.alexandroid.adbugger.adbugger.generated.resources.side_version
@@ -101,52 +102,60 @@ import ui.theme.Motion
 import ui.theme.MyColors
 
 enum class MenuItemId {
-    WELCOME, DEVICES, EMULATORS, PACKAGES, PERMISSIONS, KEYBOARD, PORTS, SCALING, LOGCAT, LOGS, PROPS, MISC, SETTINGS, MACROS, CUSTOM_BUTTONS, SHORTCUTS, SHELL, GALLERY, FILES, PERFORMANCE;
+    WELCOME, DEVICES, EMULATORS, PORTS, PACKAGES, PERMISSIONS, PROPS, DEVICE_CONTROLS,
+    KEYBOARD, SHELL, MACROS, CUSTOM_BUTTONS, LOGS, PERFORMANCE, GALLERY, FILES, SETTINGS;
 
     companion object {
-        fun getByOrdinal(ordinal: Int): MenuItemId {
-            return MenuItemId.entries.firstOrNull { it.ordinal == ordinal } ?: DEVICES
-        }
+        fun fromName(name: String): MenuItemId = entries.firstOrNull { it.name == name } ?: WELCOME
     }
 }
 
 private data class NavItem(val id: MenuItemId, val icon: ImageVector, val title: StringResource)
-private data class NavSection(val title: StringResource, val items: List<NavItem>)
+private data class NavSection(val title: StringResource?, val items: List<NavItem>)
 
 private val sections = listOf(
     NavSection(
-        Res.string.side_section_start, listOf(
+        null, listOf(
             NavItem(MenuItemId.WELCOME, TablerIcons.Home, Res.string.side_welcome),
+        )
+    ),
+    NavSection(
+        Res.string.side_section_connect, listOf(
             NavItem(MenuItemId.DEVICES, TablerIcons.SettingsAutomation, Res.string.side_targets),
             NavItem(MenuItemId.EMULATORS, TablerIcons.BrandAndroid, Res.string.side_emulators),
+            NavItem(MenuItemId.PORTS, TablerIcons.ArrowsRightLeft, Res.string.side_ports),
+        )
+    ),
+    NavSection(
+        Res.string.side_section_apps, listOf(
+            NavItem(MenuItemId.PACKAGES, Octicons.Package24, Res.string.side_packages),
+            NavItem(MenuItemId.PERMISSIONS, TablerIcons.Lock, Res.string.side_permissions),
         )
     ),
     NavSection(
         Res.string.side_section_device, listOf(
-            NavItem(MenuItemId.PACKAGES, Octicons.Package24, Res.string.side_packages),
-            NavItem(MenuItemId.PERMISSIONS, TablerIcons.Ruler, Res.string.side_permissions),
             NavItem(MenuItemId.PROPS, TablerIcons.FileInfo, Res.string.side_device),
+            NavItem(MenuItemId.DEVICE_CONTROLS, TablerIcons.AdjustmentsHorizontal, Res.string.side_device_controls),
         )
     ),
     NavSection(
-        Res.string.side_section_control, listOf(
+        Res.string.side_section_interact, listOf(
             NavItem(MenuItemId.KEYBOARD, FontAwesomeIcons.Regular.Keyboard, Res.string.side_keyboard),
-            NavItem(MenuItemId.PORTS, TablerIcons.ArrowsRightLeft, Res.string.side_ports),
+            NavItem(MenuItemId.SHELL, TablerIcons.Terminal2, Res.string.side_shell),
             NavItem(MenuItemId.MACROS, TablerIcons.PlayerPlay, Res.string.side_macros),
             NavItem(MenuItemId.CUSTOM_BUTTONS, TablerIcons.Terminal, Res.string.side_custom_buttons),
-            NavItem(MenuItemId.SHORTCUTS, TablerIcons.Keyboard, Res.string.side_shortcuts),
-            NavItem(MenuItemId.SHELL, TablerIcons.Terminal2, Res.string.side_shell),
-            NavItem(MenuItemId.SCALING, TablerIcons.Resize, Res.string.side_scaling),
         )
     ),
     NavSection(
-        Res.string.side_section_debug, listOf(
+        Res.string.side_section_diagnose, listOf(
+            NavItem(MenuItemId.LOGS, FontAwesomeIcons.Solid.Cat, Res.string.side_logs),
+            NavItem(MenuItemId.PERFORMANCE, TablerIcons.Activity, Res.string.side_performance),
             NavItem(MenuItemId.GALLERY, TablerIcons.Photo, Res.string.side_gallery),
             NavItem(MenuItemId.FILES, TablerIcons.Folder, Res.string.side_files),
-            NavItem(MenuItemId.PERFORMANCE, TablerIcons.Activity, Res.string.side_performance),
-            NavItem(MenuItemId.LOGCAT, FontAwesomeIcons.Solid.Cat, Res.string.side_logcat),
-            NavItem(MenuItemId.LOGS, TablerIcons.Notes, Res.string.side_adb_ogs),
-            NavItem(MenuItemId.MISC, TablerIcons.Braces, Res.string.side_misc),
+        )
+    ),
+    NavSection(
+        null, listOf(
             NavItem(MenuItemId.SETTINGS, TablerIcons.Settings, Res.string.side_settings),
         )
     ),
@@ -166,29 +175,30 @@ fun SideBar(
         isBarClosedState = isBarCollapsed
     }
 
-    var selectedId: Int by preference("SideMenuSelectedItem", 0)
-    var selected by remember { mutableStateOf(selectedId) }
+    var selectedName: String by preference("SideMenuSelectedPage", MenuItemId.WELCOME.name)
+    var selected by remember { mutableStateOf(MenuItemId.fromName(selectedName)) }
 
     LaunchedEffect(Unit) {
-        model.showPage(MenuItemId.getByOrdinal(selected))
+        model.showPage(selected)
     }
 
     fun toggleState(menuItemId: MenuItemId) {
-        selectedId = menuItemId.ordinal
-        selected = menuItemId.ordinal
+        selectedName = menuItemId.name
+        selected = menuItemId
         model.showPage(menuItemId)
     }
 
-    // Keep local selection in sync when pages are changed elsewhere (e.g. menu bar / shortcuts)
+    // Keep local selection in sync when pages are changed elsewhere (e.g. command palette / shortcuts)
     LaunchedEffect(model.state.menuItemSelected) {
-        selected = model.state.menuItemSelected.ordinal
+        selected = model.state.menuItemSelected
+        selectedName = selected.name
     }
 
     val width by animateDpAsState(
         if (isBarClosedState) Dimensions.sideBarWidthCollapsed else Dimensions.sideBarWidth,
         Motion.medium()
     )
-    val itemOffsets = remember { mutableStateMapOf<Int, Dp>() }
+    val itemOffsets = remember { mutableStateMapOf<MenuItemId, Dp>() }
     val density = LocalDensity.current
     val indicatorY by animateDpAsState(itemOffsets[selected] ?: 0.dp, Motion.bouncy())
 
@@ -199,16 +209,20 @@ fun SideBar(
             }
             Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
                 sections.forEach { section ->
-                    SectionHeader(stringResource(section.title), isBarClosedState)
+                    if (section.title != null) {
+                        SectionHeader(stringResource(section.title), isBarClosedState)
+                    } else {
+                        Spacer(Modifier.height(8.dp))
+                    }
                     section.items.forEach { item ->
                         SideBarItem(
-                            toggle = item.id.ordinal == selected,
+                            toggle = item.id == selected,
                             icon = item.icon,
                             title = stringResource(item.title),
                             onClick = { toggleState(item.id) },
                             collapsed = isBarClosedState,
                             modifier = Modifier.onPlaced {
-                                itemOffsets[item.id.ordinal] = with(density) { it.positionInParent().y.toDp() }
+                                itemOffsets[item.id] = with(density) { it.positionInParent().y.toDp() }
                             }
                         )
                     }

@@ -140,7 +140,7 @@ private fun PortRuleCard(
             )
         }
         HelpText(
-            "Usually both ports are the same. Typing the first port fills the second one. List rules prints the active rules to ADB Logs.",
+            "Usually both ports are the same. Typing the first port fills the second one. List rules prints the active rules to Logs > Command history.",
             Modifier.padding(top = 6.dp)
         )
         if (presets.isNotEmpty()) {

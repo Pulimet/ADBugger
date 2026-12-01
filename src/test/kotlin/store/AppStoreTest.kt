@@ -93,8 +93,8 @@ class AppStoreTest {
     @Test
     fun `initial state and simple setters`() {
         assertEquals(MenuItemId.DEVICES, store.state.menuItemSelected)
-        store.showPage(MenuItemId.LOGCAT)
-        assertEquals(MenuItemId.LOGCAT, store.state.menuItemSelected)
+        store.showPage(MenuItemId.DEVICE_CONTROLS)
+        assertEquals(MenuItemId.DEVICE_CONTROLS, store.state.menuItemSelected)
         store.onForwardUserInputToggle(true)
         assertTrue(store.state.isUserForwardInputEnabled)
         store.onChangeAlwaysShowLog(true)
@@ -1294,8 +1294,8 @@ class AppStoreTest {
         val items = store.paletteItems()
         assertTrue(items.any { it.title == "Play macro login" && it.action == model.ShortcutAction.Macro("login") })
 
-        store.runPaletteItem(items.first { it.page == ui.navigation.sidebar.MenuItemId.LOGCAT })
-        assertEquals(ui.navigation.sidebar.MenuItemId.LOGCAT, store.state.menuItemSelected)
+        store.runPaletteItem(items.first { it.page == ui.navigation.sidebar.MenuItemId.DEVICE_CONTROLS })
+        assertEquals(ui.navigation.sidebar.MenuItemId.DEVICE_CONTROLS, store.state.menuItemSelected)
         assertFalse(store.state.paletteOpen)
 
         store.runPaletteItem(items.first { it.action == model.BuiltInAction.BACK.action() })

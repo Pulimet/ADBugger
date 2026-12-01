@@ -80,11 +80,16 @@ private val sizePresets = listOf(
 private val sizeRegex = Regex("^\\d{2,5}x\\d{2,5}$")
 
 @Composable
-fun ScalingPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
+fun ScalingPage(
+    modifier: Modifier = Modifier,
+    model: AppStore = koinInject(),
+    header: @Composable () -> Unit = {},
+) {
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier.fillMaxSize().padding(top = 8.dp).verticalScroll(rememberScrollState())
     ) {
+        header()
         SectionCard(
             title = "Screen scaling",
             icon = TablerIcons.ZoomIn,

@@ -12,7 +12,15 @@ data class PaletteItem(
     companion object {
         const val PAGES = "Pages"
 
-        fun pageTitle(id: MenuItemId) = id.name.lowercase().split('_').joinToString(" ").replaceFirstChar { it.uppercase() }
+        fun pageTitle(id: MenuItemId) = when (id) {
+            MenuItemId.WELCOME -> "Home"
+            MenuItemId.DEVICES -> "Devices"
+            MenuItemId.PROPS -> "Device info"
+            MenuItemId.DEVICE_CONTROLS -> "Device controls"
+            MenuItemId.KEYBOARD -> "Remote input"
+            MenuItemId.GALLERY -> "Screenshots"
+            else -> id.name.lowercase().split('_').joinToString(" ").replaceFirstChar { it.uppercase() }
+        }
 
         fun pages(): List<PaletteItem> = MenuItemId.entries.map { PaletteItem("Go to ${pageTitle(it)}", PAGES, page = it) }
 

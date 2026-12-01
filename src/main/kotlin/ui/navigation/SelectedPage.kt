@@ -13,23 +13,20 @@ import androidx.compose.ui.Modifier
 import org.koin.compose.koinInject
 import store.AppStore
 import ui.navigation.sidebar.MenuItemId
-import ui.sections.AdbLogsPage
 import ui.sections.CustomButtonsPage
 import ui.sections.FilesPage
 import ui.sections.PerformancePage
 import ui.sections.GalleryPage
-import ui.sections.ShortcutsPage
 import ui.sections.DevicePropsPage
 import ui.sections.MacrosPage
 import ui.sections.PermissionsPage
 import ui.sections.PortsPage
-import ui.sections.ScalingPage
 import ui.sections.SettingsPage
 import ui.sections.ShellPage
 import ui.sections.emulator.EmulatorsPage
 import ui.sections.input.InputPage
-import ui.sections.logcat.LogcatPage
-import ui.sections.misc.MiscPage
+import ui.sections.logcat.LogsPage
+import ui.sections.misc.DeviceControlsPage
 import ui.sections.packages.PackagesPage
 import ui.sections.target.TargetsPage
 import ui.sections.welcome.WelcomePage
@@ -58,14 +55,11 @@ fun SelectedPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) 
             MenuItemId.PERMISSIONS -> PermissionsPage(pageModifier)
             MenuItemId.KEYBOARD -> InputPage(pageModifier)
             MenuItemId.PORTS -> PortsPage(pageModifier)
-            MenuItemId.SCALING -> ScalingPage(pageModifier)
-            MenuItemId.LOGCAT -> LogcatPage(pageModifier)
-            MenuItemId.LOGS -> AdbLogsPage(pageModifier)
+            MenuItemId.LOGS -> LogsPage(pageModifier)
             MenuItemId.PROPS -> DevicePropsPage(pageModifier)
-            MenuItemId.MISC -> MiscPage(pageModifier)
+            MenuItemId.DEVICE_CONTROLS -> DeviceControlsPage(pageModifier)
             MenuItemId.MACROS -> MacrosPage(pageModifier)
             MenuItemId.CUSTOM_BUTTONS -> CustomButtonsPage(pageModifier)
-            MenuItemId.SHORTCUTS -> ShortcutsPage(pageModifier)
             MenuItemId.GALLERY -> GalleryPage(pageModifier)
             MenuItemId.FILES -> FilesPage(pageModifier)
             MenuItemId.PERFORMANCE -> PerformancePage(pageModifier)

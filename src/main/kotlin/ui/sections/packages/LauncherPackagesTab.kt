@@ -73,7 +73,7 @@ fun LauncherPackagesTab(model: AppStore = koinInject()) {
                     "Useful to open a screen directly, skipping the normal app flow.",
         ) {
             Column(Modifier.padding(top = 10.dp)) {
-                StepRow(1, "Select a package, then press \"${stringResource(Res.string.packages_btn_get_activities)}\". The activity list is printed to ADB Logs.")
+                StepRow(1, "Select a package, then press \"${stringResource(Res.string.packages_btn_get_activities)}\". The activity list is printed to Logs > Command history.")
                 StepRow(2, "Enter the component as package/activity, for example com.example.app/.MainActivity.")
                 StepRow(3, "Optionally add intent extras below, then press ${stringResource(Res.string.packages_btn_launch)}.")
             }

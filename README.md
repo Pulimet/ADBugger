@@ -89,9 +89,9 @@ Changelog: see [CHANGELOG.md](CHANGELOG.md).
 
 **Screenshots**
 
-| Targets | Logcat |
+| Devices | Logs |
 |---|---|
-| ![Targets](docs/screenshots/devices.png) | ![Logcat](docs/screenshots/logcat.png) |
+| ![Devices](docs/screenshots/devices.png) | ![Logs](docs/screenshots/logcat.png) |
 | **Emulators** | **Keyboard** |
 | ![Emulators](docs/screenshots/emulators.png) | ![Keyboard](docs/screenshots/keyboard.png) |
 

@@ -104,7 +104,7 @@ fun EmulatorLaunchOptions(
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         HelpText("Running emulator:", Modifier.weight(1f))
                         RowIconButton(TablerIcons.Send, "Apply the proxy to running emulators", onClick = { model.setProxy(params.proxy) })
-                        RowIconButton(TablerIcons.Search, "Print the current proxy to ADB Logs", onClick = { model.getProxy() })
+                        RowIconButton(TablerIcons.Search, "Print the current proxy to Logs > Command history", onClick = { model.getProxy() })
                         RowIconButton(TablerIcons.Trash, "Remove the proxy", onClick = { model.removeProxy() })
                     }
                     OptionDropdown(

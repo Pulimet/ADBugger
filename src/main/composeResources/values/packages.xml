@@ -2,7 +2,7 @@
     <!-- Tabs -->
     <string name="packages_save_selected_tab_key">PackagesTabs</string>
     <string-array name="packages_tabs">
-        <item>Device Packages</item>
+        <item>Installed</item>
         <item>Favorites</item>
         <item>Launcher</item>
         <item>Deep Links</item>

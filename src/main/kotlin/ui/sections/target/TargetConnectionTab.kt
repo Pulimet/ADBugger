@@ -74,7 +74,7 @@ fun TargetConnectionTab(model: AppStore = koinInject()) {
     ) {
         HelpText(
             "USB works out of the box. To debug over Wi-Fi, the computer and the device must be on the same network. " +
-                    "Pick the section that matches the device's Android version. Command results appear in ADB Logs."
+                    "Pick the section that matches the device's Android version. Command results appear in Logs > Command history."
         )
 
         SectionCard(
@@ -174,7 +174,7 @@ fun TargetConnectionTab(model: AppStore = koinInject()) {
             description = "Older devices have no pairing screen. Start with the device connected by USB and selected as the target.",
         ) {
             Column(Modifier.padding(top = 10.dp)) {
-                StepRow(1, "Press \"Get device IP\" and copy the address from ADB Logs into the IP field above.")
+                StepRow(1, "Press \"Get device IP\" and copy the address from Logs > Command history into the IP field above.")
                 StepRow(2, "Press \"Adb tcpip\" to make adbd listen on the port (default 5555).")
                 StepRow(3, "Unplug the cable and press \"Adb connect\" in \"Connect over Wi-Fi\".")
             }

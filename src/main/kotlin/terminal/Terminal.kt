@@ -269,6 +269,7 @@ class Terminal(private val launcher: CommandLauncher) {
     suspend fun checkPlatformTools() =
         launcher.run("adb version | grep \"Android Debug Bridge version\"", printResults = true)
 
+    // scrcpy can be installed with "brew install scrcpy"
     suspend fun checkScrcpy() = launcher.run("scrcpy --version", path = scrcpyPath, printResults = true)
 
     /** Opens a scrcpy window for every serial. Windows stay open until closed by the user. */

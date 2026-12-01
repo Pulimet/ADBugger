@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 class PaletteItemTest {
     private val items = listOf(
         PaletteItem("Take a screenshot", "Capture", action = BuiltInAction.SCREENSHOT.action()),
-        PaletteItem("Go to Logcat", PaletteItem.PAGES, page = MenuItemId.LOGCAT),
+        PaletteItem("Go to Logs", PaletteItem.PAGES, page = MenuItemId.LOGS),
         PaletteItem("Play macro Login flow", "Macros", action = ShortcutAction.Macro("Login flow")),
     )
 
@@ -19,7 +19,7 @@ class PaletteItemTest {
 
     @Test
     fun `matches letters in order and ranks substrings first`() {
-        assertEquals(listOf("Go to Logcat"), PaletteItem.search(items, "lgct").map { it.title })
+        assertEquals(listOf("Go to Logs"), PaletteItem.search(items, "gto lo").map { it.title })
         assertEquals("Take a screenshot", PaletteItem.search(items, "shot").first().title)
         assertEquals(listOf("Play macro Login flow"), PaletteItem.search(items, "login").map { it.title })
         assertTrue(PaletteItem.search(items, "zzz").isEmpty())

@@ -3,7 +3,7 @@
     <string name="target_save_selected_tab_key">TargetTabs</string>
     <string-array name="target_tabs">
         <item>Select</item>
-        <item>Connect</item>
+        <item>Wireless</item>
     </string-array>
 
     <!-- Select Tab-->

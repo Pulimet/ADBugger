@@ -1156,11 +1156,11 @@ class AppStore(
                     setState { copy(systemImageInstallStatus = "Installed $image.") }
                     loadAvdOptions()
                 } else {
-                    setState { copy(systemImageInstallStatus = "Installation failed (exit $exitCode). See ADB logs.") }
+                    setState { copy(systemImageInstallStatus = "Installation failed (exit $exitCode). See Logs > Command history.") }
                     log("System image installation failed (exit $exitCode)")
                 }
             } catch (e: java.io.IOException) {
-                setState { copy(systemImageInstallStatus = "Could not start sdkmanager. See ADB logs.") }
+                setState { copy(systemImageInstallStatus = "Could not start sdkmanager. See Logs > Command history.") }
                 log("Could not start sdkmanager: ${e.message}")
             } finally {
                 setState { copy(isSystemImageInstalling = false) }
@@ -1820,6 +1820,7 @@ class AppStore(
         }
     }
 
+    // scrcpy can be installed with "brew install scrcpy"
     fun checkScrcpy() {
         launch {
             val result = terminal.checkScrcpy()

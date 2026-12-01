@@ -18,7 +18,7 @@ import ui.widgets.list.LogPanel
 @Composable
 fun AdbLogsPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
     LogPanel(
-        title = "ADB logs",
+        title = "Command history",
         icon = TablerIcons.Terminal2,
         lines = model.state.adbLogs,
         emptyText = stringResource(Res.string.adb_logs_no_logs_yet),
