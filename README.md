@@ -1,4 +1,4 @@
-[![Stable version](https://img.shields.io/badge/Stable_Version-1.0.9-blue)](https://github.com/Pulimet/ADBugger/releases/latest)
+[![Stable version](https://img.shields.io/badge/Stable_Version-1.0.10-blue)](https://github.com/Pulimet/ADBugger/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-brightgreen.svg)](https://github.com/Pulimet/ADBugger/blob/master/LICENSE)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-green.svg)](https://kotlinlang.org/docs/releases.html)
 [![Compose](https://img.shields.io/badge/Compose-1.12.2-green.svg)](https://github.com/JetBrains/compose-multiplatform/releases/latest)
@@ -28,7 +28,7 @@ ADBugger is a desktop tool for debugging and QA of Android devices and emulators
 *Look and feel*
 
 - Modern dark theme with green and cyan accents, rounded panels and consistent spacing.
-- Sidebar grouped into Start, Device, Control and Debug, with a sliding selection indicator and a collapsible mode.
+- Sidebar grouped into Connect, Apps, Device, Interact and Diagnose, with a sliding selection indicator and a collapsible mode.
 - Screen recording of selected targets from the top bar or tray.
 - Grouped top bar actions and a status bar showing connection state, current target and package.
 - Smooth animations: page transitions, sliding tab indicators, expandable cards, hover and press feedback.

@@ -104,7 +104,7 @@ class AppStore(
         const val MAX_SHELL_HISTORY = 100
     }
 
-    val version = "1.0.9"
+    val version = "1.0.10"
 
     private var shellLoadZshPref: Boolean by preference("shellLoadZsh", true)
     private var macroIndependentTimelinesPref: Boolean by preference("macroIndependentTimelines", false)

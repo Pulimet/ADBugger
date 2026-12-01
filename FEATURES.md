@@ -10,7 +10,7 @@ Desktop app (Kotlin, Compose Multiplatform; macOS, Windows and Linux) that wraps
 - **Settings-driven paths:** `adb` platform-tools path and emulator path are configurable and validated.
 - **Status bar** at the bottom of the window shows a connection indicator (pulses when targets are connected), the current target and the selected package (`ui/navigation/StatusBar.kt`).
 - **Look and feel:** dark theme built from shared tokens in `ui/theme/` (`MyColors`, `Dimensions`, `Motion`, `AppTheme`). Animated page transitions, sliding tab and sidebar indicators, expandable cards, and hover and press feedback on buttons.
-- **Sidebar:** pages grouped into Start, Device, Control and Debug; collapsible to an icon rail with tooltips.
+- **Sidebar:** pages grouped into Connect, Apps, Device, Interact and Diagnose; collapsible to an icon rail with tooltips.
 
 ## Pages
 
@@ -116,7 +116,7 @@ Start/Stop a monitor on the first selected device: CPU (total and selected packa
 Tabs: **Properties**, **Features**.
 - Fetch and search `getprop` system properties and `pm list features` device features.
 
-### Misc
+### Device controls (formerly Misc)
 - Airplane mode on/off, Wi-Fi mode, screen rotation (auto on/off, landscape, portrait, reversed), location mode.
 - Developer options: On/Off for show taps, pointer location, layout bounds, GPU overdraw and don't keep activities (`settings put` / `setprop`, with a UI refresh for the debug properties); animation scale presets (Off, 0.5x, 1x, 2x, 5x) for the window, transition and animator scales.
 - Network simulation: mobile data on/off (`svc data enable|disable`); emulator network speed and latency presets via the emulator console (`adb -s <serial> emu network speed|delay`, emulators only); HTTP proxy apply/remove (`settings put global http_proxy`).

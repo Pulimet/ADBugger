@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 1.0.10 (2026-12-01)
+
+- Navigation: the sidebar is reorganized into task based sections (Connect, Apps, Device, Interact, Diagnose). Misc is now Device controls, Keyboard is Remote input, and Logcat and ADB Logs share a Logs page with tabs.
+- Emulators: improved system image selection and installation.
+- Settings: after Check, the resolved scrcpy path is shown.
+- Fixed: Koin starts only once, so the app survives recomposition.
+
 - Live screen mirror: a Mirror button in the top bar (and a palette action) opens a scrcpy window for each selected device. Settings has a scrcpy folder and a Check button; an empty folder uses the PATH.
 - Command palette: press Ctrl+K (Cmd+K on a Mac) to search every page, built-in action, macro and custom button. Arrow keys move, Enter runs the item, Esc closes.
 - Debug: new Performance page. Start a monitor that polls dumpsys cpuinfo, meminfo, gfxinfo and battery every 2 seconds on the first selected device and draws live line charts (CPU, memory, janky frames, battery, temperature) for the last 120 readings. App metrics follow the selected package. Export the samples as CSV.
