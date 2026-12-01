@@ -30,6 +30,7 @@ fun PackagesMain(modifier: Modifier = Modifier) {
                     1 -> FavoritePackagesTab()
                     2 -> LauncherPackagesTab()
                     3 -> DeepLinkTab()
+                    4 -> IntentTab()
                 }
             }
         }

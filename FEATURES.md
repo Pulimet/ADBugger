@@ -33,13 +33,14 @@ Tabs: **Run Emulator**, **Create Device**.
 - Delete a virtual device (with confirmation) and create one with avdmanager from an installed system image and device profile.
 
 ### Packages
-Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**.
+Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**, **Intents**.
 - Load installed packages with a package type filter (all, third party, system, and so on) and search.
 - Select a package; mark or unmark as favorite.
 - Per-package commands (launch, stop, clear data, uninstall, and similar; see `PackageCommands.kt` and `PmCommands.kt`).
 - Install APKs via file dialog.
 - Launcher: get activities of a package and launch a component (`com.app/com.app.MainActivity`) with optional extras (key, value, type).
 - Deep links: open `scheme://url` intents.
+- Intent builder: compose `am start`, `am broadcast` or `am startservice` with action, data, MIME type, categories, component, flags and typed extras, preview the command, send it and save intents by title.
 
 ### Permissions
 - Add (grant) or remove (revoke) a permission for the selected package; the `android.permission.` prefix is optional.

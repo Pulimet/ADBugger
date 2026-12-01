@@ -53,6 +53,7 @@ class AppStoreTest {
         Pref.prefs.node("macroShortcuts").clear()
         Pref.prefs.node("shortcuts").clear()
         Pref.prefs.node("customButtons").clear()
+        Pref.prefs.node("intents").clear()
         store = newStore()
     }
 
@@ -1094,5 +1095,25 @@ class AppStoreTest {
         store.startStopLogcat("b", "f", "V", "t")
         advanceUntilIdle()
         assertEquals("App not responding", store.state.trayNotice?.title)
+    }
+
+    @Test
+    fun `intents are validated sent and saved`() = run {
+        selectTarget()
+        store.sendIntent(model.IntentSpec())
+        assertEquals("Enter an action, data or component", logsList.last())
+        coVerify(exactly = 0) { terminal.sendIntent(any(), any()) }
+        val spec = model.IntentSpec(action = "com.example.app.PING")
+        store.sendIntent(spec)
+        advanceUntilIdle()
+        coVerify { terminal.sendIntent(listOf("S1"), "am start -a com.example.app.PING") }
+
+        assertFalse(store.saveIntent(" ", spec))
+        assertTrue(store.saveIntent(" ping ", spec))
+        assertEquals(listOf(model.SavedIntent("ping", spec)), store.state.savedIntents)
+        assertTrue(store.saveIntent("pong", spec, "ping"))
+        assertEquals(listOf("pong"), store.state.savedIntents.map { it.title })
+        store.deleteIntent("pong")
+        assertEquals(emptyList(), store.state.savedIntents)
     }
 }

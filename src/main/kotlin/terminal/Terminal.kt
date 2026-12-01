@@ -744,6 +744,11 @@ class Terminal(private val launcher: CommandLauncher) {
         launcher.runAdbShell(selectedTargetsList, Commands.getDeviceIp(), printResults = true)
     }
 
+    /** Runs a full `am start`, `am broadcast` or `am startservice` command built by IntentSpec. */
+    suspend fun sendIntent(selectedTargetsList: List<String>, command: String) {
+        launcher.runAdbShell(selectedTargetsList, command, printResults = true)
+    }
+
     suspend fun openDeepLink(selectedTargetsList: List<String>, url: String, packageName: String) {
         launcher.runAdbShell(selectedTargetsList, AmCommands.getOpenDeepLink(url, packageName))
     }

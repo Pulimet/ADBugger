@@ -97,6 +97,8 @@ class TerminalTest {
     @Test
     fun `adb shell actions that print results`() = runBlocking {
         terminal.getApkPath("p", sel)
+        terminal.sendIntent(sel, "am start -a x")
+        coVerify { launcher.runAdbShell(sel, "am start -a x", true) }
         coVerify { launcher.runAdbShell(sel, "pm path p", true) }
         terminal.getProxy(sel)
         coVerify { launcher.runAdbShell(sel, "settings get global http_proxy", true) }

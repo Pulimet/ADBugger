@@ -6,6 +6,7 @@
         <item>Favorites</item>
         <item>Launcher</item>
         <item>Deep Links</item>
+        <item>Intents</item>
     </string-array>
 
     <!-- Tab Deep Links-->

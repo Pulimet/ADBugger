@@ -98,7 +98,7 @@ Current state: `playMacro` runs each step through `CommandLauncher.runAdbShell`,
     - Change locale, timezone and date; `dumpsys battery set level/unplug/reset`.
 25. ✅ **Logcat crash detector**
     - Watch for `FATAL EXCEPTION` and `ANR in`; highlight in Logcat, tray notification, copy stack trace.
-26. **Intent builder**
+26. ✅ **Intent builder**
     - Full `am start` and `am broadcast` editor: action, data, category, flags, extras; save intents like deep links.
 27. **Device profiles**
     - Save named target groups, quick switch from top bar and shortcut.

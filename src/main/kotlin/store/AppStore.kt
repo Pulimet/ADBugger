@@ -42,6 +42,8 @@ import utils.KeysConverter
 import model.CustomButton
 import model.CustomButtonResult
 import model.DeepLink
+import model.IntentSpec
+import model.SavedIntent
 import terminal.commands.EmulatorCommands
 import terminal.commands.SimulationCommands
 import model.CustomButtonType
@@ -64,6 +66,7 @@ import model.ScreenSize
 import model.TouchRecorder
 import pref.CustomButtonStore
 import pref.DeepLinkStore
+import pref.IntentStore
 import pref.MacroStore
 import pref.ShortcutStore
 import model.ShortcutAction
@@ -103,6 +106,7 @@ class AppStore(
     private val macroStore by lazy { MacroStore() }
     private val customButtonStore by lazy { CustomButtonStore() }
     private val deepLinkStore by lazy { DeepLinkStore() }
+    private val intentStore by lazy { IntentStore() }
     private val shortcutStore by lazy { ShortcutStore() }
     private val hotkeys = hotkeysFactory { shortcut -> state.shortcuts[shortcut]?.let(::onShortcutTriggered) }
     private var macroPlayJob: Job? = null
@@ -135,7 +139,7 @@ class AppStore(
         migrateLegacyShortcuts()
         reloadMacros()
         reloadCustomButtons()
-        setState { copy(savedDeepLinks = deepLinkStore.loadAll()) }
+        setState { copy(savedDeepLinks = deepLinkStore.loadAll(), savedIntents = intentStore.loadAll()) }
     }
 
     fun onAppExit() = hotkeys.stop()
@@ -198,6 +202,7 @@ class AppStore(
         val deviceInfo: Map<String, DeviceInfo> = mapOf(),
         val customButtonResult: CustomButtonResult? = null,
         val savedDeepLinks: List<DeepLink> = listOf(),
+        val savedIntents: List<SavedIntent> = listOf(),
         val computerShellOutput: List<String> = listOf(),
         val computerShellHistory: List<String> = listOf(),
         val deviceShellOutput: List<String> = listOf(),
@@ -1874,5 +1879,31 @@ class AppStore(
     fun deleteDeepLink(title: String) {
         deepLinkStore.delete(title)
         setState { copy(savedDeepLinks = deepLinkStore.loadAll()) }
+    }
+
+    fun sendIntent(spec: IntentSpec) {
+        spec.validate()?.let { log(it); return }
+        launch { terminal.sendIntent(state.selectedTargetsList, spec.command()) }
+    }
+
+    // Returns false when the intent was not saved
+    fun saveIntent(title: String, spec: IntentSpec, replacedTitle: String? = null): Boolean {
+        val trimmed = title.trim()
+        if (trimmed.isEmpty()) {
+            log("Intent needs a title")
+            return false
+        }
+        if (!intentStore.save(SavedIntent(trimmed, spec))) {
+            log("Intent is too long")
+            return false
+        }
+        if (replacedTitle != null && replacedTitle != trimmed) intentStore.delete(replacedTitle)
+        setState { copy(savedIntents = intentStore.loadAll()) }
+        return true
+    }
+
+    fun deleteIntent(title: String) {
+        intentStore.delete(title)
+        setState { copy(savedIntents = intentStore.loadAll()) }
     }
 }
