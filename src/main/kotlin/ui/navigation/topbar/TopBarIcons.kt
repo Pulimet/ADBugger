@@ -39,6 +39,7 @@ import compose.icons.tablericons.Notes
 import compose.icons.tablericons.PlayerRecord
 import compose.icons.tablericons.PlayerStop
 import compose.icons.tablericons.Power
+import compose.icons.tablericons.DeviceDesktop
 import compose.icons.tablericons.Users
 import net.alexandroid.adbugger.adbugger.generated.resources.record
 import net.alexandroid.adbugger.adbugger.generated.resources.stop_recording
@@ -108,6 +109,7 @@ fun TopBarIcons(model: AppStore = koinInject()) {
             BarBtn(WeatherIcons.DaySunny, stringResource(Res.string.day_mode)) { model.onDayClick() }
             BarBtn(WeatherIcons.NightClear, stringResource(Res.string.night_mode)) { model.onNightClick() }
             BarBtn(LineaIcons.Basic.Photo, stringResource(Res.string.snapshot)) { model.onSnapClick() }
+            BarBtn(TablerIcons.DeviceDesktop, "Mirror") { model.mirrorScreen() }
             BtnWithText(
                 icon = if (model.state.isRecording) TablerIcons.PlayerStop else TablerIcons.PlayerRecord,
                 onClick = { model.onRecordClick() },

@@ -110,7 +110,7 @@ Current state: `playMacro` runs each step through `CommandLauncher.runAdbShell`,
     - Poll `dumpsys cpuinfo`, `meminfo <package>`, `gfxinfo <package>` and battery; live line charts and CSV export.
 31. ✅ **Command palette**
     - Ctrl/Cmd+K overlay to search pages, built-in actions, macros and custom buttons; reuses the action catalog from step 16.
-32. **Live screen mirror**
+32. ✅ **Live screen mirror**
     - Launch `scrcpy` when installed (check in Settings); later evaluate an in-app mirror with click to tap.
 
 ## Phase 5: Release

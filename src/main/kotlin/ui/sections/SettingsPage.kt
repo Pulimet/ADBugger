@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.icons.TablerIcons
 import compose.icons.tablericons.Check
+import compose.icons.tablericons.DeviceDesktop
 import compose.icons.tablericons.DeviceMobile
 import compose.icons.tablericons.Folder
 import compose.icons.tablericons.Moon
@@ -89,11 +90,12 @@ fun SettingsPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) 
 private fun SdkPathsCard(model: AppStore) {
     var adbPath: String by preference("adbPath", DefaultPath.getPlatformToolsDefaultPath())
     var emulatorPath: String by preference("emulatorPath", DefaultPath.getEmulatorDefaultPath())
+    var scrcpyPath: String by preference("scrcpyPath", "")
 
     SectionCard(
         title = "Android SDK",
         icon = TablerIcons.Folder,
-        description = "Folders that contain the adb and emulator binaries. Check verifies that ADBugger can run them.",
+        description = "Folders that contain the adb, emulator and optional scrcpy binaries. Check verifies that ADBugger can run them.",
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 14.dp)) {
@@ -116,6 +118,16 @@ private fun SdkPathsCard(model: AppStore) {
                 status = model.state.isEmulatorAccessOk,
                 onChange = { emulatorPath = it },
                 onCheck = model::checkEmulators,
+            )
+            PathRow(
+                icon = TablerIcons.DeviceDesktop,
+                label = "scrcpy",
+                hint = "Folder with scrcpy, empty uses the PATH",
+                value = scrcpyPath,
+                defaultValue = "",
+                status = model.state.isScrcpyAccessOk,
+                onChange = { scrcpyPath = it },
+                onCheck = model::checkScrcpy,
             )
         }
     }

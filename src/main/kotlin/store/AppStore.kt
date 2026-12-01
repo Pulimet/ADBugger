@@ -193,6 +193,7 @@ class AppStore(
         val isLogcatActivitiesRunning: Boolean = false,
         val isAdbAccessOk: Status = Status.UNKNOWN,
         val isEmulatorAccessOk: Status = Status.UNKNOWN,
+        val isScrcpyAccessOk: Status = Status.UNKNOWN,
         val deviceProps: List<String> = listOf(),
         val deviceFeatures: List<String> = listOf(),
         val permissions: List<String> = listOf(),
@@ -503,6 +504,7 @@ class AppStore(
             BuiltInAction.RESTART_APP -> onRestartClick()
             BuiltInAction.CLEAR_DATA_AND_RESTART -> onClearAndRestartClick()
             BuiltInAction.SWITCH_PROFILE -> switchToNextProfile()
+            BuiltInAction.MIRROR_SCREEN -> mirrorScreen()
             BuiltInAction.BACK -> onBackClick()
             BuiltInAction.HOME -> onHomeClick()
             BuiltInAction.RECENTS -> onRecentClick()
@@ -1785,6 +1787,25 @@ class AppStore(
             val isAdbAccessOk =
                 result.isNotEmpty() && result[0].contains("Android Debug Bridge version")
             setState { copy(isAdbAccessOk = if (isAdbAccessOk) Status.OK else Status.FAIL) }
+        }
+    }
+
+    fun checkScrcpy() {
+        launch {
+            val result = terminal.checkScrcpy()
+            setState { copy(isScrcpyAccessOk = if (result.any { it.contains("scrcpy", ignoreCase = true) }) Status.OK else Status.FAIL) }
+        }
+    }
+
+    /** Opens a scrcpy window for each selected device (all devices when none is selected). */
+    fun mirrorScreen() {
+        launch {
+            val serials = terminal.resolveTargets(state.selectedTargetsList)
+            if (serials.isEmpty()) {
+                log("No device connected")
+                return@launch
+            }
+            terminal.mirrorScreens(serials)
         }
     }
 

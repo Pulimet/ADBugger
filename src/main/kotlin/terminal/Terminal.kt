@@ -17,6 +17,7 @@ import terminal.commands.ContentCommands
 import terminal.commands.DumpsysCommands
 import terminal.commands.EmulatorCommands
 import terminal.commands.FileCommands
+import terminal.commands.ScrcpyCommands
 import terminal.process.CommandResult
 import terminal.process.ProcessCreation
 import terminal.process.ShellSession
@@ -41,6 +42,9 @@ class Terminal(private val launcher: CommandLauncher) {
         "emulatorPath",
         DefaultPath.getEmulatorDefaultPath()
     )
+
+    // Empty means scrcpy is found on the PATH
+    private var scrcpyPath: String by preference("scrcpyPath", "")
 
     private var log: (String) -> Unit = { println(it) }
 
@@ -257,6 +261,13 @@ class Terminal(private val launcher: CommandLauncher) {
 
     suspend fun checkPlatformTools() =
         launcher.run("adb version | grep \"Android Debug Bridge version\"", printResults = true)
+
+    suspend fun checkScrcpy() = launcher.run("scrcpy --version", path = scrcpyPath, printResults = true)
+
+    /** Opens a scrcpy window for every serial. Windows stay open until closed by the user. */
+    suspend fun mirrorScreens(serials: List<String>) {
+        serials.forEach { launcher.runDetached(ScrcpyCommands.mirror(it), scrcpyPath) }
+    }
 
     suspend fun checkEmulators() = launcher.run(
         "emulator -version | grep \"Android emulator version\"",

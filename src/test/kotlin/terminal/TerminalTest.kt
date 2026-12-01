@@ -310,4 +310,11 @@ class TerminalTest {
         terminal.perfSample("S1", "p")
         coVerify { launcher.runAdbShellScriptWithStatus("S1", match { it.contains("dumpsys cpuinfo") && it.contains("dumpsys gfxinfo p") }, any()) }
     }
+
+    @Test
+    fun `mirrorScreens launches one scrcpy window per serial`() = runBlocking {
+        terminal.mirrorScreens(listOf("S1", "S2"))
+        coVerify { launcher.runDetached(match { it.startsWith("scrcpy -s S1 ") }, any()) }
+        coVerify { launcher.runDetached(match { it.startsWith("scrcpy -s S2 ") }, any()) }
+    }
 }

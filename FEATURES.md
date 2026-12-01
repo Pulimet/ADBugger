@@ -128,6 +128,8 @@ Tabs: **Properties**, **Features**.
 
 - **Command palette:** Ctrl+K / Cmd+K opens an overlay that fuzzy-searches pages, built-in actions, macros and custom buttons; Enter runs the selected item.
 
+- **Screen mirror**: top bar Mirror button or palette action launches scrcpy for the selected devices. Set and check the scrcpy folder in Settings.
+
 ## Desktop integration
 
 - **Screen recording:** the top bar Record button (also in the tray) runs `screenrecord` on the selected targets (all connected devices if none selected), up to 180 seconds (Android limit). Stop ends it early; the MP4 is pulled to the Desktop and removed from the device.

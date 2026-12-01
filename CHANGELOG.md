@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Live screen mirror: a Mirror button in the top bar (and a palette action) opens a scrcpy window for each selected device. Settings has a scrcpy folder and a Check button; an empty folder uses the PATH.
 - Command palette: press Ctrl+K (Cmd+K on a Mac) to search every page, built-in action, macro and custom button. Arrow keys move, Enter runs the item, Esc closes.
 - Debug: new Performance page. Start a monitor that polls dumpsys cpuinfo, meminfo, gfxinfo and battery every 2 seconds on the first selected device and draws live line charts (CPU, memory, janky frames, battery, temperature) for the last 120 readings. App metrics follow the selected package. Export the samples as CSV.
 - Packages: new App Data tab. For the selected debuggable package, list its SharedPreferences files and databases, view preference values, pull a database with its -wal and -shm files, back up the whole data folder as a tar archive and restore it.

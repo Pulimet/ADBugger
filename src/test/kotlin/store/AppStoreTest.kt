@@ -1284,4 +1284,19 @@ class AppStoreTest {
         advanceUntilIdle()
         coVerify { terminal.pressBack(listOf("S1")) }
     }
+
+    @Test
+    fun `mirrorScreen does nothing without devices`() = run {
+        coEvery { terminal.resolveTargets(any()) } returns emptyList()
+        store.mirrorScreen()
+        coVerify(exactly = 0) { terminal.mirrorScreens(any()) }
+    }
+
+    @Test
+    fun `mirror built-in action opens scrcpy for the resolved devices`() = run {
+        coEvery { terminal.resolveTargets(any()) } returns listOf("S1")
+        store.runBuiltInAction(model.BuiltInAction.MIRROR_SCREEN)
+        advanceUntilIdle()
+        coVerify { terminal.mirrorScreens(listOf("S1")) }
+    }
 }

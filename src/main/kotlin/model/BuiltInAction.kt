@@ -18,6 +18,7 @@ enum class BuiltInAction(val title: String, val group: String) {
     TOGGLE_ROTATION("Toggle auto rotation", "Device"),
     TOGGLE_AIRPLANE_MODE("Toggle airplane mode", "Device"),
     BUG_REPORT_BUNDLE("Create a bug report bundle", "Capture"),
+    MIRROR_SCREEN("Mirror the screen with scrcpy", "Capture"),
     SWITCH_PROFILE("Switch to the next device profile", "Device"),
     TOGGLE_WINDOW("Show or hide the app window", "App window");
 
