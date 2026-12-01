@@ -97,6 +97,10 @@ Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**, **Intent
 
 Browse the first selected device with `ls -la`: open folders, go up, type a path, pull files to `~/.adbugger/files`, push a file into the open folder, delete entries. The sandbox switch browses the selected package's private storage through `run-as` (debuggable apps only).
 
+### Performance
+
+Start/Stop a monitor on the first selected device: CPU (total and selected package), package memory (PSS), janky frame percent, battery level and temperature as live line charts of the last 120 readings, one poll every 2 seconds. Export CSV saves to `~/.adbugger/files/performance`.
+
 ### Logcat
 - Start and stop logcat streaming with buffer, format, level, tag and search filters.
 - Copy all, clear view, clear device logcat.

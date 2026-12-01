@@ -479,6 +479,10 @@ class Terminal(private val launcher: CommandLauncher) {
         ).also { launcher.runAdbShellScriptWithStatus(serial, FileCommands.removeTemp(temp), FILE_TIMEOUT_SECONDS) }
     }
 
+    /** Reads every performance metric of [serial] in one shell call. */
+    suspend fun perfSample(serial: String, packageName: String?): CommandResult =
+        launcher.runAdbShellScriptWithStatus(serial, model.PerfSample.script(packageName), FILE_TIMEOUT_SECONDS)
+
     /** Reads a text file from an app sandbox. */
     suspend fun readAppFile(serial: String, packageName: String, path: String): CommandResult =
         launcher.runAdbShellScriptWithStatus(serial, "run-as $packageName cat ${FileCommands.quote(path)}", FILE_TIMEOUT_SECONDS)

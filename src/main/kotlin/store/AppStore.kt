@@ -44,6 +44,7 @@ import model.CustomButtonResult
 import model.DeepLink
 import model.AppData
 import model.AppDataState
+import model.PerfSample
 import model.BugReport
 import model.DeviceProfile
 import model.FileEntry
@@ -122,6 +123,7 @@ class AppStore(
     private var lastMacroStepAt = 0L
     private var macroRecordScreen: ScreenSize? = null
     private var logcatJob: Job? = null
+    private var perfJob: Job? = null
     private var logcatActivitiesJob: Job? = null
     private var favoritePackagesPref: List<String> by preference("favoritePackages", emptyList())
     private var selectedTargetsPref: List<String> by preference("selectedTargets", emptyList())
@@ -214,6 +216,8 @@ class AppStore(
         val profiles: List<DeviceProfile> = listOf(),
         val files: FileListing = FileListing(),
         val appData: AppDataState = AppDataState(),
+        val perfRunning: Boolean = false,
+        val perfSamples: List<PerfSample> = emptyList(),
         val computerShellOutput: List<String> = listOf(),
         val computerShellHistory: List<String> = listOf(),
         val deviceShellOutput: List<String> = listOf(),
@@ -2155,5 +2159,48 @@ class AppStore(
     fun openAppDataFolder() {
         val data = state.appData.takeIf { it.serial.isNotEmpty() } ?: return
         folderOpener(appDataFolder(data.serial, data.packageName))
+    }
+
+    // Performance monitor
+
+    internal var perfIntervalMs = 2000L
+
+    fun startPerf() {
+        if (state.perfRunning) return
+        setState { copy(perfRunning = true, perfSamples = emptyList()) }
+        perfJob = launch {
+            val serial = terminal.resolveTargets(state.selectedTargetsList).firstOrNull()
+            if (serial == null) {
+                log("No device connected")
+                setState { copy(perfRunning = false) }
+                return@launch
+            }
+            while (true) {
+                val pkg = selectedPackageOrNull()
+                val result = terminal.perfSample(serial, pkg)
+                val sample = PerfSample.parse(result.output, pkg, System.currentTimeMillis())
+                setState { copy(perfSamples = (perfSamples + sample).takeLast(PerfSample.MAX_SAMPLES)) }
+                delay(perfIntervalMs)
+            }
+        }
+    }
+
+    fun stopPerf() {
+        perfJob?.cancel()
+        setState { copy(perfRunning = false) }
+    }
+
+    /** Saves the collected samples to ~/.adbugger/files/performance and opens the folder. */
+    fun exportPerfCsv() {
+        val samples = state.perfSamples
+        if (samples.isEmpty()) {
+            log("No performance samples to export")
+            return
+        }
+        val dir = File(filesDir, "performance").also { it.mkdirs() }
+        val file = File(dir, "perf_${System.currentTimeMillis()}.csv")
+        file.writeText(PerfSample.csv(samples))
+        log("Saved ${samples.size} samples to ${file.absolutePath}")
+        folderOpener(dir)
     }
 }

@@ -303,4 +303,11 @@ class TerminalTest {
         terminal.restoreApp("S1", "p", "/tmp/b.tar")
         coVerify { launcher.runWithStatus("adb -s S1 shell \"run-as p tar -xf -\" < \"/tmp/b.tar\"", any()) }
     }
+
+    @Test
+    fun `performance sample runs one script`() = runBlocking {
+        coEvery { launcher.runAdbShellScriptWithStatus(any(), any(), any()) } returns CommandResult(0, emptyList())
+        terminal.perfSample("S1", "p")
+        coVerify { launcher.runAdbShellScriptWithStatus("S1", match { it.contains("dumpsys cpuinfo") && it.contains("dumpsys gfxinfo p") }, any()) }
+    }
 }

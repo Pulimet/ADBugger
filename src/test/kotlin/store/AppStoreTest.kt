@@ -1239,4 +1239,29 @@ class AppStoreTest {
         coVerify { terminal.pullFile("S1", "/data/data/com.example.app/databases/app.db-wal", any(), "com.example.app") }
         coVerify { terminal.backupApp("S1", "com.example.app", match { it.endsWith(".tar") }) }
     }
+
+    @Test
+    fun `performance monitor polls until stopped and exports csv`() = run {
+        selectTarget()
+        selectPackage("com.example.app")
+        coEvery { terminal.resolveTargets(any()) } returns listOf("S1")
+        coEvery { terminal.perfSample("S1", "com.example.app") } returns CommandResult(0, listOf("#cpu", "40% TOTAL: 1% user", "#bat", "  level: 90"))
+        store.filesDir = java.nio.file.Files.createTempDirectory("perf").toFile()
+        var opened: java.io.File? = null
+        store.folderOpener = { opened = it }
+
+        store.startPerf()
+        advanceTimeBy(4500)
+        assertTrue(store.state.perfRunning)
+        assertEquals(3, store.state.perfSamples.size)
+        assertEquals(40.0, store.state.perfSamples.first().cpuTotal)
+
+        store.stopPerf()
+        advanceTimeBy(10_000)
+        assertFalse(store.state.perfRunning)
+        assertEquals(3, store.state.perfSamples.size)
+
+        store.exportPerfCsv()
+        assertEquals(4, opened!!.listFiles()!!.single().readLines().size)
+    }
 }
