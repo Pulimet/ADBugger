@@ -1,0 +1,1234 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Shot from '../components/Shot.astro';
+import Icon from '../components/Icon.astro';
+import { highlights, audiences, tour, allShots, commands, shortcuts, releases, repo } from '../data/content';
+
+const pageCount = tour.reduce((n, g) => n + g.pages.length, 0) + 2;
+const stats = [
+  { value: `${pageCount}`, label: 'focused pages' },
+  { value: '3', label: 'desktop platforms' },
+  { value: '1 to N', label: 'devices per click' },
+  { value: '100%', label: 'open source' },
+];
+const marquee = ['adb', 'logcat', 'scrcpy', 'emulator', 'avdmanager', 'sdkmanager', 'am start', 'pm grant', 'dumpsys', 'screenrecord', 'getprop', 'run-as', 'settings put', 'input tap'];
+---
+<Layout>
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-bg" aria-hidden="true">
+      <div class="blob b1"></div>
+      <div class="blob b2"></div>
+      <div class="blob b3"></div>
+      <div class="grid"></div>
+    </div>
+    <div class="container hero-inner">
+      <div class="hero-copy">
+        <span class="eyebrow reveal"><Icon name="spark" size={15} />Desktop app for Android debugging</span>
+        <h1 class="reveal" style="--d:80ms">
+          Every <span class="gradient-text">adb</span> command.<br />One beautiful window.
+        </h1>
+        <p class="lead reveal" style="--d:160ms">
+          ADBugger puts devices, emulators, packages, logcat, macros and performance charts side by side.
+          Run any action on one device or all of them, and see the exact command it ran.
+        </p>
+        <div class="hero-cta reveal" style="--d:240ms">
+          <a class="btn btn-primary" href={releases}><Icon name="download" size={18} />Download latest</a>
+          <a class="btn btn-ghost" href="#tour">Take the tour<Icon name="arrow" size={18} /></a>
+        </div>
+        <ul class="platforms reveal" style="--d:320ms">
+          <li><Icon name="apple" size={16} />macOS DMG</li>
+          <li><Icon name="windows" size={16} />Windows MSI</li>
+          <li><Icon name="linux" size={16} />Linux DEB</li>
+        </ul>
+      </div>
+      <div class="hero-visual reveal" style="--d:200ms">
+        <div class="tilt" data-tilt="8">
+          <Shot slug="devices" alt="ADBugger Devices page with three connected targets" eager />
+          <div class="chip chip-1"><span class="dot ok"></span>3 targets connected</div>
+          <div class="chip chip-2"><Icon name="check" size={15} />Macro passed on 3/3</div>
+          <div class="chip chip-3"><span class="dot fail"></span>FATAL EXCEPTION caught</div>
+        </div>
+      </div>
+    </div>
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        {[...marquee, ...marquee].map((m) => <span><code>{m}</code></span>)}
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <div class="container stats">
+    {stats.map((s, i) => (
+      <div class="stat reveal" style={`--d:${i * 70}ms`}>
+        <b class="gradient-text">{s.value}</b>
+        <span>{s.label}</span>
+      </div>
+    ))}
+  </div>
+
+  <!-- FEATURES -->
+  <section id="features">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">The main points</span>
+        <h2>Built for the way you <span class="gradient-text">actually debug</span></h2>
+        <p>Six ideas run through the whole app. Learn them once and every page feels familiar.</p>
+      </div>
+      <div class="features">
+        {highlights.map((h, i) => (
+          <article class="feature card reveal" data-glow style={`--d:${(i % 3) * 90}ms`}>
+            <div class="feature-icon"><Icon name={h.icon} size={24} /></div>
+            <h3>{h.title}</h3>
+            <p>{h.text}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- AUDIENCE -->
+  <section id="audience" class="audience">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">Who it is for</span>
+        <h2>One tool, <span class="gradient-text">three kinds of day</span></h2>
+        <p>Pick your role to see the parts of ADBugger you will reach for first.</p>
+      </div>
+      <div class="tabs reveal" role="tablist" aria-label="Audience">
+        <span class="tab-indicator" aria-hidden="true"></span>
+        {audiences.map((a, i) => (
+          <button role="tab" type="button" id={`tab-${a.id}`} aria-controls={`panel-${a.id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{a.label}</button>
+        ))}
+      </div>
+      <div class="panels">
+        {audiences.map((a, i) => (
+          <div class:list={['panel', { active: i === 0 }]} role="tabpanel" id={`panel-${a.id}`} aria-labelledby={`tab-${a.id}`} hidden={i !== 0}>
+            <div class="panel-copy">
+              <h3>{a.title}</h3>
+              <p>{a.text}</p>
+              <ul class="checks">
+                {a.points.map((p, j) => <li style={`--i:${j}`}><span><Icon name="check" size={14} /></span>{p}</li>)}
+              </ul>
+            </div>
+            <Shot slug={a.shot} alt={`${a.label}: ${a.title}`} />
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- TOUR -->
+  <section id="tour" class="tour">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">Guided tour</span>
+        <h2>Every page, <span class="gradient-text">explained</span></h2>
+        <p>The sidebar groups pages by what you are trying to do. Scroll through each group.</p>
+      </div>
+      <nav class="tour-groups reveal" aria-label="Tour groups">
+        {tour.map((g) => <a href={`#g-${g.id}`}>{g.name}</a>)}
+      </nav>
+      <div class="tour-layout">
+        <div class="tour-steps">
+          {tour.map((g) => (
+            <div class="tour-group" id={`g-${g.id}`}>
+              <div class="group-label reveal"><b>{g.name}</b><span>{g.blurb}</span></div>
+              {g.pages.map((p) => (
+                <article class="step" data-step={p.slug}>
+                  <h3>{p.title}</h3>
+                  <p>{p.text}</p>
+                  <ul>
+                    {p.bullets.map((b) => <li>{b}</li>)}
+                  </ul>
+                  <div class="step-shot"><Shot slug={p.slug} alt={`${p.title} page`} /></div>
+                </article>
+              ))}
+            </div>
+          ))}
+        </div>
+        <div class="tour-stage" aria-hidden="true">
+          <div class="stage-frame">
+            <div class="stage-bar"><i></i><i></i><i></i><span class="stage-title">Devices</span></div>
+            <div class="stage-shots">
+              {tour.flatMap((g) => g.pages).map((p, i) => (
+                <div class:list={['stage-shot', { active: i === 0 }]} data-stage={p.slug} data-title={p.title}>
+                  <Shot slug={p.slug} alt={`${p.title} page`} zoom={false} />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PALETTE + SHORTCUTS -->
+  <section class="palette">
+    <div class="container palette-inner">
+      <div class="palette-copy reveal">
+        <span class="eyebrow">Keyboard first</span>
+        <h2>Press <kbd>Cmd</kbd> <kbd>K</kbd> and go anywhere</h2>
+        <p>The command palette fuzzy-searches pages, built-in actions, macros and custom buttons. Global shortcuts trigger them even when ADBugger is in the background, and a tray notification reports the result.</p>
+        <ul class="shortcuts">
+          {shortcuts.map((s) => (
+            <li><span class="keys">{s.keys.map((k) => <kbd>{k}</kbd>)}</span><span>{s.text}</span></li>
+          ))}
+        </ul>
+      </div>
+      <div class="reveal" style="--d:120ms">
+        <div class="tilt" data-tilt="6"><Shot slug="palette" alt="Command palette open over the Packages page" /></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EDUCATING -->
+  <section class="learn">
+    <div class="container learn-inner">
+      <div class="reveal">
+        <div class="terminal card">
+          <div class="term-bar"><i></i><i></i><i></i><span>ADB Logs</span></div>
+          <div class="term-body">
+            {commands.map((c, i) => (
+              <div class="term-line" style={`--i:${i}`}>
+                <span class="term-comment"># {c.action}</span>
+                <div class="term-cmd">
+                  <code><span class="prompt">$</span> {c.cmd}</code>
+                  <button class="copy" type="button" data-copy={c.cmd} aria-label={`Copy: ${c.action}`}><Icon name="copy" size={15} /></button>
+                </div>
+              </div>
+            ))}
+            <span class="cursor"></span>
+          </div>
+        </div>
+      </div>
+      <div class="learn-copy reveal" style="--d:120ms">
+        <span class="eyebrow">Learn as you click</span>
+        <h2>No magic. <span class="gradient-text">Just adb.</span></h2>
+        <p>Every button runs a real command, and the ADB Logs tab shows exactly what ran and what came back. New team members pick up adb by watching. Experts copy the command into scripts and CI.</p>
+        <p>Macros go one step further: copy any macro as a single shell one-liner that runs on every connected device in parallel.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- GALLERY -->
+  <section id="gallery">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">Gallery</span>
+        <h2>See it in <span class="gradient-text" id="gallery-mode">dark</span> mode</h2>
+        <p>Screenshots follow your theme. Use the toggle in the top bar to switch, or click any image to enlarge it.</p>
+      </div>
+      <div class="gallery" data-gallery>
+        {allShots.map((s, i) => (
+          <div class="gallery-item reveal" style={`--d:${(i % 3) * 80}ms`}>
+            <Shot slug={s.slug} alt={s.title} />
+            <span class="gallery-title">{s.title}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- INSTALL -->
+  <section id="install" class="install">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">Get started</span>
+        <h2>Up and running in <span class="gradient-text">three steps</span></h2>
+      </div>
+      <ol class="steps">
+        <li class="card reveal" data-glow>
+          <span class="num">1</span>
+          <h3>Install the tools</h3>
+          <p>You need a JDK and the Android SDK platform-tools (<code>adb</code>). Optional: the emulator, and <code>scrcpy</code> for screen mirroring.</p>
+        </li>
+        <li class="card reveal" data-glow style="--d:90ms">
+          <span class="num">2</span>
+          <h3>Download ADBugger</h3>
+          <p>Grab the DMG, MSI or DEB from the latest release, or build it yourself.</p>
+          <div class="code-block"><code>./gradlew run</code><button class="copy" type="button" data-copy="./gradlew run" aria-label="Copy command"><Icon name="copy" size={15} /></button></div>
+        </li>
+        <li class="card reveal" data-glow style="--d:180ms">
+          <span class="num">3</span>
+          <h3>Point it at adb</h3>
+          <p>Open Settings, set the platform-tools and emulator folders and press Check. Connect a device and pick it on the Devices page.</p>
+        </li>
+      </ol>
+      <div class="cta card reveal">
+        <div class="cta-glow" aria-hidden="true"></div>
+        <h2>Ready to stop typing <code>adb -s</code>?</h2>
+        <p>Free and open source. Contributions and ideas are welcome.</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href={releases}><Icon name="download" size={18} />Download ADBugger</a>
+          <a class="btn btn-ghost" href={repo}><Icon name="github" size={18} />Star on GitHub</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Audience tabs with a sliding indicator and arrow-key navigation.
+  const tablist = document.querySelector<HTMLElement>('.tabs')!;
+  const tabs = Array.from(tablist.querySelectorAll<HTMLButtonElement>('[role=tab]'));
+  const indicator = tablist.querySelector<HTMLElement>('.tab-indicator')!;
+  const moveIndicator = (t: HTMLElement) => {
+    indicator.style.width = `${t.offsetWidth}px`;
+    indicator.style.transform = `translateX(${t.offsetLeft}px)`;
+  };
+  const select = (tab: HTMLButtonElement) => {
+    tabs.forEach((t) => {
+      const on = t === tab;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      const panel = document.getElementById(t.getAttribute('aria-controls')!)!;
+      panel.hidden = !on;
+      panel.classList.toggle('active', false);
+      if (on) requestAnimationFrame(() => requestAnimationFrame(() => panel.classList.add('active')));
+    });
+    moveIndicator(tab);
+  };
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => select(t));
+    t.addEventListener('keydown', (e) => {
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      const next = tabs[(i + d + tabs.length) % tabs.length];
+      next.focus();
+      select(next);
+    });
+  });
+  const current = () => tabs.find((t) => t.getAttribute('aria-selected') === 'true')!;
+  addEventListener('resize', () => moveIndicator(current()));
+  document.fonts.ready.then(() => moveIndicator(current()));
+  moveIndicator(current());
+
+  // Sticky tour: the step nearest the viewport center drives the stage.
+  const stages = Array.from(document.querySelectorAll<HTMLElement>('.stage-shot'));
+  const stageTitle = document.querySelector<HTMLElement>('.stage-title')!;
+  const groupLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('.tour-groups a'));
+  const steps = Array.from(document.querySelectorAll<HTMLElement>('.step'));
+  const activate = (step: HTMLElement) => {
+    const slug = step.dataset.step;
+    steps.forEach((s) => s.classList.toggle('active', s === step));
+    stages.forEach((s) => {
+      const on = s.dataset.stage === slug;
+      s.classList.toggle('active', on);
+      if (on) stageTitle.textContent = s.dataset.title ?? '';
+    });
+    const groupId = step.closest('.tour-group')?.id;
+    groupLinks.forEach((a) => a.classList.toggle('active', a.getAttribute('href') === `#${groupId}`));
+  };
+  const stepObserver = new IntersectionObserver(
+    (entries) => entries.forEach((e) => e.isIntersecting && activate(e.target as HTMLElement)),
+    { rootMargin: '-45% 0px -45% 0px' },
+  );
+  steps.forEach((s) => stepObserver.observe(s));
+  activate(steps[0]);
+
+  // Gallery heading tracks the theme.
+  const mode = document.getElementById('gallery-mode')!;
+  const syncMode = () => (mode.textContent = document.documentElement.dataset.theme ?? 'dark');
+  new MutationObserver(syncMode).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  syncMode();
+
+  // Copy buttons.
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) => {
+    b.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(b.dataset.copy ?? '');
+        b.classList.add('copied');
+        setTimeout(() => b.classList.remove('copied'), 1400);
+      } catch {
+        /* clipboard unavailable */
+      }
+    });
+  });
+
+  // Subtle hero parallax.
+  if (!reduce) {
+    const blobs = document.querySelector<HTMLElement>('.hero-bg')!;
+    addEventListener('scroll', () => {
+      if (scrollY < innerHeight) blobs.style.transform = `translateY(${scrollY * 0.3}px)`;
+    }, { passive: true });
+  }
+</script>
+
+<style>
+  /* HERO */
+  .hero {
+    padding: calc(var(--nav-h) + 72px) 0 0;
+    overflow: hidden;
+    background: var(--bg-deep);
+  }
+
+  .hero-bg {
+    position: absolute;
+    inset: -10% 0 0 0;
+    pointer-events: none;
+  }
+
+  .blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.9;
+    animation: float 18s ease-in-out infinite alternate;
+  }
+
+  .b1 {
+    width: 560px;
+    height: 560px;
+    background: var(--glow-a);
+    top: -120px;
+    left: -120px;
+  }
+
+  .b2 {
+    width: 520px;
+    height: 520px;
+    background: var(--glow-b);
+    top: 80px;
+    right: -160px;
+    animation-delay: -6s;
+  }
+
+  .b3 {
+    width: 380px;
+    height: 380px;
+    background: color-mix(in srgb, var(--accent-2) 40%, #8b5cf6);
+    opacity: 0.35;
+    bottom: 0;
+    left: 40%;
+    animation-delay: -12s;
+  }
+
+  @keyframes float {
+    0% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(60px, 40px) scale(1.1); }
+    100% { transform: translate(-40px, 70px) scale(0.95); }
+  }
+
+  .grid {
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, #000 30%, transparent 75%);
+  }
+
+  .hero-inner {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 56px;
+    align-items: center;
+  }
+
+  .hero h1 {
+    font-size: clamp(40px, 5.2vw, 66px);
+    line-height: 1.04;
+    letter-spacing: -0.045em;
+    margin: 22px 0;
+  }
+
+  .lead {
+    font-size: 19px;
+    color: var(--text-2);
+    max-width: 540px;
+    margin: 0 0 32px;
+  }
+
+  .hero-cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .platforms {
+    list-style: none;
+    padding: 0;
+    margin: 28px 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .platforms li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .hero-visual {
+    perspective: 1600px;
+  }
+
+  .tilt {
+    position: relative;
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transform-style: preserve-3d;
+    transition: transform 0.5s var(--ease);
+  }
+
+  .hero-visual .tilt {
+    --rx: 6deg;
+    --ry: -10deg;
+  }
+
+  .hero-visual .tilt :global(.shot) {
+    box-shadow: var(--shadow), 0 0 120px -20px var(--glow-a);
+  }
+
+  .chip {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 600;
+    background: var(--glass);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.4);
+    transform: translateZ(60px);
+    animation: bob 5s ease-in-out infinite;
+    white-space: nowrap;
+  }
+
+  .chip :global(svg) {
+    color: var(--accent);
+  }
+
+  .chip-1 { top: 8%; left: -6%; }
+  .chip-2 { bottom: 16%; right: -5%; animation-delay: -1.6s; }
+  .chip-3 { bottom: -4%; left: 10%; animation-delay: -3.2s; }
+
+  @keyframes bob {
+    50% { translate: 0 -10px; }
+  }
+
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    position: relative;
+  }
+
+  .dot.ok { background: var(--accent); }
+  .dot.fail { background: var(--fail); }
+
+  .dot::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: inherit;
+    animation: ping 1.8s ease-out infinite;
+  }
+
+  @keyframes ping {
+    to { transform: scale(2.6); opacity: 0; }
+  }
+
+  .marquee {
+    position: relative;
+    margin-top: 96px;
+    padding: 18px 0;
+    border-block: 1px solid var(--border);
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  }
+
+  .marquee-track {
+    display: flex;
+    gap: 40px;
+    width: max-content;
+    animation: scroll 40s linear infinite;
+  }
+
+  .marquee code {
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  @keyframes scroll {
+    to { transform: translateX(-50%); }
+  }
+
+  @media (max-width: 960px) {
+    .hero-inner { grid-template-columns: 1fr; }
+    .chip-1 { left: 2%; }
+    .chip-2 { right: 2%; }
+  }
+
+  /* STATS */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-top: 56px;
+  }
+
+  .stat {
+    text-align: center;
+    padding: 20px;
+  }
+
+  .stat b {
+    display: block;
+    font-size: clamp(30px, 4vw, 44px);
+    letter-spacing: -0.03em;
+  }
+
+  .stat span {
+    color: var(--text-2);
+    font-size: 14px;
+  }
+
+  @media (max-width: 720px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* FEATURES */
+  .features {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+
+  .feature {
+    position: relative;
+    padding: 30px;
+    overflow: hidden;
+    transition: transform 0.4s var(--ease), border-color 0.3s;
+  }
+
+  .feature::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(400px circle at var(--mx, 50%) var(--my, 0%), var(--accent-soft), transparent 45%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .feature:hover {
+    transform: translateY(-6px);
+    border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  }
+
+  .feature:hover::before { opacity: 1; }
+
+  .feature > * { position: relative; }
+
+  .feature-icon {
+    width: 52px;
+    height: 52px;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+    margin-bottom: 20px;
+    transition: transform 0.4s var(--ease);
+  }
+
+  .feature:hover .feature-icon { transform: rotate(-8deg) scale(1.08); }
+
+  .feature h3 {
+    margin: 0 0 8px;
+    font-size: 20px;
+    letter-spacing: -0.01em;
+  }
+
+  .feature p {
+    margin: 0;
+    color: var(--text-2);
+  }
+
+  @media (max-width: 960px) {
+    .features { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (max-width: 640px) {
+    .features { grid-template-columns: 1fr; }
+  }
+
+  /* AUDIENCE */
+  .audience { background: var(--bg); }
+
+  .tabs {
+    position: relative;
+    display: flex;
+    width: fit-content;
+    margin: 0 auto 48px;
+    padding: 6px;
+    border-radius: 999px;
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+  }
+
+  .tabs button {
+    position: relative;
+    z-index: 1;
+    border: 0;
+    background: none;
+    color: var(--text-2);
+    font: 600 15px var(--font);
+    padding: 11px 24px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: color 0.3s;
+  }
+
+  .tabs button[aria-selected='true'] { color: var(--on-accent); }
+
+  .tab-indicator {
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    left: 0;
+    border-radius: 999px;
+    background: linear-gradient(120deg, var(--accent), var(--accent-2));
+    transition: transform 0.5s var(--ease), width 0.5s var(--ease);
+  }
+
+  .panel {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 56px;
+    align-items: center;
+  }
+
+  .panel[hidden] { display: none; }
+
+  .panel h3 {
+    font-size: 32px;
+    letter-spacing: -0.03em;
+    margin: 0 0 12px;
+  }
+
+  .panel-copy > p {
+    color: var(--text-2);
+    font-size: 17px;
+  }
+
+  .checks {
+    list-style: none;
+    padding: 0;
+    margin: 24px 0 0;
+    display: grid;
+    gap: 12px;
+  }
+
+  .checks li {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .checks li > span {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    margin-top: 2px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .panel .checks li,
+  .panel > :global(.shot) {
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 0.6s var(--ease), transform 0.6s var(--ease);
+    transition-delay: calc(var(--i, 0) * 60ms);
+  }
+
+  .panel > :global(.shot) {
+    transform: translateX(30px) scale(0.98);
+  }
+
+  .panel.active .checks li,
+  .panel.active > :global(.shot) {
+    opacity: 1;
+    transform: none;
+  }
+
+  @media (max-width: 900px) {
+    .panel { grid-template-columns: 1fr; }
+    .tabs button { padding: 10px 14px; font-size: 14px; }
+  }
+
+  /* TOUR */
+  .tour-groups {
+    position: sticky;
+    top: calc(var(--nav-h) + 8px);
+    z-index: 5;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: fit-content;
+    margin: 0 auto 40px;
+    padding: 6px;
+    border-radius: 999px;
+    background: var(--glass);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(14px);
+  }
+
+  .tour-groups a {
+    padding: 8px 18px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-2);
+    transition: background 0.3s, color 0.3s;
+  }
+
+  .tour-groups a:global(.active) {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .tour-layout {
+    display: grid;
+    grid-template-columns: 0.8fr 1.2fr;
+    gap: 64px;
+  }
+
+  .group-label {
+    display: flex;
+    flex-direction: column;
+    padding-top: 40px;
+  }
+
+  .group-label b {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+  }
+
+  .group-label span {
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  .step {
+    min-height: 62vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-left: 24px;
+    border-left: 2px solid var(--border);
+    opacity: 0.35;
+    transition: opacity 0.5s var(--ease), border-color 0.5s var(--ease);
+  }
+
+  .step:global(.active) {
+    opacity: 1;
+    border-color: var(--accent);
+  }
+
+  .step h3 {
+    font-size: 30px;
+    letter-spacing: -0.03em;
+    margin: 0 0 10px;
+  }
+
+  .step p {
+    color: var(--text-2);
+    font-size: 17px;
+    margin: 0 0 14px;
+  }
+
+  .step ul {
+    margin: 0;
+    padding-left: 18px;
+    color: var(--text-2);
+    display: grid;
+    gap: 6px;
+  }
+
+  .step li::marker { color: var(--accent); }
+
+  .step-shot { display: none; }
+
+  .tour-stage {
+    position: sticky;
+    top: calc(var(--nav-h) + 90px);
+    height: fit-content;
+  }
+
+  .stage-frame {
+    border-radius: 20px;
+    padding: 10px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow), 0 0 140px -40px var(--glow-b);
+  }
+
+  .stage-bar {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 6px 12px;
+  }
+
+  .stage-bar i,
+  .term-bar i {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--border-strong);
+  }
+
+  .stage-bar i:nth-child(1),
+  .term-bar i:nth-child(1) { background: #ff5f57; }
+  .stage-bar i:nth-child(2),
+  .term-bar i:nth-child(2) { background: #febc2e; }
+  .stage-bar i:nth-child(3),
+  .term-bar i:nth-child(3) { background: #28c840; }
+
+  .stage-title {
+    margin-left: auto;
+    margin-right: auto;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .stage-shots {
+    position: relative;
+    aspect-ratio: 1280 / 920;
+  }
+
+  .stage-shot {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transform: scale(0.97) translateY(12px);
+    filter: blur(6px);
+    transition: opacity 0.6s var(--ease), transform 0.7s var(--ease), filter 0.6s var(--ease);
+  }
+
+  .stage-shot:global(.active) {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+
+  .stage-shot :global(.shot) { box-shadow: none; }
+
+  @media (max-width: 960px) {
+    .tour-layout { grid-template-columns: 1fr; }
+    .tour-stage { display: none; }
+    .step { min-height: 0; padding: 28px 0 28px 20px; opacity: 1; }
+    .step-shot { display: block; margin-top: 20px; }
+  }
+
+  /* PALETTE */
+  .palette { background: var(--bg); }
+
+  .palette-inner,
+  .learn-inner {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 64px;
+    align-items: center;
+  }
+
+  .palette h2,
+  .learn h2 {
+    font-size: clamp(30px, 4.4vw, 46px);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    margin: 18px 0 16px;
+  }
+
+  .palette h2 kbd {
+    font-size: 0.6em;
+    vertical-align: middle;
+  }
+
+  .palette-copy > p,
+  .learn-copy p {
+    color: var(--text-2);
+    font-size: 17px;
+  }
+
+  .shortcuts {
+    list-style: none;
+    padding: 0;
+    margin: 24px 0 0;
+    display: grid;
+    gap: 12px;
+  }
+
+  .shortcuts li {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    color: var(--text-2);
+  }
+
+  .keys {
+    display: flex;
+    gap: 4px;
+    min-width: 150px;
+  }
+
+  /* LEARN */
+  .learn-inner { grid-template-columns: 1.2fr 1fr; }
+
+  .terminal { overflow: hidden; }
+
+  .term-bar {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .term-bar span {
+    margin-left: 8px;
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .term-body {
+    padding: 18px;
+    font-family: var(--mono);
+    font-size: 13px;
+    display: grid;
+    gap: 14px;
+    background: color-mix(in srgb, var(--bg-deep) 60%, transparent);
+  }
+
+  .term-line {
+    opacity: 0;
+    transform: translateX(-12px);
+    transition: opacity 0.5s var(--ease), transform 0.5s var(--ease);
+    transition-delay: calc(300ms + var(--i) * 260ms);
+  }
+
+  :global(.reveal.in) .term-line {
+    opacity: 1;
+    transform: none;
+  }
+
+  .term-comment { color: var(--muted); }
+
+  .term-cmd {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 2px;
+  }
+
+  .term-cmd code {
+    flex: 1;
+    color: var(--text);
+    word-break: break-word;
+  }
+
+  .prompt { color: var(--accent); }
+
+  .copy {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg2);
+    color: var(--text-2);
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s, transform 0.2s;
+  }
+
+  .copy:hover { color: var(--accent); border-color: var(--accent); }
+
+  .copy:global(.copied) {
+    color: var(--on-accent);
+    background: var(--accent);
+    transform: scale(1.1);
+  }
+
+  .cursor {
+    width: 9px;
+    height: 18px;
+    background: var(--accent);
+    animation: blink 1s steps(2) infinite;
+  }
+
+  @keyframes blink {
+    50% { opacity: 0; }
+  }
+
+  @media (max-width: 960px) {
+    .palette-inner,
+    .learn-inner { grid-template-columns: 1fr; }
+    .learn-copy { order: -1; }
+  }
+
+  /* GALLERY */
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+
+  .gallery-item {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .gallery-item :global(.shot) {
+    transition: transform 0.5s var(--ease), box-shadow 0.5s var(--ease);
+  }
+
+  .gallery-item:hover :global(.shot) {
+    transform: translateY(-6px) scale(1.02);
+    box-shadow: var(--shadow), 0 0 60px -10px var(--glow-a);
+  }
+
+  .gallery-title {
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--text-2);
+    padding-left: 4px;
+  }
+
+  @media (max-width: 960px) {
+    .gallery { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (max-width: 560px) {
+    .gallery { grid-template-columns: 1fr; }
+  }
+
+  /* INSTALL */
+  .install { background: var(--bg); }
+
+  .steps {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 64px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+
+  .steps li {
+    position: relative;
+    padding: 30px;
+    overflow: hidden;
+  }
+
+  .steps li::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 0%), var(--accent-soft), transparent 45%);
+    pointer-events: none;
+  }
+
+  .num {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    font-weight: 700;
+    background: linear-gradient(120deg, var(--accent), var(--accent-2));
+    color: var(--on-accent);
+    margin-bottom: 18px;
+  }
+
+  .steps h3 { margin: 0 0 8px; font-size: 20px; }
+  .steps p { margin: 0; color: var(--text-2); }
+
+  .steps code,
+  .cta code {
+    font-size: 0.9em;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .code-block {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 16px;
+    padding: 8px 8px 8px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-deep);
+  }
+
+  .code-block code {
+    background: none;
+    padding: 0;
+  }
+
+  .cta {
+    position: relative;
+    overflow: hidden;
+    text-align: center;
+    padding: 72px 24px;
+  }
+
+  .cta-glow {
+    position: absolute;
+    inset: -50%;
+    background: conic-gradient(from 0deg, transparent, var(--glow-a), transparent 30%, var(--glow-b), transparent 60%);
+    animation: spin 14s linear infinite;
+    opacity: 0.6;
+    filter: blur(40px);
+  }
+
+  @keyframes spin {
+    to { transform: rotate(1turn); }
+  }
+
+  .cta > :not(.cta-glow) { position: relative; }
+
+  .cta h2 {
+    font-size: clamp(28px, 4vw, 44px);
+    letter-spacing: -0.03em;
+    margin: 0 0 10px;
+  }
+
+  .cta p {
+    color: var(--text-2);
+    margin: 0 0 28px;
+  }
+
+  .cta .hero-cta { justify-content: center; }
+
+  @media (max-width: 900px) {
+    .steps { grid-template-columns: 1fr; }
+  }
+</style>

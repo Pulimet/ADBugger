@@ -1,0 +1,12 @@
+---
+interface Props { slug: string; alt: string; eager?: boolean; class?: string; zoom?: boolean }
+const { slug, alt, eager = false, class: cls = '', zoom = true } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const dark = `${base}/screenshots/dark/${slug}.webp`;
+const light = `${base}/screenshots/light/${slug}.webp`;
+const loading = eager ? 'eager' : 'lazy';
+---
+<figure class:list={['shot', cls, { zoomable: zoom }]} data-slug={slug} data-alt={alt}>
+  <img class="shot-dark" src={dark} alt={alt} width="2560" height="1840" loading={loading} decoding="async" />
+  <img class="shot-light" src={light} alt={alt} width="2560" height="1840" loading={loading} decoding="async" />
+</figure>

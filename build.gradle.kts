@@ -53,7 +53,22 @@ tasks.test {
     useJUnitPlatform()
     // Keeps tests away from the real user preferences
     systemProperty("java.util.prefs.PreferencesFactory", "testsupport.InMemoryPreferencesFactory")
+    filter { excludeTestsMatching("docs.*") }
     finalizedBy(tasks.jacocoTestReport)
+}
+
+// Renders the documentation website screenshots: ./gradlew docsScreenshots
+tasks.register<Test>("docsScreenshots") {
+    group = "documentation"
+    description = "Renders every page in dark and light themes into website/public/screenshots"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform()
+    systemProperty("java.util.prefs.PreferencesFactory", "testsupport.InMemoryPreferencesFactory")
+    systemProperty("docs.screenshots.out", layout.projectDirectory.dir("website/public/screenshots").asFile.path)
+    filter { includeTestsMatching("docs.*") }
+    outputs.upToDateWhen { false }
+    testLogging { showStandardStreams = true }
 }
 
 tasks.jacocoTestReport {

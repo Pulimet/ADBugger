@@ -1,0 +1,494 @@
+---
+import '../styles/global.css';
+import Icon from '../components/Icon.astro';
+import { repo, releases } from '../data/content';
+
+interface Props { title?: string; description?: string }
+const {
+  title = 'ADBugger: the Android debugging desktop app',
+  description = 'ADBugger wraps adb, emulator and the Android SDK tools in a fast desktop app for developers and QA. Control many devices at once, record macros, watch performance and catch crashes.',
+} = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const ogImage = new URL(`${base}/screenshots/dark/welcome.webp`, Astro.site).href;
+const links = [
+  { href: '#features', label: 'Features' },
+  { href: '#audience', label: 'Who it is for' },
+  { href: '#tour', label: 'Tour' },
+  { href: '#gallery', label: 'Gallery' },
+  { href: '#install', label: 'Install' },
+];
+---
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#e6e9f0" media="(prefers-color-scheme: light)" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/png" href={`${base}/icon.png`} />
+    <script is:inline>
+      (() => {
+        const saved = localStorage.getItem('adbugger-theme');
+        const system = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        document.documentElement.dataset.theme = saved === 'light' || saved === 'dark' ? saved : system;
+      })();
+    </script>
+  </head>
+  <body>
+    <div class="scroll-progress" aria-hidden="true"></div>
+    <header class="nav" id="nav">
+      <div class="container nav-inner">
+        <a class="brand" href={`${base}/`}>
+          <img src={`${base}/icon.png`} alt="" width="34" height="34" />
+          <span><b class="gradient-text">ADB</b>ugger</span>
+        </a>
+        <nav class="nav-links" aria-label="Sections">
+          {links.map((l) => <a href={l.href}>{l.label}</a>)}
+        </nav>
+        <div class="nav-actions">
+          <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle dark and light theme">
+            <span class="i-sun"><Icon name="sun" size={19} /></span>
+            <span class="i-moon"><Icon name="moon" size={19} /></span>
+          </button>
+          <a class="icon-btn" href={repo} aria-label="GitHub repository"><Icon name="github" size={19} /></a>
+          <a class="btn btn-primary nav-cta" href={releases}><Icon name="download" size={17} />Download</a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <slot />
+    </main>
+
+    <footer class="footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <img src={`${base}/icon.png`} alt="" width="40" height="40" />
+          <div>
+            <b>ADBugger</b>
+            <p>Open source Android debugging for macOS, Windows and Linux.</p>
+          </div>
+        </div>
+        <div class="footer-links">
+          <a href={repo}>GitHub</a>
+          <a href={releases}>Releases</a>
+          <a href={`${repo}/blob/master/CHANGELOG.md`}>Changelog</a>
+          <a href={`${repo}/blob/master/FEATURES.md`}>Full feature list</a>
+          <a href={`${repo}/blob/master/CONTRIBUTING.md`}>Contributing</a>
+          <a href={`${repo}/issues`}>Report an issue</a>
+          <a href={`${repo}/blob/master/LICENSE`}>License</a>
+        </div>
+      </div>
+      <p class="container footer-note">Screenshots show placeholder data and are generated from the app UI in both themes.</p>
+    </footer>
+
+    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot preview" hidden>
+      <button class="icon-btn lb-close" type="button" aria-label="Close"><Icon name="close" /></button>
+      <button class="lb-nav lb-prev" type="button" aria-label="Previous screenshot">&#8249;</button>
+      <figure class="lb-figure">
+        <div class="lb-img"></div>
+        <figcaption></figcaption>
+      </figure>
+      <button class="lb-nav lb-next" type="button" aria-label="Next screenshot">&#8250;</button>
+    </div>
+
+    <script>
+      const root = document.documentElement;
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // Theme toggle with a circular reveal where View Transitions are supported.
+      const toggle = document.getElementById('theme-toggle')!;
+      toggle.addEventListener('click', (e) => {
+        const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        const apply = () => {
+          root.dataset.theme = next;
+          localStorage.setItem('adbugger-theme', next);
+        };
+        const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } };
+        if (!doc.startViewTransition || reduce) return apply();
+        const x = e.clientX, y = e.clientY;
+        const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+        doc.startViewTransition(apply).ready.then(() => {
+          root.animate(
+            { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+            { duration: 650, easing: 'cubic-bezier(.22,1,.36,1)', pseudoElement: '::view-transition-new(root)' },
+          );
+        });
+      });
+      matchMedia('(prefers-color-scheme: light)').addEventListener('change', (e) => {
+        if (!localStorage.getItem('adbugger-theme')) root.dataset.theme = e.matches ? 'light' : 'dark';
+      });
+
+      // Nav state and scroll progress.
+      const nav = document.getElementById('nav')!;
+      const progress = document.querySelector<HTMLElement>('.scroll-progress')!;
+      const onScroll = () => {
+        nav.classList.toggle('scrolled', scrollY > 10);
+        const max = document.documentElement.scrollHeight - innerHeight;
+        progress.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
+      };
+      addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+
+      // Reveal on scroll.
+      const io = new IntersectionObserver(
+        (entries) => entries.forEach((en) => {
+          if (en.isIntersecting) {
+            en.target.classList.add('in');
+            io.unobserve(en.target);
+          }
+        }),
+        { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
+      );
+      document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+
+      // Pointer glow and tilt.
+      if (!reduce && matchMedia('(hover: hover)').matches) {
+        document.querySelectorAll<HTMLElement>('[data-glow]').forEach((el) => {
+          el.addEventListener('pointermove', (e) => {
+            const b = el.getBoundingClientRect();
+            el.style.setProperty('--mx', `${e.clientX - b.left}px`);
+            el.style.setProperty('--my', `${e.clientY - b.top}px`);
+          });
+        });
+        document.querySelectorAll<HTMLElement>('[data-tilt]').forEach((el) => {
+          const max = Number(el.dataset.tilt) || 6;
+          el.addEventListener('pointermove', (e) => {
+            const b = el.getBoundingClientRect();
+            const px = (e.clientX - b.left) / b.width - 0.5;
+            const py = (e.clientY - b.top) / b.height - 0.5;
+            el.style.setProperty('--rx', `${-py * max}deg`);
+            el.style.setProperty('--ry', `${px * max}deg`);
+          });
+          el.addEventListener('pointerleave', () => {
+            el.style.setProperty('--rx', '0deg');
+            el.style.setProperty('--ry', '0deg');
+          });
+        });
+      }
+
+      // Lightbox for every zoomable screenshot.
+      const lb = document.getElementById('lightbox')!;
+      const lbImg = lb.querySelector<HTMLElement>('.lb-img')!;
+      const lbCap = lb.querySelector('figcaption')!;
+      const gallery = Array.from(document.querySelectorAll<HTMLElement>('[data-gallery] .shot'));
+      let list: HTMLElement[] = [];
+      let index = 0;
+      const show = (i: number) => {
+        index = (i + list.length) % list.length;
+        const fig = list[index];
+        lbImg.innerHTML = '';
+        fig.querySelectorAll('img').forEach((img) => {
+          const c = img.cloneNode() as HTMLImageElement;
+          c.loading = 'eager';
+          lbImg.appendChild(c);
+        });
+        lbCap.textContent = fig.dataset.alt ?? '';
+      };
+      const open = (fig: HTMLElement) => {
+        const inGallery = gallery.includes(fig);
+        list = inGallery ? gallery : [fig];
+        show(list.indexOf(fig));
+        lb.classList.toggle('single', !inGallery);
+        lb.hidden = false;
+        requestAnimationFrame(() => lb.classList.add('open'));
+        document.body.style.overflow = 'hidden';
+      };
+      const close = () => {
+        lb.classList.remove('open');
+        document.body.style.overflow = '';
+        setTimeout(() => (lb.hidden = true), 250);
+      };
+      document.querySelectorAll<HTMLElement>('.shot.zoomable').forEach((fig) => {
+        fig.tabIndex = 0;
+        fig.setAttribute('role', 'button');
+        fig.setAttribute('aria-label', `Enlarge: ${fig.dataset.alt}`);
+        fig.addEventListener('click', () => open(fig));
+        fig.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            open(fig);
+          }
+        });
+      });
+      lb.addEventListener('click', (e) => {
+        if (e.target === lb || (e.target as HTMLElement).closest('.lb-close')) close();
+      });
+      lb.querySelector('.lb-prev')!.addEventListener('click', () => show(index - 1));
+      lb.querySelector('.lb-next')!.addEventListener('click', () => show(index + 1));
+      addEventListener('keydown', (e) => {
+        if (lb.hidden) return;
+        if (e.key === 'Escape') close();
+        if (e.key === 'ArrowLeft') show(index - 1);
+        if (e.key === 'ArrowRight') show(index + 1);
+      });
+    </script>
+  </body>
+</html>
+
+<style>
+  .scroll-progress {
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: 3px;
+    z-index: 60;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+
+  .nav {
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: var(--nav-h);
+    z-index: 50;
+    transition: background 0.3s, border-color 0.3s, backdrop-filter 0.3s;
+    border-bottom: 1px solid transparent;
+  }
+
+  .nav.scrolled {
+    background: var(--glass);
+    backdrop-filter: blur(18px) saturate(1.4);
+    border-color: var(--border);
+  }
+
+  .nav-inner {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 20px;
+    letter-spacing: -0.02em;
+  }
+
+  .brand img {
+    border-radius: 9px;
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 4px;
+    margin-left: auto;
+  }
+
+  .nav-links a {
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 14.5px;
+    color: var(--text-2);
+    transition: color 0.2s, background 0.2s;
+  }
+
+  .nav-links a:hover {
+    color: var(--text);
+    background: var(--accent-soft);
+  }
+
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .nav-cta {
+    padding: 9px 18px;
+    font-size: 14px;
+  }
+
+  :global(.icon-btn) {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    cursor: pointer;
+    transition: transform 0.25s var(--ease), border-color 0.2s;
+  }
+
+  :global(.icon-btn:hover) {
+    transform: rotate(-12deg) scale(1.06);
+    border-color: var(--border-strong);
+  }
+
+  :global([data-theme='dark']) .i-sun,
+  :global([data-theme='light']) .i-moon {
+    display: none;
+  }
+
+  .i-sun,
+  .i-moon {
+    display: grid;
+  }
+
+  @media (max-width: 960px) {
+    .nav-links {
+      display: none;
+    }
+
+    .nav-actions {
+      margin-left: auto;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .nav-cta {
+      display: none;
+    }
+  }
+
+  .footer {
+    border-top: 1px solid var(--border);
+    padding: 56px 0 32px;
+    background: var(--bg);
+  }
+
+  .footer-inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 32px;
+  }
+
+  .footer-brand {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+  }
+
+  .footer-brand img {
+    border-radius: 10px;
+  }
+
+  .footer-brand p {
+    margin: 2px 0 0;
+    color: var(--text-2);
+    font-size: 14px;
+  }
+
+  .footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    font-size: 14px;
+    color: var(--text-2);
+  }
+
+  .footer-links a:hover {
+    color: var(--accent);
+  }
+
+  .footer-note {
+    margin-top: 32px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    grid-template-columns: 64px 1fr 64px;
+    align-items: center;
+    padding: 24px;
+    background: color-mix(in srgb, var(--bg-deep) 82%, transparent);
+    backdrop-filter: blur(16px);
+    opacity: 0;
+    transition: opacity 0.25s var(--ease);
+  }
+
+  .lightbox[hidden] {
+    display: none;
+  }
+
+  .lightbox:global(.open) {
+    opacity: 1;
+  }
+
+  .lightbox:global(.single) .lb-nav {
+    visibility: hidden;
+  }
+
+  .lb-figure {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    transform: scale(0.96);
+    transition: transform 0.35s var(--ease);
+  }
+
+  .lightbox:global(.open) .lb-figure {
+    transform: none;
+  }
+
+  .lb-img :global(img) {
+    max-height: calc(100vh - 120px);
+    width: auto;
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+  }
+
+  .lb-figure figcaption {
+    color: var(--text-2);
+    font-weight: 500;
+  }
+
+  .lb-close {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+  }
+
+  .lb-nav {
+    font-size: 40px;
+    line-height: 1;
+    width: 52px;
+    height: 52px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .lb-nav:hover {
+    border-color: var(--accent);
+  }
+
+  @media (max-width: 720px) {
+    .lightbox {
+      grid-template-columns: 1fr;
+      padding: 12px;
+    }
+
+    .lb-nav {
+      display: none;
+    }
+  }
+
+  :global(::view-transition-old(root)),
+  :global(::view-transition-new(root)) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+</style>

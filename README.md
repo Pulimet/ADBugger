@@ -11,6 +11,8 @@
 
 ADBugger is a desktop tool for debugging and QA of Android devices and emulators. It simplifies testing, debugging, and performance analysis, offering device management, automated testing, log analysis, and remote control capabilities to ensure smooth app performance across different setups.
 
+**Documentation website:** https://pulimet.github.io/ADBugger/ (feature tour and screenshots of every page in dark and light mode).
+
 *Core Functionality*
 
 - **Devices and Emulators:** List connected devices and emulators, select one, several or all, connect wirelessly (`tcpip`, `connect`, `pair`), save device profiles, and create, start and stop emulators. A device info card shows model, Android version, resolution, battery, storage and IP.
