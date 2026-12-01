@@ -126,6 +126,8 @@ Tabs: **Properties**, **Features**.
 - Platform tools (ADB) path with check, emulator path, refresh.
 - View environment variables detected for the app process.
 
+- **Command palette:** Ctrl+K / Cmd+K opens an overlay that fuzzy-searches pages, built-in actions, macros and custom buttons; Enter runs the selected item.
+
 ## Desktop integration
 
 - **Screen recording:** the top bar Record button (also in the tray) runs `screenrecord` on the selected targets (all connected devices if none selected), up to 180 seconds (Android limit). Stop ends it early; the MP4 is pulled to the Desktop and removed from the device.

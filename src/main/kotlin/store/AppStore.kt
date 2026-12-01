@@ -4,7 +4,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import kotlinx.coroutines.CoroutineScope
@@ -44,6 +47,7 @@ import model.CustomButtonResult
 import model.DeepLink
 import model.AppData
 import model.AppDataState
+import model.PaletteItem
 import model.PerfSample
 import model.BugReport
 import model.DeviceProfile
@@ -216,6 +220,7 @@ class AppStore(
         val profiles: List<DeviceProfile> = listOf(),
         val files: FileListing = FileListing(),
         val appData: AppDataState = AppDataState(),
+        val paletteOpen: Boolean = false,
         val perfRunning: Boolean = false,
         val perfSamples: List<PerfSample> = emptyList(),
         val computerShellOutput: List<String> = listOf(),
@@ -1352,6 +1357,13 @@ class AppStore(
         setState { copy(isLogsAlwaysShown = alwaysShowLogsEnabled) }
     }
 
+    /** Ctrl+K, or Cmd+K on a Mac, opens the command palette from anywhere. */
+    fun onPreviewKeyEvent(event: KeyEvent): Boolean {
+        if (event.type != KeyEventType.KeyDown || event.key != Key.K || !(event.isCtrlPressed || event.isMetaPressed)) return false
+        togglePalette()
+        return true
+    }
+
     fun onKeyEvent(event: KeyEvent): Boolean {
         if (!state.isUserForwardInputEnabled || event.type != KeyEventType.KeyDown) {
             return false
@@ -2202,5 +2214,27 @@ class AppStore(
         file.writeText(PerfSample.csv(samples))
         log("Saved ${samples.size} samples to ${file.absolutePath}")
         folderOpener(dir)
+    }
+
+    // Command palette
+
+    fun togglePalette() {
+        setState { copy(paletteOpen = !paletteOpen) }
+    }
+
+    fun closePalette() {
+        setState { copy(paletteOpen = false) }
+    }
+
+    /** Pages, built-in actions, macros and custom buttons, in that order. */
+    fun paletteItems(): List<PaletteItem> =
+        PaletteItem.pages() + PaletteItem.builtIns() +
+                state.macros.map { PaletteItem("Play macro ${it.name}", "Macros", action = ShortcutAction.Macro(it.name)) } +
+                state.customButtons.map { PaletteItem("Run ${it.name}", "Custom buttons", action = ShortcutAction.CustomButton(it.name)) }
+
+    fun runPaletteItem(item: PaletteItem) {
+        closePalette()
+        item.page?.let { showPage(it) }
+        item.action?.let { runShortcutAction(it) }
     }
 }

@@ -1264,4 +1264,24 @@ class AppStoreTest {
         store.exportPerfCsv()
         assertEquals(4, opened!!.listFiles()!!.single().readLines().size)
     }
+
+    @Test
+    fun `command palette lists macros and buttons and runs the chosen item`() = run {
+        selectTarget()
+        store.addMacroStep(model.MacroStepType.SHELL, "inner")
+        store.saveMacro("login")
+        assertFalse(store.state.paletteOpen)
+        store.togglePalette()
+        assertTrue(store.state.paletteOpen)
+        val items = store.paletteItems()
+        assertTrue(items.any { it.title == "Play macro login" && it.action == model.ShortcutAction.Macro("login") })
+
+        store.runPaletteItem(items.first { it.page == ui.navigation.sidebar.MenuItemId.LOGCAT })
+        assertEquals(ui.navigation.sidebar.MenuItemId.LOGCAT, store.state.menuItemSelected)
+        assertFalse(store.state.paletteOpen)
+
+        store.runPaletteItem(items.first { it.action == model.BuiltInAction.BACK.action() })
+        advanceUntilIdle()
+        coVerify { terminal.pressBack(listOf("S1")) }
+    }
 }

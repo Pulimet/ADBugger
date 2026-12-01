@@ -1,6 +1,7 @@
 package ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,12 +22,15 @@ fun MainContent(model: AppStore = koinInject()) {
     }
 
     AppTheme {
-        Column(modifier = Modifier.fillMaxSize().background(MyColors.bgDeep)) {
-            TopBar()
-            Row {
-                SideBar()
-                Content()
+        Box(Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize().background(MyColors.bgDeep)) {
+                TopBar()
+                Row {
+                    SideBar()
+                    Content()
+                }
             }
+            if (model.state.paletteOpen) CommandPalette()
         }
     }
 }
