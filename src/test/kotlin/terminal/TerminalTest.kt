@@ -312,6 +312,12 @@ class TerminalTest {
     }
 
     @Test
+    fun `locateScrcpy returns the first non blank line of the lookup`() = runBlocking {
+        coEvery { launcher.run(any(), any(), any(), any()) } returns listOf("", " /opt/homebrew/bin/scrcpy ")
+        assertEquals("/opt/homebrew/bin/scrcpy", terminal.locateScrcpy())
+    }
+
+    @Test
     fun `mirrorScreens launches one scrcpy window per serial`() = runBlocking {
         terminal.mirrorScreens(listOf("S1", "S2"))
         coVerify { launcher.runDetached(match { it.startsWith("scrcpy -s S1 ") }, any()) }

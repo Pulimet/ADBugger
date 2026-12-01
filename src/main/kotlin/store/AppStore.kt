@@ -194,6 +194,7 @@ class AppStore(
         val isAdbAccessOk: Status = Status.UNKNOWN,
         val isEmulatorAccessOk: Status = Status.UNKNOWN,
         val isScrcpyAccessOk: Status = Status.UNKNOWN,
+        val scrcpyResolvedPath: String = "",
         val deviceProps: List<String> = listOf(),
         val deviceFeatures: List<String> = listOf(),
         val permissions: List<String> = listOf(),
@@ -1824,7 +1825,9 @@ class AppStore(
     fun checkScrcpy() {
         launch {
             val result = terminal.checkScrcpy()
-            setState { copy(isScrcpyAccessOk = if (result.any { it.contains("scrcpy", ignoreCase = true) }) Status.OK else Status.FAIL) }
+            val isOk = result.any { it.contains("scrcpy", ignoreCase = true) }
+            val resolved = if (isOk) terminal.locateScrcpy() else ""
+            setState { copy(isScrcpyAccessOk = if (isOk) Status.OK else Status.FAIL, scrcpyResolvedPath = resolved) }
         }
     }
 

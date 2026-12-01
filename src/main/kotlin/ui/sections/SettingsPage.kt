@@ -150,6 +150,8 @@ private fun SdkPathsCard(model: AppStore) {
                 status = model.state.isScrcpyAccessOk,
                 onChange = { scrcpyPath = it },
                 onCheck = model::checkScrcpy,
+                detail = model.state.scrcpyResolvedPath.takeIf { scrcpyPath.isEmpty() }
+                    ?.let { "Using $it" }.orEmpty(),
             )
         }
     }
@@ -165,6 +167,7 @@ private fun PathRow(
     status: Status,
     onChange: (String) -> Unit,
     onCheck: () -> Unit,
+    detail: String = "",
 ) {
     var field by remember { mutableStateOf(TextFieldValue(value)) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -173,14 +176,17 @@ private fun PathRow(
             Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MyColors.textPrimary)
             HelpText(hint)
         }
-        TextFieldX(
-            value = field,
-            onValueChange = {
-                field = it
-                onChange(it.text)
-            },
-            modifier = Modifier.weight(1f),
-        )
+        Column(Modifier.weight(1f)) {
+            TextFieldX(
+                value = field,
+                onValueChange = {
+                    field = it
+                    onChange(it.text)
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (detail.isNotEmpty() && status == Status.OK) HelpText(detail)
+        }
         if (field.text != defaultValue) {
             RowIconButton(TablerIcons.Refresh, "Reset to default", {
                 field = TextFieldValue(defaultValue)

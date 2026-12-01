@@ -272,6 +272,12 @@ class Terminal(private val launcher: CommandLauncher) {
     // scrcpy can be installed with "brew install scrcpy"
     suspend fun checkScrcpy() = launcher.run("scrcpy --version", path = scrcpyPath, printResults = true)
 
+    /** The scrcpy binary the PATH resolves to, or an empty string when it can't be located. */
+    suspend fun locateScrcpy(): String {
+        val lookup = if (PlatformX.isWindows) "where scrcpy" else "command -v scrcpy"
+        return launcher.run(lookup, path = scrcpyPath).firstOrNull { it.isNotBlank() }?.trim().orEmpty()
+    }
+
     /** Opens a scrcpy window for every serial. Windows stay open until closed by the user. */
     suspend fun mirrorScreens(serials: List<String>) {
         serials.forEach { launcher.runDetached(ScrcpyCommands.mirror(it), scrcpyPath) }
