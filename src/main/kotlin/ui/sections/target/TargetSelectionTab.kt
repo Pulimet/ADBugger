@@ -20,6 +20,15 @@ fun TargetSelectionTab(model: AppStore = koinInject()) {
         Column {
             AllTargetsAndRefreshButton()
             Box(Modifier.weight(1f)) { TargetList() }
+            ProfilesCard(
+                profiles = state.profiles,
+                active = model.activeProfile,
+                hasSelection = state.selectedTargetsList.isNotEmpty(),
+                onSave = model::saveProfile,
+                onApply = model::applyProfile,
+                onDelete = model::deleteProfile,
+                modifier = Modifier.padding(top = Dimensions.cardPadding),
+            )
             val serial = state.selectedTargetsList.firstOrNull() ?: state.targetsList.firstOrNull()?.serial
             if (serial != null) {
                 DeviceInfoCard(

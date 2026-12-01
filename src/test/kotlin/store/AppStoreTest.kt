@@ -54,6 +54,7 @@ class AppStoreTest {
         Pref.prefs.node("shortcuts").clear()
         Pref.prefs.node("customButtons").clear()
         Pref.prefs.node("intents").clear()
+        Pref.prefs.node("profiles").clear()
         store = newStore()
     }
 
@@ -1115,5 +1116,37 @@ class AppStoreTest {
         assertEquals(listOf("pong"), store.state.savedIntents.map { it.title })
         store.deleteIntent("pong")
         assertEquals(emptyList(), store.state.savedIntents)
+    }
+
+    @Test
+    fun `device profiles save apply and switch`() = run {
+        val update = slot<(List<TargetInfo>) -> Unit>()
+        coEvery { terminal.setupCallBacks(any(), capture(update)) } returns Unit
+        coEvery { terminal.devicesInfo() } coAnswers { update.captured(listOf(target)) }
+        store.onLaunchedEffect()
+        advanceUntilIdle()
+        assertFalse(store.saveProfile("empty"))
+        selectTarget()
+        assertFalse(store.saveProfile("a,b"))
+        assertTrue(store.saveProfile(" one "))
+        assertEquals(listOf(model.DeviceProfile("one", listOf("S1"))), store.state.profiles)
+        assertEquals("one", store.activeProfile?.name)
+
+        store.onTargetClick(target, false)
+        assertNull(store.activeProfile)
+        store.switchToNextProfile()
+        assertEquals(listOf("S1"), selected)
+
+        pref.ProfileStore().save(model.DeviceProfile("ghost", listOf("NOPE")))
+        store.deleteProfile("none")
+        store.applyProfile("ghost")
+        assertEquals("Profile \"ghost\": none of its targets is connected", logsList.last())
+        assertEquals(listOf("S1"), selected)
+
+        store.runBuiltInAction(model.BuiltInAction.SWITCH_PROFILE)
+        store.deleteProfile("one")
+        store.deleteProfile("ghost")
+        store.switchToNextProfile()
+        assertEquals("No device profiles saved", logsList.last())
     }
 }

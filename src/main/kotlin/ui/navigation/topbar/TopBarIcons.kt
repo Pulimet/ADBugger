@@ -39,6 +39,7 @@ import compose.icons.tablericons.Notes
 import compose.icons.tablericons.PlayerRecord
 import compose.icons.tablericons.PlayerStop
 import compose.icons.tablericons.Power
+import compose.icons.tablericons.Users
 import net.alexandroid.adbugger.adbugger.generated.resources.record
 import net.alexandroid.adbugger.adbugger.generated.resources.stop_recording
 import compose.icons.weathericons.DaySunny
@@ -81,6 +82,19 @@ fun TopBarIcons(model: AppStore = koinInject()) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.horizontalScroll(stateHorizontal).padding(horizontal = 8.dp),
     ) {
+        if (model.state.profiles.isNotEmpty()) {
+            ActionGroup {
+                BtnWithText(
+                    icon = TablerIcons.Users,
+                    onClick = { model.switchToNextProfile() },
+                    description = model.activeProfile?.name?.take(8) ?: "Profile",
+                    toggle = model.activeProfile != null,
+                    highlightWhenToggled = true,
+                    width = BAR_BTN_WIDTH,
+                    height = BAR_BTN_HEIGHT,
+                )
+            }
+        }
         ActionGroup {
             BarBtn(Icons.Rounded.Home, stringResource(Res.string.home)) { model.onHomeClick() }
             BarBtn(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, stringResource(Res.string.back)) { model.onBackClick() }

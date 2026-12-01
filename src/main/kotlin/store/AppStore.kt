@@ -42,6 +42,7 @@ import utils.KeysConverter
 import model.CustomButton
 import model.CustomButtonResult
 import model.DeepLink
+import model.DeviceProfile
 import model.IntentSpec
 import model.SavedIntent
 import terminal.commands.EmulatorCommands
@@ -67,6 +68,7 @@ import model.TouchRecorder
 import pref.CustomButtonStore
 import pref.DeepLinkStore
 import pref.IntentStore
+import pref.ProfileStore
 import pref.MacroStore
 import pref.ShortcutStore
 import model.ShortcutAction
@@ -107,6 +109,7 @@ class AppStore(
     private val customButtonStore by lazy { CustomButtonStore() }
     private val deepLinkStore by lazy { DeepLinkStore() }
     private val intentStore by lazy { IntentStore() }
+    private val profileStore by lazy { ProfileStore() }
     private val shortcutStore by lazy { ShortcutStore() }
     private val hotkeys = hotkeysFactory { shortcut -> state.shortcuts[shortcut]?.let(::onShortcutTriggered) }
     private var macroPlayJob: Job? = null
@@ -139,7 +142,7 @@ class AppStore(
         migrateLegacyShortcuts()
         reloadMacros()
         reloadCustomButtons()
-        setState { copy(savedDeepLinks = deepLinkStore.loadAll(), savedIntents = intentStore.loadAll()) }
+        setState { copy(savedDeepLinks = deepLinkStore.loadAll(), savedIntents = intentStore.loadAll(), profiles = profileStore.loadAll()) }
     }
 
     fun onAppExit() = hotkeys.stop()
@@ -203,6 +206,7 @@ class AppStore(
         val customButtonResult: CustomButtonResult? = null,
         val savedDeepLinks: List<DeepLink> = listOf(),
         val savedIntents: List<SavedIntent> = listOf(),
+        val profiles: List<DeviceProfile> = listOf(),
         val computerShellOutput: List<String> = listOf(),
         val computerShellHistory: List<String> = listOf(),
         val deviceShellOutput: List<String> = listOf(),
@@ -482,6 +486,7 @@ class AppStore(
             BuiltInAction.TOGGLE_SCREEN_RECORDING -> onRecordClick()
             BuiltInAction.RESTART_APP -> onRestartClick()
             BuiltInAction.CLEAR_DATA_AND_RESTART -> onClearAndRestartClick()
+            BuiltInAction.SWITCH_PROFILE -> switchToNextProfile()
             BuiltInAction.BACK -> onBackClick()
             BuiltInAction.HOME -> onHomeClick()
             BuiltInAction.RECENTS -> onRecentClick()
@@ -1905,5 +1910,52 @@ class AppStore(
     fun deleteIntent(title: String) {
         intentStore.delete(title)
         setState { copy(savedIntents = intentStore.loadAll()) }
+    }
+
+    /** The profile whose serials are exactly the selected targets, or null. */
+    val activeProfile: DeviceProfile?
+        get() = state.profiles.firstOrNull { it.serials.isNotEmpty() && it.serials.toSet() == state.selectedTargetsList.toSet() }
+
+    // Returns false when the profile was not saved
+    fun saveProfile(name: String): Boolean {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty() || state.selectedTargetsList.isEmpty()) {
+            log("Select at least one target and enter a profile name")
+            return false
+        }
+        if (trimmed.any { it == ',' } || !profileStore.save(DeviceProfile(trimmed, state.selectedTargetsList))) {
+            log("Profile name or targets are not valid")
+            return false
+        }
+        setState { copy(profiles = profileStore.loadAll()) }
+        return true
+    }
+
+    fun deleteProfile(name: String) {
+        profileStore.delete(name)
+        setState { copy(profiles = profileStore.loadAll()) }
+    }
+
+    /** Selects the profile's targets that are connected right now. */
+    fun applyProfile(name: String) {
+        val profile = state.profiles.firstOrNull { it.name == name } ?: return
+        val connected = profile.serials.filter { serial -> state.targetsList.any { it.serial == serial } }
+        if (connected.isEmpty()) {
+            log("Profile \"$name\": none of its targets is connected")
+            return
+        }
+        setState { copy(selectedTargetsList = connected) }
+        selectedTargetsPref = connected
+        val missing = profile.serials.size - connected.size
+        log("Profile \"$name\": ${connected.size} target(s) selected" + if (missing > 0) ", $missing not connected" else "")
+    }
+
+    fun switchToNextProfile() {
+        val next = DeviceProfile.next(state.profiles, activeProfile)
+        if (next == null) {
+            log("No device profiles saved")
+            return
+        }
+        applyProfile(next.name)
     }
 }

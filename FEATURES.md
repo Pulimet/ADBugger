@@ -22,6 +22,7 @@ Tabs: **Select**, **Connect**.
 - List connected devices and emulators, refresh list.
 - Select one, several, or all targets (radio/checkbox selection).
 - Kill emulator.
+- Device profiles (Select tab): save the selected targets under a name, select them again with one click, and cycle profiles from the top bar button or the "Switch to the next device profile" shortcut action. Only connected targets are selected.
 - Device info card (Select tab): model, Android version and API, resolution, density, battery, storage and Wi-Fi IP of the first selected (or first connected) device, read in one shell call; refresh button.
 - ADB server control: start server, kill server, USB mode, disconnect all.
 - Wireless connection: `adb tcpip <port>`, `adb connect <ip:port>`, `adb disconnect <ip:port>`, `adb pair <ip:port> <code>`, get device IP.
@@ -55,7 +56,7 @@ Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**, **Intent
 
 ### Custom buttons
 - Save adb shell, local shell or Terminal window commands as buttons, seeded with samples.
-- Optional global shortcuts (modifier plus letter, digit or F1-F12) work while other apps are focused. macOS needs the Accessibility permission. All shortcuts live in one registry, so a shortcut can only belong to one action (custom button, macro or built-in action). Built-in actions cover screenshot, screen recording, restart, Back/Home/Recents/Power, clipboard deep link and text, dark mode, rotation, airplane mode, bug report bundle and showing the window. The Shortcuts page edits them all in one place, warns about clashes, and exports or imports them. When a shortcut fires while the window is hidden or unfocused, a tray notification shows the result.
+- Optional global shortcuts (modifier plus letter, digit or F1-F12) work while other apps are focused. macOS needs the Accessibility permission. All shortcuts live in one registry, so a shortcut can only belong to one action (custom button, macro or built-in action). Built-in actions cover screenshot, screen recording, restart, Back/Home/Recents/Power, clipboard deep link and text, dark mode, rotation, airplane mode, bug report bundle, switching device profile and showing the window. The Shortcuts page edits them all in one place, warns about clashes, and exports or imports them. When a shortcut fires while the window is hidden or unfocused, a tray notification shows the result.
 
 ### Shell
 - Run any command on this computer from the Shell page: output (stdout and stderr) streams live, Stop kills the process, Up/Down recall history, and `cd` changes the working directory for later commands. Every command runs in one long lived zsh session, so `cd`, `export`, aliases and functions (for example `prx`) carry over. The session loads `~/.zprofile` and `~/.zshrc` when they exist; a switch at the top turns this off and restarts the session. Typing `exit` ends the session and the next command starts a new one.
