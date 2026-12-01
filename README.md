@@ -48,7 +48,6 @@ ADBugger is a desktop tool for debugging and QA of Android devices and emulators
 **Documentation**
 
 - [FEATURES.md](FEATURES.md): detailed list of supported features per page.
-- [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md): step by step plan for upcoming features.
 
 **Project structure (where to look)**
 
