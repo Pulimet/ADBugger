@@ -71,6 +71,24 @@ class AppStoreTest {
     private fun key(key: Key, type: KeyEventType = KeyEventType.KeyDown, shift: Boolean = false) =
         KeyEvent(key = key, type = type, isShiftPressed = shift)
 
+    @Test
+    fun `install system image refreshes options only after success`() = run {
+        val image = "system-images;android-35;google_apis;arm64-v8a"
+        coEvery { terminal.installSystemImage(image, any()) } returns 0
+        coEvery { terminal.systemImages() } returns listOf(image)
+        store.onInstallSystemImage("35", "google_apis", "arm64-v8a")
+        advanceUntilIdle()
+        assertEquals(listOf(image), store.state.systemImages)
+        assertFalse(store.state.isSystemImageInstalling)
+        assertTrue(store.state.systemImageInstallStatus.startsWith("Installed"))
+
+        coEvery { terminal.installSystemImage(image, any()) } returns 1
+        store.onInstallSystemImage("35", "google_apis", "arm64-v8a")
+        advanceUntilIdle()
+        assertTrue(store.state.systemImageInstallStatus.contains("failed"))
+        coVerify(exactly = 1) { terminal.systemImages() }
+    }
+
     // State and navigation
     @Test
     fun `initial state and simple setters`() {

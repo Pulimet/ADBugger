@@ -47,8 +47,6 @@ import ui.widgets.TextFieldX
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
 
-private const val SDKMANAGER_EXAMPLE = "sdkmanager \"system-images;android-35;google_apis;x86_64\""
-
 @Composable
 fun EmulatorsCreateTab(model: AppStore = koinInject()) {
     val images = model.state.systemImages
@@ -56,6 +54,11 @@ fun EmulatorsCreateTab(model: AppStore = koinInject()) {
     var name by remember { mutableStateOf(TextFieldValue("")) }
     var image by remember(images) { mutableStateOf(images.firstOrNull().orEmpty()) }
     var device by remember(devices) { mutableStateOf("") }
+    var api by remember { mutableStateOf(TextFieldValue("35")) }
+    var tag by remember { mutableStateOf(TextFieldValue("google_apis")) }
+    var abi by remember { mutableStateOf(TextFieldValue("x86_64")) }
+    val imageToInstall = EmulatorCommands.systemImageId(api.text.trim(), tag.text.trim(), abi.text.trim())
+    val installCommand = imageToInstall?.let { "sdkmanager --install \"$it\"" }.orEmpty()
     val nameText = name.text.trim()
     val isNameValid = nameText.isEmpty() || EmulatorCommands.isValidAvdName(nameText)
 
@@ -142,9 +145,24 @@ fun EmulatorsCreateTab(model: AppStore = koinInject()) {
         SectionCard(
             title = "Need another Android version?",
             icon = TablerIcons.Download,
-            description = "Only images already downloaded to the SDK are listed. Install more in Android Studio " +
-                    "(Tools > SDK Manager > SDK Platforms) or from a terminal, then press reload above.",
+            description = "Enter an API level, image type and CPU architecture to install an SDK system image. " +
+                    "Accept any required SDK licenses in Android Studio or with sdkmanager --licenses first.",
         ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
+            ) {
+                TextFieldX(api, { api = it }, Modifier.weight(1f), label = "API level")
+                TextFieldX(tag, { tag = it }, Modifier.weight(1f), label = "Image type")
+                TextFieldX(abi, { abi = it }, Modifier.weight(1f), label = "CPU architecture")
+            }
+            if (imageToInstall == null) {
+                HelpText(
+                    "Use a numeric API level and letters, digits, dot, underscore or dash for image type and CPU architecture.",
+                    Modifier.padding(top = 4.dp),
+                    MyColors.fail
+                )
+            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -155,15 +173,31 @@ fun EmulatorsCreateTab(model: AppStore = koinInject()) {
                     .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
             ) {
                 Text(
-                    "$ $SDKMANAGER_EXAMPLE",
+                    if (installCommand.isEmpty()) "Enter valid values to build the command" else "$ $installCommand",
                     fontFamily = FontFamily.Monospace,
                     fontSize = 12.sp,
                     color = MyColors.textSecondary,
                     modifier = Modifier.weight(1f)
                 )
-                RowIconButton(TablerIcons.Copy, "Copy command", onClick = {
-                    Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(SDKMANAGER_EXAMPLE), null)
-                })
+                if (installCommand.isNotEmpty()) {
+                    RowIconButton(TablerIcons.Copy, "Copy command", onClick = {
+                        Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(installCommand), null)
+                    })
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp)) {
+                ActionButton(
+                    text = "Install system image",
+                    icon = TablerIcons.Download,
+                    enabled = imageToInstall != null && !model.state.isSystemImageInstalling,
+                    onClick = { model.onInstallSystemImage(api.text.trim(), tag.text.trim(), abi.text.trim()) },
+                )
+                if (model.state.isSystemImageInstalling) {
+                    LoadingSpinner(Modifier.padding(start = 12.dp).size(24.dp))
+                }
+            }
+            if (model.state.systemImageInstallStatus.isNotEmpty()) {
+                HelpText(model.state.systemImageInstallStatus, Modifier.padding(top = 6.dp))
             }
         }
     }

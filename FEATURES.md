@@ -32,6 +32,7 @@ Tabs: **Run Emulator**, **Create Device**.
 - List available AVDs, refresh, kill all running emulators.
 - Launch emulator with expandable launch properties (for example wipe data, proxy options, an Extra arguments field appended to the command, and other emulator flags; see `RunEmulatorParams`).
 - Delete a virtual device (with confirmation) and create one with avdmanager from an installed system image and device profile.
+- Install system images with sdkmanager by entering an API level, image type and CPU architecture; accept SDK licenses beforehand.
 
 ### Packages
 Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**, **Intents**.

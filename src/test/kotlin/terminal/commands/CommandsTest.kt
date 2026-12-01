@@ -5,9 +5,23 @@ import model.Extras
 import model.RunEmulatorParams
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import utils.PlatformX
 
 class CommandsTest {
+    @Test
+    fun `system image installation validates values and builds a quoted command`() {
+        val image = EmulatorCommands.systemImageId("35", "google_apis", "arm64-v8a")
+        assertEquals("system-images;android-35;google_apis;arm64-v8a", image)
+        assertNull(EmulatorCommands.systemImageId("35; echo", "google_apis", "arm64-v8a"))
+        assertNull(EmulatorCommands.systemImageId("35", "", "arm64-v8a"))
+        assertNull(EmulatorCommands.systemImageId("35", "google_apis", "x86_64;echo"))
+        val command = EmulatorCommands.getInstallSystemImage("/SDK path/", image!!)
+        val expected = if (PlatformX.isWindows) "\"/SDK path/sdkmanager.bat\"" else "'/SDK path/sdkmanager'"
+        assertTrue(command.startsWith("$expected --install \"$image\""))
+    }
+
     @Test
     fun `emulator extra args and avd commands`() {
         assertTrue(

@@ -236,6 +236,13 @@ class Terminal(private val launcher: CommandLauncher) {
 
     fun systemImages() = DefaultPath.getInstalledSystemImages(emulatorPath)
 
+    suspend fun installSystemImage(image: String, onLine: (String) -> Unit): Int =
+        launcher.stream(
+            EmulatorCommands.getInstallSystemImage(DefaultPath.getAvdManagerPath(emulatorPath), image),
+            null,
+            onLine
+        )
+
     suspend fun avdDevices() =
         launcher.run(
             EmulatorCommands.getListDevices(),

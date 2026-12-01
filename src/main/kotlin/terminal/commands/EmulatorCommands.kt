@@ -1,6 +1,7 @@
 package terminal.commands
 
 import model.RunEmulatorParams
+import utils.PlatformX
 
 object EmulatorCommands {
     fun getEmulatorList() = "emulator -list-avds"
@@ -37,6 +38,20 @@ object EmulatorCommands {
 
     fun isValidAvdName(name: String) = avdNameRegex.matches(name)
     fun isValidSdkId(id: String) = sdkIdRegex.matches(id)
+
+    fun systemImageId(api: String, tag: String, abi: String): String? {
+        val component = Regex("^[A-Za-z0-9._-]+$")
+        if (!api.matches(Regex("^[0-9]+$")) || !component.matches(tag) || !component.matches(abi)) return null
+        return "system-images;android-$api;$tag;$abi"
+    }
+
+    fun getInstallSystemImage(sdkManagerDir: String, image: String): String {
+        require(isValidSdkId(image))
+        val executable = sdkManagerDir + if (PlatformX.isWindows) "sdkmanager.bat" else "sdkmanager"
+        val quotedExecutable = if (PlatformX.isWindows) "\"$executable\"" else FileCommands.quote(executable)
+        val stdin = if (PlatformX.isWindows) "NUL" else "/dev/null"
+        return "$quotedExecutable --install \"$image\" < $stdin"
+    }
 
     fun getDeleteAvd(name: String) = "avdmanager delete avd -n $name"
     fun getListDevices() = "avdmanager list device -c"

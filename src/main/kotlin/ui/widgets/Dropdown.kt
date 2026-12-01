@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -115,7 +116,8 @@ private fun DropdownContent(
             tint = MyColors.textSecondary
         )
         DropdownMenu(expanded = expanded,
-            modifier = Modifier.background(MyColors.surfaceRaised),
+            modifier = (if (showDetailsInSelection) Modifier.widthIn(max = 500.dp).heightIn(max = 400.dp) else Modifier)
+                .background(MyColors.surfaceRaised),
             onDismissRequest = { expanded = false }) {
             options.forEachIndexed { index, selectionOption ->
                 DropdownMenuItem(onClick = {
@@ -124,8 +126,10 @@ private fun DropdownContent(
                     onOptionSelected(selectionOption)
                 }) {
                     DropdownMenuItemContent(
-                        selectionOption,
-                        if (isOptionDetailsEnabled) optionsDetails[index] else ""
+                        if (showDetailsInSelection && isOptionDetailsEnabled) optionsDetails[index] else selectionOption,
+                        if (showDetailsInSelection && isOptionDetailsEnabled) selectionOption
+                        else if (isOptionDetailsEnabled) optionsDetails[index] else "",
+                        showDetailsInSelection,
                     )
                 }
             }
@@ -134,27 +138,21 @@ private fun DropdownContent(
 }
 
 @Composable
-private fun DropdownMenuItemContent(option: String, optionDescription: String) {
+private fun DropdownMenuItemContent(option: String, optionDescription: String, readableDetails: Boolean) {
+    val compactStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both)
     Column {
         Text(
             text = option.ifEmpty { optionDescription },
             color = MyColors.textSecondary,
-            style = LocalTextStyle.current.copy(
-                fontSize = 13.sp, lineHeight = 0.sp, lineHeightStyle = LineHeightStyle(
-                    alignment = LineHeightStyle.Alignment.Center, trim = LineHeightStyle.Trim.Both
-                )
-            ),
+            style = if (readableDetails) LocalTextStyle.current.copy(fontSize = 13.sp, lineHeight = 18.sp)
+            else LocalTextStyle.current.copy(fontSize = 13.sp, lineHeight = 0.sp, lineHeightStyle = compactStyle),
         )
         if (option.isNotEmpty() && optionDescription.isNotEmpty()) {
             Text(
                 text = optionDescription,
                 color = MyColors.textMuted,
-                style = LocalTextStyle.current.copy(
-                    fontSize = 10.sp, lineHeight = 0.sp, lineHeightStyle = LineHeightStyle(
-                        alignment = LineHeightStyle.Alignment.Center,
-                        trim = LineHeightStyle.Trim.Both
-                    )
-                ),
+                style = if (readableDetails) LocalTextStyle.current.copy(fontSize = 10.sp, lineHeight = 14.sp)
+                else LocalTextStyle.current.copy(fontSize = 10.sp, lineHeight = 0.sp, lineHeightStyle = compactStyle),
             )
         }
     }

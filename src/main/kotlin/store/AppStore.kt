@@ -235,7 +235,9 @@ class AppStore(
         val shellDeviceDir: String = "/sdcard",
         val avdDevices: List<String> = listOf(),
         val systemImages: List<String> = listOf(),
-        val isAvdBusy: Boolean = false
+        val isAvdBusy: Boolean = false,
+        val isSystemImageInstalling: Boolean = false,
+        val systemImageInstallStatus: String = ""
     ) {
         val shellOutput: List<String> get() = if (isShellOnDevice) deviceShellOutput else computerShellOutput
         val shellHistory: List<String> get() = if (isShellOnDevice) deviceShellHistory else computerShellHistory
@@ -1135,6 +1137,34 @@ class AppStore(
             setState { copy(systemImages = images) }
             val devices = terminal.avdDevices()
             setState { copy(avdDevices = devices) }
+        }
+    }
+
+    fun onInstallSystemImage(api: String, tag: String, abi: String) {
+        val image = EmulatorCommands.systemImageId(api, tag, abi)
+        if (image == null) {
+            log("Invalid system image values")
+            return
+        }
+        if (state.isSystemImageInstalling) return
+        setState { copy(isSystemImageInstalling = true, systemImageInstallStatus = "Installing $image...") }
+        launch {
+            try {
+                log("Installing $image with sdkmanager")
+                val exitCode = terminal.installSystemImage(image) { log(it) }
+                if (exitCode == 0) {
+                    setState { copy(systemImageInstallStatus = "Installed $image.") }
+                    loadAvdOptions()
+                } else {
+                    setState { copy(systemImageInstallStatus = "Installation failed (exit $exitCode). See ADB logs.") }
+                    log("System image installation failed (exit $exitCode)")
+                }
+            } catch (e: java.io.IOException) {
+                setState { copy(systemImageInstallStatus = "Could not start sdkmanager. See ADB logs.") }
+                log("Could not start sdkmanager: ${e.message}")
+            } finally {
+                setState { copy(isSystemImageInstalling = false) }
+            }
         }
     }
 
