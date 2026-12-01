@@ -13,15 +13,20 @@ ADBugger is a desktop tool for debugging and QA of Android devices and emulators
 
 *Core Functionality*
 
-- **Device Management:** List connected devices and emulators, and create, start and stop emulators.
-- **Package Management:** Install APKs, list installed apps, and grant and revoke permissions.
-- **ADB Commands:** Execute ADB commands on selected targets.
-- **Log Management:** View and filter Android device logs (Logcat).
-- **Input Simulation:** Send input events (buttons, keyboard) to devices.
-- **Macros:** Record input sequences with delays, reorder and edit steps, save and replay them on selected targets, or copy them as a one-line shell command.
-- **Custom Buttons:** Save commands as buttons, optionally with global shortcuts.
-- **Shell:** Run commands on your computer or on selected devices (`adb shell`) with live output.
-- **Port Forwarding:** List and reverse specific ports.
+- **Devices and Emulators:** List connected devices and emulators, select one, several or all, connect wirelessly (`tcpip`, `connect`, `pair`), save device profiles, and create, start and stop emulators. A device info card shows model, Android version, resolution, battery, storage and IP.
+- **Packages:** Install APKs, list installed apps, favorites, launch components, open deep links, build and send intents, and manage permissions.
+- **App Data:** Inspect SharedPreferences and databases of debuggable apps, pull databases, and back up or restore the data folder.
+- **Logs:** View and filter Logcat with a crash and ANR detector, and review the commands the app ran (ADB Logs).
+- **Performance:** Live CPU, memory, janky frames, battery and temperature charts with CSV export.
+- **Files:** Browse a device file system, pull, push and delete files, including private app storage.
+- **Screenshots and Mirror:** Capture and annotate screenshots, record the screen, and mirror devices live with scrcpy.
+- **Remote input:** Send text, key events, taps and swipes to devices.
+- **Macros:** Record input with delays, add waits and checks (UI element, activity, logcat), replay on many devices in parallel, repeat, nest and copy as a one-line shell command.
+- **Device controls:** Toggle airplane mode, rotation, developer options, animation scales, network simulation, locale, time and battery, plus display scaling and bug report bundles.
+- **Custom Buttons and Shortcuts:** Save commands as buttons and bind global shortcuts to buttons, macros and built-in actions.
+- **Command palette:** Press Ctrl+K (Cmd+K on a Mac) to search pages, actions, macros and buttons.
+- **Shell:** Run commands on your computer or on devices (`adb shell`) with live output.
+- **Port Forwarding:** List, forward and reverse ports.
 - **One To All:** Execute commands simultaneously on multiple devices.
 - **Educating:** Display the underlying commands used.
 
