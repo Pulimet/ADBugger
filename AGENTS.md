@@ -8,4 +8,4 @@
   - `state` has a private setter, so set placeholder data by reflection: `AppStore::class.java.getDeclaredMethod("setState", AppStore.AppState::class.java).apply { isAccessible = true }.invoke(store, store.state.copy(targetsList = ..., packageList = ..., selectedPackage = "com.example.app", logcatLogs = ...))`.
   - Per page: `Pref.prefs.put("SideMenuSelectedPage", item.name)` (the sidebar restores the page from this preference, tests use in-memory prefs) and `store.showPage(item)`.
   - Render with `ImageComposeScene(1280, 920, Density(1f)) { AppTheme { Column(Modifier.fillMaxSize().background(MyColors.bgDeep)) { TopBar(); Row { SideBar(); Content() } } } }`. Call `Snapshot.sendApplyNotifications()` and `scene.render(i * 50_000_000L)` about 40 times, then `encodeToData(EncodedImageFormat.PNG)` the last image. Do not use `MainContent()`, it calls adb on launch.
-  - View every PNG and confirm only placeholder data (no `com.att.*`, tokens or environment variables) before committing.
+  - View every PNG and confirm only placeholder data (no real package names, tokens or environment variables) before committing.
