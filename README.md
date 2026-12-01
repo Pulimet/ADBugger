@@ -97,8 +97,8 @@ Changelog: see [CHANGELOG.md](CHANGELOG.md).
 | Devices | Logs |
 |---|---|
 | ![Devices](docs/screenshots/devices.png) | ![Logs](docs/screenshots/logcat.png) |
-| **Emulators** | **Keyboard** |
-| ![Emulators](docs/screenshots/emulators.png) | ![Keyboard](docs/screenshots/keyboard.png) |
+| **Emulators** | **Remote input** |
+| ![Emulators](docs/screenshots/emulators.png) | ![Remote input](docs/screenshots/keyboard.png) |
 
 ------
 **Roadmap:**
