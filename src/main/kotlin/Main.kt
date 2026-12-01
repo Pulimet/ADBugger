@@ -14,7 +14,8 @@ import ui.theme.MyColors
 import ui.widgets.FileDialog
 
 fun main() = application {
-    startKoin { modules(appModule()) }
+    // The application body recomposes, and Koin may only be started once
+    remember { startKoin { modules(appModule()) } }
 
     val windowState = rememberWindowState(position = getPosition(), size = getSize())
 
