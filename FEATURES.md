@@ -43,6 +43,8 @@ Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**, **Intent
 - Deep links: open `scheme://url` intents.
 - Intent builder: compose `am start`, `am broadcast` or `am startservice` with action, data, MIME type, categories, component, flags and typed extras, preview the command, send it and save intents by title.
 
+- **App Data tab:** for the selected debuggable package (run-as), lists SharedPreferences files and databases, shows preference values, pulls a database with its `-wal`/`-shm` files, backs up the data folder to a tar archive and restores one. Files go to `~/.adbugger/files`.
+
 ### Permissions
 - Add (grant) or remove (revoke) a permission for the selected package; the `android.permission.` prefix is optional.
 - Remove all permissions, show granted permissions with status.

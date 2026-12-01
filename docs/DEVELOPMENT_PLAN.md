@@ -104,7 +104,7 @@ Current state: `playMacro` runs each step through `CommandLauncher.runAdbShell`,
     - Save named target groups, quick switch from top bar and shortcut.
 28. ✅ **File explorer**
     - Browse with `ls -la`, pull, push, delete, `run-as <package>` for app sandbox.
-29. **App data tools**
+29. ✅ **App data tools**
     - View SharedPreferences XML, pull databases, backup and restore app data.
 30. **Performance monitor**
     - Poll `dumpsys cpuinfo`, `meminfo <package>`, `gfxinfo <package>` and battery; live line charts and CSV export.

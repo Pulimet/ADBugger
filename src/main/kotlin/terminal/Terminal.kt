@@ -479,6 +479,18 @@ class Terminal(private val launcher: CommandLauncher) {
         ).also { launcher.runAdbShellScriptWithStatus(serial, FileCommands.removeTemp(temp), FILE_TIMEOUT_SECONDS) }
     }
 
+    /** Reads a text file from an app sandbox. */
+    suspend fun readAppFile(serial: String, packageName: String, path: String): CommandResult =
+        launcher.runAdbShellScriptWithStatus(serial, "run-as $packageName cat ${FileCommands.quote(path)}", FILE_TIMEOUT_SECONDS)
+
+    /** Streams the app's whole data folder into the tar archive [local]. */
+    suspend fun backupApp(serial: String, packageName: String, local: String): CommandResult =
+        launcher.runWithStatus("adb -s $serial exec-out run-as $packageName tar -cf - . > \"$local\"", ProcessCreation.INSTALL_TIMEOUT_SECONDS)
+
+    /** Extracts a tar archive made by [backupApp] into the app's data folder. */
+    suspend fun restoreApp(serial: String, packageName: String, local: String): CommandResult =
+        launcher.runWithStatus("adb -s $serial shell \"run-as $packageName tar -xf -\" < \"$local\"", ProcessCreation.INSTALL_TIMEOUT_SECONDS)
+
     /** Runs a command on the computer and returns its result. */
     suspend fun runLocalWithStatus(command: String): CommandResult =
         launcher.runWithStatus(command, ProcessCreation.INSTALL_TIMEOUT_SECONDS)

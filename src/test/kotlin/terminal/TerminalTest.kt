@@ -289,4 +289,18 @@ class TerminalTest {
         coEvery { launcher.runAdbShellScriptWithStatus(any(), any(), any()) } returns CommandResult(1, emptyList(), listOf("run-as: not debuggable"))
         assertEquals(1, terminal.pullFile("S1", "/data/data/p/x", "/tmp/x", "p").exitCode)
     }
+
+    @Test
+    fun `app data reads, backup and restore commands`() = runBlocking {
+        val ok = CommandResult(0, emptyList())
+        coEvery { launcher.runAdbShellScriptWithStatus(any(), any(), any()) } returns ok
+        coEvery { launcher.runWithStatus(any(), any()) } returns ok
+
+        terminal.readAppFile("S1", "p", "/data/data/p/shared_prefs/a.xml")
+        coVerify { launcher.runAdbShellScriptWithStatus("S1", "run-as p cat '/data/data/p/shared_prefs/a.xml'", any()) }
+        terminal.backupApp("S1", "p", "/tmp/b.tar")
+        coVerify { launcher.runWithStatus("adb -s S1 exec-out run-as p tar -cf - . > \"/tmp/b.tar\"", any()) }
+        terminal.restoreApp("S1", "p", "/tmp/b.tar")
+        coVerify { launcher.runWithStatus("adb -s S1 shell \"run-as p tar -xf -\" < \"/tmp/b.tar\"", any()) }
+    }
 }

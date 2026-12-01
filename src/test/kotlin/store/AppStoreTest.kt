@@ -1204,4 +1204,39 @@ class AppStoreTest {
         coVerify { terminal.listFiles("S1", "/data/data/com.example.app", "com.example.app") }
         assertEquals("/data/data/com.example.app", store.state.files.path)
     }
+
+    @Test
+    fun `app data loads prefs, pulls databases and backs up`() = run {
+        selectTarget()
+        coEvery { terminal.resolveTargets(any()) } returns listOf("S1")
+        store.filesDir = java.nio.file.Files.createTempDirectory("appdata").toFile()
+        selectPackage("com.example.app")
+        coEvery { terminal.listFiles("S1", "/data/data/com.example.app/shared_prefs", "com.example.app") } returns
+            CommandResult(0, listOf("-rw------- 1 u u 10 2024-05-01 10:00 main.xml"))
+        coEvery { terminal.listFiles("S1", "/data/data/com.example.app/databases", "com.example.app") } returns
+            CommandResult(0, listOf("-rw------- 1 u u 10 2024-05-01 10:00 app.db", "-rw------- 1 u u 10 2024-05-01 10:00 app.db-journal"))
+        coEvery { terminal.readAppFile("S1", "com.example.app", "/data/data/com.example.app/shared_prefs/main.xml") } returns
+            CommandResult(0, listOf("<map>", "<int name=\"n\" value=\"1\" />", "</map>"))
+        coEvery { terminal.pullFile(any(), any(), any(), any()) } returns CommandResult(0, emptyList())
+        coEvery { terminal.backupApp(any(), any(), any()) } coAnswers {
+            java.io.File(thirdArg<String>()).writeText("tar")
+            CommandResult(0, emptyList())
+        }
+
+        store.loadAppData()
+        advanceUntilIdle()
+        assertEquals(listOf("main.xml"), store.state.appData.prefsFiles)
+        assertEquals(listOf("app.db"), store.state.appData.databases)
+
+        store.openPrefsFile("main.xml")
+        advanceUntilIdle()
+        assertEquals(listOf(model.PrefEntry("n", "int", "1")), store.state.appData.prefs)
+
+        store.pullDatabase("app.db")
+        store.backupAppData()
+        advanceUntilIdle()
+        coVerify { terminal.pullFile("S1", "/data/data/com.example.app/databases/app.db", any(), "com.example.app") }
+        coVerify { terminal.pullFile("S1", "/data/data/com.example.app/databases/app.db-wal", any(), "com.example.app") }
+        coVerify { terminal.backupApp("S1", "com.example.app", match { it.endsWith(".tar") }) }
+    }
 }

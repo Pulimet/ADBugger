@@ -31,6 +31,7 @@ fun PackagesMain(modifier: Modifier = Modifier) {
                     2 -> LauncherPackagesTab()
                     3 -> DeepLinkTab()
                     4 -> IntentTab()
+                    5 -> AppDataTab()
                 }
             }
         }

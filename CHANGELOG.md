@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Packages: new App Data tab. For the selected debuggable package, list its SharedPreferences files and databases, view preference values, pull a database with its -wal and -shm files, back up the whole data folder as a tar archive and restore it.
 - Debug: new Files page. Browse the first selected device (ls -la), open folders, go up, pull files to ~/.adbugger/files, push files into the open folder and delete entries. A switch browses a selected debuggable app's private storage through run-as.
 - Targets: device profiles. Save the selected targets as a named profile, apply or delete it on the Select tab, and switch between profiles from the top bar or with the new built-in shortcut action "Switch to the next device profile". Only connected targets of a profile are selected.
 - Packages: new Intents tab. Build a full `am start`, `am broadcast` or `am startservice` command (action, data, MIME type, categories, component, flags by name or number, typed extras), see the command live, send it to the selected targets and save intents by title.
