@@ -209,4 +209,12 @@ class CommandsTest {
         val cmd = EmulatorCommands.getLaunchEmulator("X", RunEmulatorParams(ram = 100, partition = 10))
         assertEquals("emulator -avd X -netfast", cmd)
     }
+
+    @Test
+    fun `file commands quote paths and use run-as`() {
+        assertEquals("ls -la '/sdcard/My Files/'", terminal.commands.FileCommands.list("/sdcard/My Files", null))
+        assertEquals("run-as com.example.app ls -la '/data/data/com.example.app/'", terminal.commands.FileCommands.list("/data/data/com.example.app/", "com.example.app"))
+        assertEquals("rm -rf 'it'\\''s'", terminal.commands.FileCommands.delete("it's", null))
+        assertEquals("run-as p cat '/a' > '/data/local/tmp/t'", terminal.commands.FileCommands.copyOut("/a", "/data/local/tmp/t", "p"))
+    }
 }

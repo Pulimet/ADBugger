@@ -42,7 +42,10 @@ import utils.KeysConverter
 import model.CustomButton
 import model.CustomButtonResult
 import model.DeepLink
+import model.BugReport
 import model.DeviceProfile
+import model.FileEntry
+import model.FileListing
 import model.IntentSpec
 import model.SavedIntent
 import terminal.commands.EmulatorCommands
@@ -207,6 +210,7 @@ class AppStore(
         val savedDeepLinks: List<DeepLink> = listOf(),
         val savedIntents: List<SavedIntent> = listOf(),
         val profiles: List<DeviceProfile> = listOf(),
+        val files: FileListing = FileListing(),
         val computerShellOutput: List<String> = listOf(),
         val computerShellHistory: List<String> = listOf(),
         val deviceShellOutput: List<String> = listOf(),
@@ -1957,5 +1961,89 @@ class AppStore(
             return
         }
         applyProfile(next.name)
+    }
+
+    // File explorer
+    internal var filesDir: File = File(System.getProperty("user.home"), ".adbugger/files")
+
+    private fun filesPackage(): String? = state.files.runAs.takeIf { it }?.let { state.selectedPackage }
+
+    /** Lists [path] on the first target. With the app sandbox switch on, the path is inside the selected package. */
+    fun listFiles(path: String? = null) {
+        val runAs = filesPackage()
+        if (state.files.runAs && runAs == PACKAGE_NONE) {
+            log("Select a package to browse its sandbox")
+            return
+        }
+        val target = path ?: state.files.path
+        launch {
+            val serial = terminal.resolveTargets(state.selectedTargetsList).firstOrNull()
+            if (serial == null) {
+                log("No device connected")
+                return@launch
+            }
+            setState { copy(files = files.copy(serial = serial, loading = true, error = null)) }
+            val result = terminal.listFiles(serial, target, runAs)
+            val entries = FileEntry.parse(result.output)
+            val error = if (result.isSuccess || entries.isNotEmpty()) null else result.lines.firstOrNull() ?: "Cannot list $target"
+            setState {
+                copy(files = files.copy(path = if (error == null) target else files.path, entries = if (error == null) entries else files.entries, loading = false, error = error))
+            }
+        }
+    }
+
+    fun openFileEntry(entry: FileEntry) {
+        if (entry.canOpen) listFiles(FileEntry.join(state.files.path, entry.name))
+    }
+
+    fun filesUp() = listFiles(FileEntry.parent(state.files.path))
+
+    fun setFilesSandbox(enabled: Boolean) {
+        val pkg = state.selectedPackage
+        val path = if (enabled) "/data/data/$pkg" else "/sdcard"
+        setState { copy(files = files.copy(runAs = enabled, path = path, entries = emptyList(), error = null)) }
+        listFiles(path)
+    }
+
+    fun deleteFileEntry(entry: FileEntry) {
+        val serial = state.files.serial.ifEmpty { return }
+        val path = FileEntry.join(state.files.path, entry.name)
+        launch {
+            val result = terminal.deleteFile(serial, path, filesPackage())
+            log(if (result.isSuccess) "Deleted $path" else "Cannot delete $path: ${result.lines.firstOrNull().orEmpty()}")
+            listFiles()
+        }
+    }
+
+    fun pullFileEntry(entry: FileEntry) {
+        val serial = state.files.serial.ifEmpty { return }
+        if (entry.isDirectory) {
+            log("Folders cannot be pulled, choose a file")
+            return
+        }
+        val remote = FileEntry.join(state.files.path, entry.name)
+        val dir = File(filesDir, BugReport.safeName(serial)).also { it.mkdirs() }
+        launch {
+            val result = terminal.pullFile(serial, remote, File(dir, entry.name).absolutePath, filesPackage())
+            log(if (result.isSuccess) "Pulled $remote to ${dir.absolutePath}" else "Cannot pull $remote: ${result.lines.firstOrNull().orEmpty()}")
+        }
+    }
+
+    fun pushFileToCurrentFolder(local: File) {
+        val serial = state.files.serial.ifEmpty { return }
+        if (!local.isFile) {
+            log("Not a file: ${local.name}")
+            return
+        }
+        launch {
+            val result = terminal.pushFile(serial, local.absolutePath, state.files.path, filesPackage())
+            log(if (result.isSuccess) "Pushed ${local.name} to ${state.files.path}" else "Cannot push ${local.name}: ${result.lines.firstOrNull().orEmpty()}")
+            listFiles()
+        }
+    }
+
+    fun openPulledFilesFolder() {
+        filesDir.mkdirs()
+        folderOpener(filesDir)
     }
 }

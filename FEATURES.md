@@ -91,6 +91,10 @@ Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**, **Intent
 - Screenshots from the top bar camera button, the Shortcuts action and this page are saved to `~/.adbugger/screenshots/snap_<serial>_<time>.png` and shown in a thumbnail grid (newest first).
 - Click a screenshot to copy it to the clipboard, delete it, or draw rectangles and arrows (drag, undo, clear). Save copy writes a `_edit` file and keeps the original. Open folder shows the files.
 
+### Files
+
+Browse the first selected device with `ls -la`: open folders, go up, type a path, pull files to `~/.adbugger/files`, push a file into the open folder, delete entries. The sandbox switch browses the selected package's private storage through `run-as` (debuggable apps only).
+
 ### Logcat
 - Start and stop logcat streaming with buffer, format, level, tag and search filters.
 - Copy all, clear view, clear device logcat.

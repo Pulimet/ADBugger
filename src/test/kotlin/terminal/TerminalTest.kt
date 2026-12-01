@@ -266,4 +266,27 @@ class TerminalTest {
         val logSlot = slot<(String) -> Unit>()
         io.mockk.verify { launcher.setupCallBacks(capture(logSlot), any()) }
     }
+
+    @Test
+    fun `pull and push copy app sandbox files through a temp file`() = runBlocking {
+        val ok = CommandResult(0, emptyList())
+        coEvery { launcher.runAdbCommandWithStatus(any(), any(), any()) } returns ok
+        coEvery { launcher.runAdbShellScriptWithStatus(any(), any(), any()) } returns ok
+
+        terminal.pullFile("S1", "/sdcard/a.txt", "/tmp/a.txt", null)
+        coVerify { launcher.runAdbCommandWithStatus("S1", "pull \"/sdcard/a.txt\" \"/tmp/a.txt\"", any()) }
+
+        terminal.pullFile("S1", "/data/data/p/f.db", "/tmp/f.db", "p")
+        coVerify { launcher.runAdbShellScriptWithStatus("S1", match { it.startsWith("run-as p cat '/data/data/p/f.db' > '/data/local/tmp/adbugger_") }, any()) }
+        coVerify { launcher.runAdbShellScriptWithStatus("S1", match { it.startsWith("rm -f '/data/local/tmp/adbugger_") }, any()) }
+
+        terminal.pushFile("S1", "/tmp/in.txt", "/sdcard/Download", null)
+        coVerify { launcher.runAdbCommandWithStatus("S1", "push \"/tmp/in.txt\" \"/sdcard/Download/in.txt\"", any()) }
+
+        terminal.pushFile("S1", "/tmp/in.txt", "/data/data/p/files", "p")
+        coVerify { launcher.runAdbShellScriptWithStatus("S1", match { it.contains("| run-as p sh -c") && it.contains("/data/data/p/files/in.txt") }, any()) }
+
+        coEvery { launcher.runAdbShellScriptWithStatus(any(), any(), any()) } returns CommandResult(1, emptyList(), listOf("run-as: not debuggable"))
+        assertEquals(1, terminal.pullFile("S1", "/data/data/p/x", "/tmp/x", "p").exitCode)
+    }
 }

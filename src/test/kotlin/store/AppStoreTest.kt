@@ -1149,4 +1149,59 @@ class AppStoreTest {
         store.switchToNextProfile()
         assertEquals("No device profiles saved", logsList.last())
     }
+
+    @Test
+    fun `file explorer lists opens deletes pulls and pushes`() = run {
+        selectTarget()
+        coEvery { terminal.resolveTargets(any()) } returns listOf("S1")
+        coEvery { terminal.listFiles("S1", any(), null) } returns CommandResult(
+            0, listOf("drwxrwx--- 2 u u 4096 2023-02-03 04:05 Download", "-rw-rw---- 1 u u 10 2023-02-03 04:05 a.txt")
+        )
+        val ok = CommandResult(0, emptyList())
+        coEvery { terminal.deleteFile(any(), any(), any()) } returns ok
+        coEvery { terminal.pullFile(any(), any(), any(), any()) } returns ok
+        coEvery { terminal.pushFile(any(), any(), any(), any()) } returns ok
+        store.filesDir = java.nio.file.Files.createTempDirectory("files").toFile()
+
+        store.listFiles()
+        advanceUntilIdle()
+        assertEquals(listOf("Download", "a.txt"), store.state.files.entries.map { it.name })
+
+        store.openFileEntry(store.state.files.entries[0])
+        advanceUntilIdle()
+        assertEquals("/sdcard/Download", store.state.files.path)
+        store.filesUp()
+        advanceUntilIdle()
+        assertEquals("/sdcard", store.state.files.path)
+
+        val file = store.state.files.entries[1]
+        store.pullFileEntry(file)
+        store.deleteFileEntry(file)
+        advanceUntilIdle()
+        coVerify { terminal.pullFile("S1", "/sdcard/a.txt", match { it.endsWith("S1/a.txt") }, null) }
+        coVerify { terminal.deleteFile("S1", "/sdcard/a.txt", null) }
+
+        val local = java.io.File.createTempFile("push", ".txt")
+        store.pushFileToCurrentFolder(local)
+        advanceUntilIdle()
+        coVerify { terminal.pushFile("S1", local.absolutePath, "/sdcard", null) }
+
+        coEvery { terminal.listFiles("S1", "/nope", null) } returns CommandResult(1, emptyList(), listOf("ls: /nope/: No such file or directory"))
+        store.listFiles("/nope")
+        advanceUntilIdle()
+        assertEquals("/sdcard", store.state.files.path)
+        assertEquals("ls: /nope/: No such file or directory", store.state.files.error)
+    }
+
+    @Test
+    fun `sandbox browsing needs a selected package and runs as it`() = run {
+        selectTarget()
+        coEvery { terminal.resolveTargets(any()) } returns listOf("S1")
+        coEvery { terminal.listFiles(any(), any(), any()) } returns CommandResult(0, emptyList())
+        selectPackage("com.example.app")
+        store.setFilesSandbox(true)
+        advanceUntilIdle()
+        coVerify { terminal.listFiles("S1", "/data/data/com.example.app", "com.example.app") }
+        assertEquals("/data/data/com.example.app", store.state.files.path)
+    }
 }
