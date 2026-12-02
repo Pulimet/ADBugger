@@ -40,6 +40,8 @@ import compose.icons.TablerIcons
 import compose.icons.tablericons.ArrowDown
 import compose.icons.tablericons.Rocket
 import compose.icons.tablericons.Stack
+import compose.icons.tablericons.ChevronDown
+import compose.icons.tablericons.ChevronUp
 import compose.icons.tablericons.Keyboard
 import compose.icons.tablericons.ShieldCheck
 import compose.icons.tablericons.Plug
@@ -86,6 +88,7 @@ import ui.widgets.FileDialog
 import ui.widgets.HelpText
 import ui.widgets.ListRowCard
 import ui.widgets.Pill
+import pref.preference
 import ui.widgets.RowIconButton
 import ui.widgets.SectionCard
 import ui.widgets.StepRow
@@ -180,6 +183,8 @@ private fun RecorderCard(
     var stepType by remember { mutableStateOf(MacroStepType.SHELL) }
     var stepInput by remember { mutableStateOf(TextFieldValue("")) }
     val newStep = stepType.create(stepInput.text)
+    var hideHelpPref: Boolean by preference("macroHideRecorderHelp", false)
+    var hideHelp by remember { mutableStateOf(hideHelpPref) }
 
     SectionCard(
         title = "Recorder",
@@ -192,9 +197,17 @@ private fun RecorderCard(
                 state.isMacroPlaying -> Pill("Playing")
                 else -> {}
             }
+            RowIconButton(
+                if (hideHelp) TablerIcons.ChevronDown else TablerIcons.ChevronUp,
+                if (hideHelp) "Show instructions" else "Hide instructions",
+                onClick = {
+                    hideHelp = !hideHelp
+                    hideHelpPref = hideHelp
+                },
+            )
         }
     ) {
-        Column(Modifier.padding(top = 10.dp)) {
+        if (!hideHelp) Column(Modifier.padding(top = 10.dp)) {
             StepRow(1, "Press Record.")
             StepRow(2, "Use Remote input and On-screen keys or the top bar buttons. Taps, swipes, keys and text are captured. Touches made on the device itself are only captured with \"Record device touches\" on.", links = mapOf("Remote input" to MenuItemId.KEYBOARD, "On-screen keys" to MenuItemId.KEYBOARD))
             StepRow(3, "Press Stop, then reorder, edit or add steps below, give the macro a name and save it.")
