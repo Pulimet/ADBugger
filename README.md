@@ -89,6 +89,8 @@ Typical flow: a page in `ui/sections` calls an `AppStore` method, which builds a
 ./gradlew packageDeb  # Linux (Ubuntu/Debian) package
 ```
 
+macOS (Homebrew): `brew install --cask Pulimet/tap/adbugger`
+
 Linux: install the release `.deb` with `sudo apt install ./ADBugger-<version>.deb`, and make sure `adb` is on your PATH.
 
 Changelog: see [CHANGELOG.md](CHANGELOG.md).

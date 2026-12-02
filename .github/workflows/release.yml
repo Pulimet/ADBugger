@@ -250,6 +250,32 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Checkout Homebrew tap
+        if: ${{ env.IS_PRE_RELEASE != 'true' }}
+        uses: actions/checkout@v7
+        with:
+          repository: Pulimet/homebrew-tap
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          path: homebrew-tap
+
+      - name: Checkout scripts
+        if: ${{ env.IS_PRE_RELEASE != 'true' }}
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts
+          path: src
+
+      - name: Update Homebrew cask
+        if: ${{ env.IS_PRE_RELEASE != 'true' }}
+        run: |
+          src/scripts/update-cask.sh "${{ env.VERSION }}" "./ADBugger-${{ env.VERSION }}.dmg" homebrew-tap/Casks/adbugger.rb
+          cd homebrew-tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/adbugger.rb
+          git commit -m "adbugger ${{ env.VERSION }}" || exit 0
+          git push
+
 
 
 
