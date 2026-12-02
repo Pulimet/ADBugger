@@ -37,6 +37,7 @@ ADBugger is a desktop tool for debugging and QA of Android devices and emulators
 - Modern dark theme with green and cyan accents, rounded panels and consistent spacing.
 - Sidebar grouped into Connect, Apps, Device, Interact and Diagnose, with a sliding selection indicator and a collapsible mode.
 - Screen recording of selected targets from the top bar or tray.
+- Update indicator in the top bar when a newer release is available.
 - Grouped top bar actions and a status bar showing connection state, current target and package.
 - Smooth animations: page transitions, sliding tab indicators, expandable cards, hover and press feedback.
 

@@ -137,7 +137,7 @@ Tabs: **Properties**, **Features**.
 ## Desktop integration
 
 - **Screen recording:** the top bar Screen rec button (also in the tray) runs `screenrecord` on the selected targets (all connected devices if none selected), up to 180 seconds (Android limit). Stop ends it early; the MP4 is pulled to the Desktop and removed from the device.
-- **Top bar:** logo, grouped device actions (navigation keys, settings, power, day and night mode, snapshot, screen recording), toggles for Input forwarding and Logs; menu bar with Exit (`TopMenuBar.kt`).
+- **Top bar:** logo, grouped device actions (navigation keys, settings, power, day and night mode, snapshot, screen recording), toggles for Input forwarding and Logs; an Update button that appears when a newer GitHub release exists (checked once at launch; opens the release page or, on macOS, copies the Homebrew upgrade command, `model/UpdateChecker.kt`); menu bar with Exit (`TopMenuBar.kt`).
 - **System tray:** Basic Controls, Package Commands, Screen rec/Stop, Show/Hide window, Quit (`Tray.kt`).
 - Window position persistence (`WindowPosition.kt`).
 - Packaging: DMG (macOS), MSI (Windows) and DEB (Linux) via Gradle; release workflow in `.github/workflows/release.yml`.

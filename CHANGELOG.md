@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Updates: the top bar shows an Update button when a newer GitHub release exists (checked once at launch). Its menu opens the release page and, on macOS, copies the Homebrew command `brew upgrade --cask Pulimet/tap/adbugger`.
+
 ## 1.0.12 (2026-12-02)
 
 - Install: ADBugger is now available through Homebrew on macOS with `brew install --cask Pulimet/tap/adbugger`. The release workflow updates the cask automatically, and signing and notarization of the DMG are supported once the Apple credentials are configured.
