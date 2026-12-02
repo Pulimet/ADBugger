@@ -1,5 +1,6 @@
 package ui.sections
 
+import ui.navigation.sidebar.MenuItemId
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -94,7 +95,10 @@ fun GalleryPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
             ActionButton("Refresh", TablerIcons.Refresh, model::refreshGallery)
         }
         if (files.isEmpty()) {
-            HelpText("No screenshots yet. Select a target and press Take screenshot.")
+            HelpText(
+                "No screenshots yet. Select a target and press Take screenshot.",
+                links = mapOf("Select a target" to MenuItemId.DEVICES),
+            )
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(190.dp),

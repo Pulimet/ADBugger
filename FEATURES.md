@@ -53,6 +53,7 @@ Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**, **Intent
 
 ### Keyboard (Input)
 - Send text to the device(s) with backspace.
+- Page links: help text that points to another page is a clickable link that opens it (for example Macros to Remote input).
 - Touch pad: click to tap and drag to swipe. Capture shows the device screen inside the pad (refreshed after each touch) so you can see what you are touching; Mirror opens a live scrcpy window.
 - Send key events from the full Android `KEYCODE` list (HOME, BACK, VOLUME, POWER, media, DPAD, TV keys, and others).
 - Tap and swipe panel (coordinates in pixels, swipe duration in ms) and a phone-shaped card: click to tap, drag to swipe.

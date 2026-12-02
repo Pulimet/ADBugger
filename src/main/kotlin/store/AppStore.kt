@@ -910,7 +910,7 @@ class AppStore(
         val onDevice = state.isShellOnDevice
         val serials = state.selectedTargetsList
         if (onDevice && serials.isEmpty()) {
-            appendShellLines(listOf("Error: select a target first (Targets page)"))
+            appendShellLines(listOf("Error: select a target first (Devices page)"))
             return
         }
         val isCd = command == "cd" || command.startsWith("cd ")

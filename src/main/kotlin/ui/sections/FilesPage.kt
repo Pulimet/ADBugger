@@ -1,5 +1,6 @@
 package ui.sections
 
+import ui.navigation.sidebar.MenuItemId
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -79,7 +80,7 @@ fun FilesPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
         }
         files.error?.let { HelpText(it, Modifier.padding(top = 8.dp), color = MyColors.fail) }
         if (!files.runAs && model.state.selectedPackage == AppStore.PACKAGE_NONE) {
-            HelpText("Select a package to browse its private storage.", Modifier.padding(top = 8.dp))
+            HelpText("Select a package to browse its private storage.", Modifier.padding(top = 8.dp), links = mapOf("package" to MenuItemId.PACKAGES))
         }
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(6.dp),

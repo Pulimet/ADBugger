@@ -77,6 +77,7 @@ import model.MacroStep
 import model.MacroStepType
 import org.koin.compose.koinInject
 import store.AppStore
+import ui.navigation.sidebar.MenuItemId
 import ui.theme.MyColors
 import ui.widgets.ShortcutField
 import ui.widgets.ActionButton
@@ -195,7 +196,7 @@ private fun RecorderCard(
     ) {
         Column(Modifier.padding(top = 10.dp)) {
             StepRow(1, "Press Record.")
-            StepRow(2, "Use Remote input and On-screen keys or the top bar buttons. Taps, swipes, keys and text are captured. Touches made on the device itself are only captured with \"Record device touches\" on.")
+            StepRow(2, "Use Remote input and On-screen keys or the top bar buttons. Taps, swipes, keys and text are captured. Touches made on the device itself are only captured with \"Record device touches\" on.", links = mapOf("Remote input" to MenuItemId.KEYBOARD, "On-screen keys" to MenuItemId.KEYBOARD))
             StepRow(3, "Press Stop, then reorder, edit or add steps below, give the macro a name and save it.")
         }
         Row(

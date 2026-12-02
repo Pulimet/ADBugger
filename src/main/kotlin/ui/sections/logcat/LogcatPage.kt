@@ -1,5 +1,6 @@
 package ui.sections.logcat
 
+import ui.navigation.sidebar.MenuItemId
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -165,9 +166,10 @@ fun LogcatPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
 
         if (!hasOneTarget) {
             HelpText(
-                if (targets.isEmpty()) "Select a target on the Targets page to use logcat."
+                if (targets.isEmpty()) "Select a target on the Devices page to use logcat."
                 else "Logcat works with one target at a time. ${targets.size} targets are selected.",
                 color = MyColors.warn,
+                links = mapOf("Devices page" to MenuItemId.DEVICES),
             )
         }
 

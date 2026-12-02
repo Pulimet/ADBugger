@@ -1,5 +1,6 @@
 package ui.sections
 
+import ui.navigation.sidebar.MenuItemId
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -141,7 +142,11 @@ fun ShellPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
             }
         }
         if (onDevice && targets.isEmpty()) {
-            HelpText("Select a target on the Targets page to run commands on a device.", color = MyColors.warn)
+            HelpText(
+                "Select a target on the Devices page to run commands on a device.",
+                color = MyColors.warn,
+                links = mapOf("Devices page" to MenuItemId.DEVICES),
+            )
         }
         Column(
             modifier = Modifier

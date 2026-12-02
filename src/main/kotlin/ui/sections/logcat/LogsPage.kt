@@ -1,5 +1,6 @@
 package ui.sections.logcat
 
+import ui.navigation.sidebar.MenuItemId
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -55,7 +56,7 @@ private fun BugReportTab(model: AppStore = koinInject()) {
                 ActionButton("Create bundle", TablerIcons.Bug, { model.createBugReport() }, primary = true)
                 ActionButton("With 10s recording", TablerIcons.Video, { model.createBugReport(includeRecording = true) })
             }
-            HelpText("Also available as a global shortcut in Settings > Shortcuts.")
+            HelpText("Also available as a global shortcut in Settings > Shortcuts.", links = mapOf("Settings" to MenuItemId.SETTINGS))
         }
     }
 }

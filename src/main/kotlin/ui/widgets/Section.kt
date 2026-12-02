@@ -21,6 +21,15 @@ import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
+import org.koin.compose.koinInject
+import store.AppStore
+import ui.navigation.sidebar.MenuItemId
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -103,9 +112,32 @@ fun IconBadge(icon: ImageVector, modifier: Modifier = Modifier, tint: Color = My
 
 /** Muted explanatory text. */
 @Composable
-fun HelpText(text: String, modifier: Modifier = Modifier, color: Color = MyColors.textMuted) {
+fun HelpText(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = MyColors.textMuted,
+    links: Map<String, MenuItemId> = emptyMap(),
+    model: AppStore = koinInject(),
+) {
+    val linkStyle = TextLinkStyles(SpanStyle(color = MyColors.accent, textDecoration = TextDecoration.Underline))
+    val content = remember(text, links) {
+        buildAnnotatedString {
+            append(text)
+            // [links] maps a phrase in [text] to the page it opens
+            links.forEach { (phrase, page) ->
+                val start = text.indexOf(phrase)
+                if (start >= 0) {
+                    addLink(
+                        LinkAnnotation.Clickable("page_${page.name}", linkStyle) { model.showPage(page) },
+                        start,
+                        start + phrase.length,
+                    )
+                }
+            }
+        }
+    }
     Text(
-        text = text,
+        text = content,
         fontSize = Dimensions.helpFontSize,
         lineHeight = 16.sp,
         color = color,
@@ -130,7 +162,7 @@ fun Pill(text: String, color: Color = MyColors.accent) {
 
 /** Numbered step indicator followed by a description. */
 @Composable
-fun StepRow(number: Int, text: String, modifier: Modifier = Modifier) {
+fun StepRow(number: Int, text: String, modifier: Modifier = Modifier, links: Map<String, MenuItemId> = emptyMap()) {
     Row(verticalAlignment = Alignment.Top, modifier = modifier.padding(vertical = 2.dp)) {
         Box(
             contentAlignment = Alignment.Center,
@@ -139,7 +171,7 @@ fun StepRow(number: Int, text: String, modifier: Modifier = Modifier) {
             Text("$number", fontSize = 10.sp, color = MyColors.accent, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(8.dp))
-        HelpText(text, color = MyColors.textSecondary)
+        HelpText(text, color = MyColors.textSecondary, links = links)
     }
 }
 

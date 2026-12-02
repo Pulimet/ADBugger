@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Navigation: help text that points to another page (for example Remote input in the Macros recorder, or the Devices page when no target is selected) is now a clickable link that opens that page.
 - Top bar and tray: the screen recording button is now labelled "Screen rec" with a video icon, so it is not confused with the macro Record button.
 - Macros: the recorder steps now name Remote input and On-screen keys, and explain that touches made on the device itself are captured only with "Record device touches".
 - Mirror: the button checks that scrcpy is installed before launching. If it is missing, the log explains how to install it or set its folder in Settings.

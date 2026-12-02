@@ -1,5 +1,6 @@
 package ui.sections.packages
 
+import ui.navigation.sidebar.MenuItemId
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -59,7 +60,7 @@ fun AppDataTab(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
             ActionButton("Restore", TablerIcons.Upload, { restoring = true }, enabled = loaded)
             ActionButton("Open folder", TablerIcons.Folder, { model.openAppDataFolder() }, enabled = loaded)
         }
-        if (!hasPackage) HelpText("Select a package on the Device Packages tab.", Modifier.padding(top = 8.dp))
+        if (!hasPackage) HelpText("Select a package on the Device Packages tab.", Modifier.padding(top = 8.dp), links = mapOf("Device Packages tab" to MenuItemId.PACKAGES))
         data.error?.let { HelpText(it, Modifier.padding(top = 8.dp), color = MyColors.fail) }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 8.dp)) {
             items(data.prefsFiles, key = { "p$it" }) { name ->
