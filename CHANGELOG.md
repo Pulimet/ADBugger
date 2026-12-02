@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Top bar and tray: the screen recording button is now labelled "Screen rec" with a video icon, so it is not confused with the macro Record button.
+- Macros: the recorder steps now name Remote input and On-screen keys, and explain that touches made on the device itself are captured only with "Record device touches".
+- Mirror: the button checks that scrcpy is installed before launching. If it is missing, the log explains how to install it or set its folder in Settings.
+- Remote input: the Touch pad has Capture and Mirror buttons. Capture shows the device screen inside the pad so you can see what a tap will hit, refreshes after each tap or swipe, and fills in the screen resolution.
+
 ## 1.0.10 (2026-12-01)
 
 - Navigation: the sidebar is reorganized into task based sections (Connect, Apps, Device, Interact, Diagnose). Misc is now Device controls, Keyboard is Remote input, and Logcat and ADB Logs share a Logs page with tabs.

@@ -53,6 +53,7 @@ Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**, **Intent
 
 ### Keyboard (Input)
 - Send text to the device(s) with backspace.
+- Touch pad: click to tap and drag to swipe. Capture shows the device screen inside the pad (refreshed after each touch) so you can see what you are touching; Mirror opens a live scrcpy window.
 - Send key events from the full Android `KEYCODE` list (HOME, BACK, VOLUME, POWER, media, DPAD, TV keys, and others).
 - Tap and swipe panel (coordinates in pixels, swipe duration in ms) and a phone-shaped card: click to tap, drag to swipe.
 - Arrow, letter, number and custom input panels; keyboard events from the host can be converted to key codes (`utils/KeysConverter.kt`).
@@ -129,12 +130,12 @@ Tabs: **Properties**, **Features**.
 
 - **Command palette:** Ctrl+K / Cmd+K opens an overlay that fuzzy-searches pages, built-in actions, macros and custom buttons; Enter runs the selected item.
 
-- **Screen mirror**: top bar Mirror button or palette action launches scrcpy for the selected devices. Set and check the scrcpy folder in Settings.
+- **Screen mirror**: top bar Mirror button or palette action launches scrcpy for the selected devices, after checking that scrcpy is installed (otherwise the log explains how to install it). Set and check the scrcpy folder in Settings.
 
 ## Desktop integration
 
-- **Screen recording:** the top bar Record button (also in the tray) runs `screenrecord` on the selected targets (all connected devices if none selected), up to 180 seconds (Android limit). Stop ends it early; the MP4 is pulled to the Desktop and removed from the device.
+- **Screen recording:** the top bar Screen rec button (also in the tray) runs `screenrecord` on the selected targets (all connected devices if none selected), up to 180 seconds (Android limit). Stop ends it early; the MP4 is pulled to the Desktop and removed from the device.
 - **Top bar:** logo, grouped device actions (navigation keys, settings, power, day and night mode, snapshot, screen recording), toggles for Input forwarding and Logs; menu bar with Exit (`TopMenuBar.kt`).
-- **System tray:** Basic Controls, Package Commands, Record/Stop, Show/Hide window, Quit (`Tray.kt`).
+- **System tray:** Basic Controls, Package Commands, Screen rec/Stop, Show/Hide window, Quit (`Tray.kt`).
 - Window position persistence (`WindowPosition.kt`).
 - Packaging: DMG (macOS), MSI (Windows) and DEB (Linux) via Gradle; release workflow in `.github/workflows/release.yml`.
