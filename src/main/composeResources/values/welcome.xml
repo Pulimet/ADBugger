@@ -3,6 +3,8 @@
     <string name="welcome_description">ADBugger is a desktop tool for debugging and QA of Android devices and emulators. It simplifies testing, debugging, and performance analysis, offering device management, automated testing, log analysis, and remote control capabilities to ensure smooth app performance across different setups.</string>
     <string name="welcome_release_notes">Release notes</string>
 
+    <string name="welcome_v1_0_12">Version 1.0.12 (2 December 2026)</string>
+    <string name="welcome_v1_0_12_desc">    - Install on macOS with Homebrew: brew install --cask Pulimet/tap/adbugger</string>
     <string name="welcome_v1_0_11">Version 1.0.11 (2 December 2026)</string>
     <string name="welcome_v1_0_10">Version 1.0.10 (1 December 2026)</string>
     <string name="welcome_v1_0_9">Version 1.0.9 (30 November 2026)</string>
