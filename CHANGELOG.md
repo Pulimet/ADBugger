@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.0.11 (2026-12-02)
+
 - Macros: the Recorder instructions (steps 1 to 3) can be hidden with the arrow button in the card header. The choice is remembered.
 - Navigation: help text that points to another page (for example Remote input in the Macros recorder, or the Devices page when no target is selected) is now a clickable link that opens that page.
 - Top bar and tray: the screen recording button is now labelled "Screen rec" with a video icon, so it is not confused with the macro Record button.

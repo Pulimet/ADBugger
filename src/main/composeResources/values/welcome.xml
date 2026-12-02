@@ -3,6 +3,7 @@
     <string name="welcome_description">ADBugger is a desktop tool for debugging and QA of Android devices and emulators. It simplifies testing, debugging, and performance analysis, offering device management, automated testing, log analysis, and remote control capabilities to ensure smooth app performance across different setups.</string>
     <string name="welcome_release_notes">Release notes</string>
 
+    <string name="welcome_v1_0_11">Version 1.0.11 (2 December 2026)</string>
     <string name="welcome_v1_0_10">Version 1.0.10 (1 December 2026)</string>
     <string name="welcome_v1_0_9">Version 1.0.9 (30 November 2026)</string>
     <string name="welcome_v1_0_8">Version 1.0.8 (30 November 2026)</string>
@@ -14,6 +15,11 @@
     <string name="welcome_v1_0_2">Version 1.0.2 (23 July 2024)</string>
     <string name="welcome_v1_0_1">Version 1.0.1 (17 July 2024)</string>
     <string name="welcome_v1_0_0">Version 1.0.0 (16 July 2024)</string>
+
+    <string name="welcome_v1_0_11_desc">    - Remote input: Touch pad shows the device screen (Capture) and has a Mirror button.
+    - Mirror checks that scrcpy is installed before launching.
+    - Macros: collapsible recorder instructions, clearer steps; the top bar button is now "Screen rec".
+    - Help text that mentions another page is a clickable link.</string>
 
     <string name="welcome_v1_0_10_desc">    - Macros: variables, waits, checks, repeat, nested macros and device touch recording.
     - Global shortcuts page and tray notifications.
