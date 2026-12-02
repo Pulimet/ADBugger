@@ -1,6 +1,21 @@
 package ui.sections.input
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import compose.icons.tablericons.Camera
+import compose.icons.tablericons.DeviceDesktop
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import javax.imageio.ImageIO
+import ui.widgets.ActionButton
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -52,6 +67,7 @@ import model.ScreenSize
 
 private const val TAP_SLOP_PX = 10f
 private const val MIN_SWIPE_MS = 50L
+private const val REFRESH_DELAY_MS = 800L
 
 @Composable
 fun InputPhone(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
@@ -60,6 +76,36 @@ fun InputPhone(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
     var screenSize by remember { mutableStateOf(IntSize.Zero) }
     var start by remember { mutableStateOf<Offset?>(null) }
     var current by remember { mutableStateOf<Offset?>(null) }
+    var preview by remember { mutableStateOf<ImageBitmap?>(null) }
+    var capturing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    fun capture() {
+        if (capturing) return
+        scope.launch {
+            capturing = true
+            val file = model.capturePreview()
+            val bitmap = withContext(Dispatchers.IO) {
+                file?.let { runCatching { ImageIO.read(it).toComposeImageBitmap() }.getOrNull() }
+            }
+            file?.delete()
+            if (bitmap != null) {
+                preview = bitmap
+                deviceW = TextFieldValue("${bitmap.width}")
+                deviceH = TextFieldValue("${bitmap.height}")
+            }
+            capturing = false
+        }
+    }
+
+    // Shows the result of a tap or swipe once the screen has had time to react
+    fun refreshAfterGesture() {
+        if (preview == null) return
+        scope.launch {
+            delay(REFRESH_DELAY_MS)
+            capture()
+        }
+    }
 
     val w = deviceW.text.toIntOrNull()?.takeIf { it > 0 }
     val h = deviceH.text.toIntOrNull()?.takeIf { it > 0 }
@@ -67,8 +113,8 @@ fun InputPhone(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
     SectionCard(
         title = "Touch pad",
         icon = TablerIcons.DeviceMobile,
-        description = "Click to tap, drag to swipe. Positions are scaled to the resolution below. " +
-            "Run adb shell wm size to see yours.",
+        description = "Click to tap, drag to swipe. Press Capture to see the device screen here; " +
+            "it refreshes after each touch. Positions are scaled to the resolution below.",
         modifier = modifier
     ) {
         Column(
@@ -127,23 +173,45 @@ fun InputPhone(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
                                     val moved = hypot(last.x - startPos.x, last.y - startPos.y)
                                     if (moved < TAP_SLOP_PX) {
                                         model.onTapClick(mx(startPos), my(startPos), ScreenSize(w, h))
+                                        refreshAfterGesture()
                                     } else {
                                         val duration = (lastTime - startTime).coerceAtLeast(MIN_SWIPE_MS).toInt()
                                         model.onSwipeClick(
                                             mx(startPos), my(startPos), mx(last), my(last), duration, ScreenSize(w, h)
                                         )
+                                        refreshAfterGesture()
                                     }
                                 }
                             }
                         }
                 ) {
-                    Text(
-                        text = stringResource(Res.string.input_phone_hint),
-                        color = MyColors.textMuted,
-                        fontSize = 11.sp,
-                        modifier = Modifier.align(Alignment.Center).padding(12.dp)
-                    )
+                    val bitmap = preview
+                    if (bitmap != null) {
+                        Image(
+                            bitmap = bitmap,
+                            contentDescription = "Device screen",
+                            contentScale = ContentScale.FillBounds,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Text(
+                            text = stringResource(Res.string.input_phone_hint),
+                            color = MyColors.textMuted,
+                            fontSize = 11.sp,
+                            modifier = Modifier.align(Alignment.Center).padding(12.dp)
+                        )
+                    }
                 }
+            }
+            Row(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ActionButton(
+                    text = if (capturing) "..." else "Capture",
+                    icon = TablerIcons.Camera,
+                    primary = true,
+                    enabled = !capturing,
+                    onClick = ::capture,
+                )
+                ActionButton(text = "Mirror", icon = TablerIcons.DeviceDesktop, onClick = { model.mirrorScreen() })
             }
             Row(modifier = Modifier.padding(top = 8.dp)) {
                 TextFieldX(
