@@ -24,6 +24,14 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.material.DropdownMenu
+import androidx.compose.material.DropdownMenuItem
+import androidx.compose.material.Text
+import model.UpdateInfo
 import androidx.compose.ui.Modifier
 import compose.icons.LineaIcons
 import compose.icons.Octicons
@@ -33,6 +41,7 @@ import compose.icons.lineaicons.Basic
 import compose.icons.lineaicons.basic.Photo
 import compose.icons.octicons.ArrowSwitch24
 import compose.icons.tablericons.ArrowBack
+import compose.icons.tablericons.Download
 import compose.icons.tablericons.LayersSubtract
 import compose.icons.tablericons.LetterA
 import compose.icons.tablericons.Notes
@@ -75,6 +84,7 @@ fun TopBarIcons(model: AppStore = koinInject()) {
     LaunchedEffect(Unit) {
         model.onForwardUserInputToggle(forwardUserInputState)
         model.onChangeAlwaysShowLog(alwaysShowLogsEnabled)
+        model.checkForUpdates()
     }
 
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
@@ -83,6 +93,7 @@ fun TopBarIcons(model: AppStore = koinInject()) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.horizontalScroll(stateHorizontal).padding(horizontal = 8.dp),
     ) {
+        model.state.updateInfo?.let { ActionGroup { UpdateButton(it, model) } }
         if (model.state.profiles.isNotEmpty()) {
             ActionGroup {
                 BtnWithText(
@@ -177,4 +188,31 @@ private fun ActionGroup(content: @Composable RowScope.() -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         content = content,
     )
+}
+
+@Composable
+private fun UpdateButton(info: UpdateInfo, model: AppStore) {
+    var open by remember { mutableStateOf(false) }
+    val isMac = System.getProperty("os.name").contains("Mac", ignoreCase = true)
+    Box {
+        BtnWithText(
+            icon = TablerIcons.Download,
+            onClick = { open = true },
+            description = "Update",
+            toggle = true,
+            highlightWhenToggled = true,
+            width = BAR_BTN_WIDTH,
+            height = BAR_BTN_HEIGHT,
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(onClick = { open = false; model.openReleasePage() }) {
+                Text("Version ${info.version} available: open release page", color = MyColors.textPrimary)
+            }
+            if (isMac) {
+                DropdownMenuItem(onClick = { open = false; model.copyBrewUpdateCommand() }) {
+                    Text("Copy Homebrew update command", color = MyColors.textPrimary)
+                }
+            }
+        }
+    }
 }

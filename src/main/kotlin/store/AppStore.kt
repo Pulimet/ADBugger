@@ -29,7 +29,13 @@ import model.DeviceInfo
 import model.Simulation
 import model.ExtraType
 import model.Gallery
+import java.awt.Desktop
 import java.awt.Toolkit
+import java.awt.datatransfer.StringSelection
+import java.net.URI
+import kotlinx.coroutines.Dispatchers
+import model.UpdateChecker
+import model.UpdateInfo
 import java.awt.datatransfer.DataFlavor
 import model.Extras
 import model.Package
@@ -172,6 +178,7 @@ class AppStore(
     }
 
     data class AppState(
+        val updateInfo: UpdateInfo? = null,
         val menuItemSelected: MenuItemId = MenuItemId.DEVICES,
         val targetsList: List<TargetInfo> = emptyList(),
         val packageList: List<Package> = emptyList(),
@@ -1208,6 +1215,22 @@ class AppStore(
     fun onHomeClick() {
         recordMacroCommand(AmCommands.getShowHome())
         launch { terminal.showHome(state.selectedTargetsList) }
+    }
+
+    fun checkForUpdates() {
+        launch(Dispatchers.IO) {
+            UpdateChecker.check(version)?.let { state = state.copy(updateInfo = it) }
+        }
+    }
+
+    fun openReleasePage() {
+        val url = state.updateInfo?.url ?: UpdateChecker.RELEASES_PAGE
+        runCatching { Desktop.getDesktop().browse(URI.create(url)) }
+    }
+
+    fun copyBrewUpdateCommand() {
+        Toolkit.getDefaultToolkit().systemClipboard
+            .setContents(StringSelection(UpdateChecker.BREW_COMMAND), null)
     }
 
     fun onSettingsClick() {

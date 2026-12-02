@@ -1,0 +1,33 @@
+package model
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class UpdateCheckerTest {
+    private fun release(tag: String, prerelease: Boolean = false) =
+        """{"tag_name":"$tag","html_url":"https://github.com/Pulimet/ADBugger/releases/tag/$tag","prerelease":$prerelease}"""
+
+    @Test
+    fun `compares versions numerically`() {
+        assertTrue(UpdateChecker.isNewer("1.0.13", "1.0.12"))
+        assertTrue(UpdateChecker.isNewer("1.10.0", "1.9.9"))
+        assertTrue(UpdateChecker.isNewer("1.1", "1.0.9"))
+        assertFalse(UpdateChecker.isNewer("1.0.12", "1.0.12"))
+        assertFalse(UpdateChecker.isNewer("1.0.11", "1.0.12"))
+        assertFalse(UpdateChecker.isNewer("garbage", "1.0.12"))
+    }
+
+    @Test
+    fun `parses newer release and ignores older or pre-releases`() {
+        assertEquals(
+            UpdateInfo("1.0.13", "https://github.com/Pulimet/ADBugger/releases/tag/v1.0.13"),
+            UpdateChecker.parse(release("v1.0.13"), "1.0.12"),
+        )
+        assertNull(UpdateChecker.parse(release("v1.0.12"), "1.0.12"))
+        assertNull(UpdateChecker.parse(release("v1.0.13", prerelease = true), "1.0.12"))
+        assertNull(UpdateChecker.parse("{}", "1.0.12"))
+    }
+}
