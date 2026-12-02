@@ -1313,8 +1313,19 @@ class AppStoreTest {
     @Test
     fun `mirror built-in action opens scrcpy for the resolved devices`() = run {
         coEvery { terminal.resolveTargets(any()) } returns listOf("S1")
+        coEvery { terminal.locateScrcpy() } returns "/usr/local/bin/scrcpy"
         store.runBuiltInAction(model.BuiltInAction.MIRROR_SCREEN)
         advanceUntilIdle()
         coVerify { terminal.mirrorScreens(listOf("S1")) }
+    }
+
+    @Test
+    fun `mirrorScreen reports a missing scrcpy instead of launching`() = run {
+        coEvery { terminal.resolveTargets(any()) } returns listOf("S1")
+        coEvery { terminal.locateScrcpy() } returns ""
+        store.mirrorScreen()
+        advanceUntilIdle()
+        coVerify(exactly = 0) { terminal.mirrorScreens(any()) }
+        assertEquals(Status.FAIL, store.state.isScrcpyAccessOk)
     }
 }

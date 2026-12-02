@@ -36,7 +36,7 @@ import compose.icons.tablericons.ArrowBack
 import compose.icons.tablericons.LayersSubtract
 import compose.icons.tablericons.LetterA
 import compose.icons.tablericons.Notes
-import compose.icons.tablericons.PlayerRecord
+import compose.icons.tablericons.Video
 import compose.icons.tablericons.PlayerStop
 import compose.icons.tablericons.Power
 import compose.icons.tablericons.DeviceDesktop
@@ -111,7 +111,7 @@ fun TopBarIcons(model: AppStore = koinInject()) {
             BarBtn(LineaIcons.Basic.Photo, stringResource(Res.string.snapshot)) { model.onSnapClick() }
             BarBtn(TablerIcons.DeviceDesktop, "Mirror") { model.mirrorScreen() }
             BtnWithText(
-                icon = if (model.state.isRecording) TablerIcons.PlayerStop else TablerIcons.PlayerRecord,
+                icon = if (model.state.isRecording) TablerIcons.PlayerStop else TablerIcons.Video,
                 onClick = { model.onRecordClick() },
                 description = stringResource(if (model.state.isRecording) Res.string.stop_recording else Res.string.record),
                 toggle = model.state.isRecording,

@@ -76,6 +76,16 @@ class Terminal(private val launcher: CommandLauncher) {
         }
     }
 
+    /** Grabs one screenshot of [serial] into a temp file so a UI can show where taps will land. */
+    suspend fun capturePreview(serial: String): java.io.File? {
+        val remote = "adbugger_preview.png"
+        val local = java.io.File.createTempFile("adbugger_preview", ".png").apply { deleteOnExit() }
+        launcher.runAdbShellCommand(serial, "screencap -p /sdcard/$remote")
+        launcher.runAdbCommand(serial, "pull /sdcard/$remote ${local.absolutePath}")
+        launcher.runAdbShellCommand(serial, "rm /sdcard/$remote")
+        return local.takeIf { it.length() > 0 } ?: run { local.delete(); null }
+    }
+
     // Blocks until screenrecord exits (stopRecording or the 180s Android limit), then pulls the file to the Desktop
     suspend fun startRecording(selectedTargetsList: List<String>) {
         val list = selectedTargetsList.ifEmpty { launcher.devicesInfo().map { it.serial } }

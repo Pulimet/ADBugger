@@ -1,6 +1,27 @@
 package ui.sections.input
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
+import compose.icons.tablericons.Camera
+import compose.icons.tablericons.DeviceDesktop
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import javax.imageio.ImageIO
+import ui.theme.MyColors
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -42,6 +63,14 @@ fun InputTouch(model: AppStore = koinInject()) {
 
     fun TextFieldValue.int() = text.trim().toIntOrNull()?.takeIf { it >= 0 }
 
+    ScreenPreview(
+        onTap = { x, y -> tapX = TextFieldValue("$x"); tapY = TextFieldValue("$y") },
+        onSwipe = { x1, y1, x2, y2 ->
+            fromX = TextFieldValue("$x1"); fromY = TextFieldValue("$y1")
+            toX = TextFieldValue("$x2"); toY = TextFieldValue("$y2")
+        },
+        model = model,
+    )
     SectionCard(
         title = "Tap and swipe by coordinates",
         icon = TablerIcons.HandFinger,
@@ -107,6 +136,90 @@ fun InputTouch(model: AppStore = koinInject()) {
                 onClick = { model.onSwipeClick(x1!!, y1!!, x2!!, y2!!, ms!!) },
                 modifier = Modifier.width(110.dp)
             )
+        }
+    }
+}
+
+@Composable
+private fun ScreenPreview(onTap: (Int, Int) -> Unit, onSwipe: (Int, Int, Int, Int) -> Unit, model: AppStore) {
+    val scope = rememberCoroutineScope()
+    var image by remember { mutableStateOf<ImageBitmap?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    var marker by remember { mutableStateOf<Pair<Float, Float>?>(null) }
+    var dragEnd by remember { mutableStateOf<Pair<Float, Float>?>(null) }
+
+    fun refresh() {
+        scope.launch {
+            loading = true
+            val file = model.capturePreview()
+            image = withContext(Dispatchers.IO) {
+                file?.let { runCatching { ImageIO.read(it).toComposeImageBitmap() }.getOrNull() }
+            }
+            file?.delete()
+            marker = null
+            dragEnd = null
+            loading = false
+        }
+    }
+
+    SectionCard(
+        title = "Screen preview",
+        icon = TablerIcons.DeviceDesktop,
+        description = "See what you are touching. Click the screenshot to fill the tap point, or drag to fill a swipe. " +
+            "For a live view use Mirror.",
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ActionButton(
+                text = if (loading) "Capturing..." else "Capture screen",
+                icon = TablerIcons.Camera,
+                primary = true,
+                enabled = !loading,
+                onClick = ::refresh,
+            )
+            ActionButton(text = "Mirror", icon = TablerIcons.DeviceDesktop, onClick = { model.mirrorScreen() })
+        }
+        val bitmap = image
+        if (bitmap == null) {
+            HelpText("No preview yet. Press Capture screen.", Modifier.padding(top = 10.dp))
+            return@SectionCard
+        }
+        val aspect = bitmap.width.toFloat() / bitmap.height
+        Box(
+            Modifier.padding(top = 10.dp).height(360.dp).aspectRatio(aspect)
+                .pointerInput(bitmap) {
+                    detectTapGestures { pos ->
+                        marker = pos.x to pos.y
+                        dragEnd = null
+                        onTap((pos.x / size.width * bitmap.width).toInt(), (pos.y / size.height * bitmap.height).toInt())
+                    }
+                }
+                .pointerInput(bitmap) {
+                    var start = Offset.Zero
+                    var last = Offset.Zero
+                    detectDragGestures(
+                        onDragStart = { start = it; last = it; marker = it.x to it.y; dragEnd = null },
+                        onDrag = { change, _ -> last = change.position; dragEnd = last.x to last.y },
+                        onDragEnd = {
+                            fun Float.px(of: Int, view: Int) = (this / view * of).toInt().coerceIn(0, of - 1)
+                            onSwipe(
+                                start.x.px(bitmap.width, size.width), start.y.px(bitmap.height, size.height),
+                                last.x.px(bitmap.width, size.width), last.y.px(bitmap.height, size.height),
+                            )
+                        },
+                    )
+                }
+        ) {
+            Image(bitmap = bitmap, contentDescription = "Device screen", modifier = Modifier.fillMaxSize())
+            Canvas(Modifier.fillMaxSize()) {
+                marker?.let { (x, y) ->
+                    drawCircle(MyColors.accent, radius = 10f, center = Offset(x, y), style = Stroke(3f))
+                    dragEnd?.let { (ex, ey) ->
+                        drawLine(MyColors.accent, Offset(x, y), Offset(ex, ey), strokeWidth = 3f)
+                        drawCircle(MyColors.accent, radius = 6f, center = Offset(ex, ey))
+                    }
+                }
+            }
         }
     }
 }

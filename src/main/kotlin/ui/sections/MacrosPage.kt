@@ -195,7 +195,7 @@ private fun RecorderCard(
     ) {
         Column(Modifier.padding(top = 10.dp)) {
             StepRow(1, "Press Record.")
-            StepRow(2, "Use the Keyboard page or the top bar buttons. Taps, swipes, keys and text are captured.")
+            StepRow(2, "Use Remote input and On-screen keys or the top bar buttons. Taps, swipes, keys and text are captured. Touches made on the device itself are only captured with \"Record device touches\" on.")
             StepRow(3, "Press Stop, then reorder, edit or add steps below, give the macro a name and save it.")
         }
         Row(

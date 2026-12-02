@@ -1839,8 +1839,22 @@ class AppStore(
                 log("No device connected")
                 return@launch
             }
+            if (terminal.locateScrcpy().isBlank()) {
+                log("scrcpy not found. Install it with \"brew install scrcpy\" or set its folder in Settings.")
+                setState { copy(isScrcpyAccessOk = Status.FAIL) }
+                return@launch
+            }
             terminal.mirrorScreens(serials)
         }
+    }
+
+    /** Screenshot of the first selected device (or the first connected one), or null when none is available. */
+    suspend fun capturePreview(): File? {
+        val serial = terminal.resolveTargets(state.selectedTargetsList).firstOrNull() ?: run {
+            log("No device connected")
+            return null
+        }
+        return terminal.capturePreview(serial)
     }
 
     fun checkEmulators() {
