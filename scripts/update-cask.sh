@@ -24,9 +24,8 @@ cask "adbugger" do
   app "ADBugger.app"
 
   # The app is not notarized yet, so clear the quarantine flag to let it launch
-  postflight do
-    system_command "/usr/bin/xattr",
-                   args: ["-dr", "com.apple.quarantine", "#{appdir}/ADBugger.app"]
+  postflight_steps do
+    run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{appdir}}/ADBugger.app"]
   end
 
   zap trash: [
