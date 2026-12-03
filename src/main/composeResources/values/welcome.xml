@@ -1,6 +1,7 @@
 <resources>
     <string name="welcome_title">Welcome to ADBugger!</string>
     <string name="welcome_description">ADBugger is a desktop tool for debugging and QA of Android devices and emulators. It simplifies testing, debugging, and performance analysis, offering device management, automated testing, log analysis, and remote control capabilities to ensure smooth app performance across different setups.</string>
+    <string name="welcome_documentation_link">Documentation: https://pulimet.github.io/ADBugger/</string>
     <string name="welcome_release_notes">Release notes</string>
 
     <string name="welcome_v1_0_12">Version 1.0.12 (2 December 2026)</string>
