@@ -151,10 +151,8 @@ class AppStore(
     private var macroTouchJob: Job? = null
     private var lastMacroStepAt = 0L
     private var macroRecordScreen: ScreenSize? = null
-    private var logcatJob: Job? = null
     private var perfJob: Job? = null
     private var folderPullJob: Job? = null
-    private var logcatActivitiesJob: Job? = null
     private var stopKeepListPref: List<String> by preference("stopAllKeepList", emptyList())
     private var favoritePackagesPref: List<String> by preference("favoritePackages", emptyList())
     private var selectedTargetsPref: List<String> by preference("selectedTargets", emptyList())
@@ -202,6 +200,10 @@ class AppStore(
     private inline fun setState(update: AppState.() -> AppState) {
         state = state.update()
     }
+
+    private val logcat = LogcatController(
+        terminal, this, { state }, { setState(it) }, { log(it) }, { t, m, e -> notify(t, m, e) },
+    )
 
     data class AppState(
         val updateInfo: UpdateInfo? = null,
@@ -1648,121 +1650,16 @@ class AppStore(
         setState { copy(favoritePackages = convertToPackageList(favoritePackagesPref)) }
     }
 
-    // Logcat
-    fun startStopLogcat(buffer: String, format: String, priorityLevel: String, tag: String) {
-        if (state.isLogcatRunning) {
-            stopLogcat()
-            return
-        }
-        if (state.selectedTargetsList.size != 1) {
-            log("Please select only one target to start logcat")
-            return
-        }
-        setState { copy(isLogcatRunning = true) }
-        logcatJob = launch {
-            terminal.logcat(
-                state.selectedTargetsList[0],
-                buffer,
-                format,
-                priorityLevel,
-                tag
-            ) { onNewLogcatLine(it) }
-        }
-    }
+    // Logcat (see LogcatController)
+    fun startStopLogcat(buffer: String, format: String, priorityLevel: String, tag: String) =
+        logcat.startStop(buffer, format, priorityLevel, tag)
 
-    private fun stopLogcat() {
-        log("Stopping logcat")
-        logcatJob?.cancel()
-        setState { copy(isLogcatRunning = false) }
-    }
-
-    fun onListenForActivities() {
-        if (state.isLogcatActivitiesRunning) {
-            log("Logcat activities already running")
-            return
-        }
-        if (state.selectedTargetsList.size != 1) {
-            log("Please select only one target to listen for activities")
-            return
-        }
-        setState { copy(isLogcatActivitiesRunning = true) }
-        logcatActivitiesJob =
-            launch {
-                terminal.listenForActivities(state.selectedTargetsList[0]) {
-                    convertLogcatLineToStartActivityCommand(it)?.let { result ->
-                        onNewLogcatLine(result)
-                    }
-                }
-            }
-    }
-
-    private fun convertLogcatLineToStartActivityCommand(line: String): String? {
-        val regex = Regex("act=([^ ]+) .* cmp=([^ ]+)")
-        val matchResult = regex.find(line)
-        return if (matchResult != null) {
-            val act = matchResult.groupValues[1]
-            val cmp = matchResult.groupValues[2]
-            if (!utils.ShellQuote.isSafeComponent(act) || !utils.ShellQuote.isSafeComponent(cmp)) return null
-            "adb shell am start -a '$act' -n '$cmp'"
-        } else {
-            null
-        }
-    }
-
-    fun stopLogcatActivities() {
-        log("Stopping logcat activities")
-        logcatActivitiesJob?.cancel()
-        setState { copy(isLogcatActivitiesRunning = false) }
-    }
-
-    fun clearLocalLogcatLogs() {
-        setState { copy(logcatLogs = arrayListOf()) }
-    }
-
-    private var pendingCrash = false
-
-    private fun onNewLogcatLine(line: String) {
-        detectCrash(line)
-        setState { copy(logcatLogs = (logcatLogs + line).takeLast(MAX_LOG_LINES)) }
-    }
-
-    /** A crash header names no app, so the notice waits for the `Process:` line right after it. */
-    private fun detectCrash(line: String) {
-        val kind = CrashDetector.detect(line)
-        if (kind == CrashDetector.Kind.ANR) {
-            notify("App not responding", "${CrashDetector.processOf(line) ?: "An app"} has an ANR", true)
-        } else if (kind == CrashDetector.Kind.CRASH) {
-            pendingCrash = true
-        } else if (pendingCrash) {
-            pendingCrash = false
-            val process = CrashDetector.processOf(line)
-            notify("App crashed", if (process != null) "$process crashed" else "FATAL EXCEPTION in logcat", true)
-        }
-    }
-
-    fun clearTargetLogcatLogs() {
-        if (state.selectedTargetsList.size != 1) {
-            log("Please select only one target to clear logcat")
-            return
-        }
-        launch { terminal.clearLogcat(state.selectedTargetsList[0]) }
-    }
-
-    fun saveLogcatLogsToDesktop() {
-        if (state.selectedTargetsList.size != 1) {
-            log("Please select only one target to save the logs")
-            return
-        }
-        launch { terminal.saveLogcatToDesktop(state.selectedTargetsList[0]) }
-    }
-
-    fun saveBugreport() {
-        if (state.selectedTargetsList.size != 1) {
-            log("Please select only one target to save bugreport")
-            return
-        }
-        launch { terminal.saveBugReport(state.selectedTargetsList[0]) }
-    }
+    fun onListenForActivities() = logcat.listenForActivities()
+    fun stopLogcatActivities() = logcat.stopActivities()
+    fun clearLocalLogcatLogs() = logcat.clearLocal()
+    fun clearTargetLogcatLogs() = logcat.clearOnTarget()
+    fun saveLogcatLogsToDesktop() = logcat.saveToDesktop()
+    fun saveBugreport() = logcat.saveBugreport()
 
     /** Zips a screenshot, logcat, properties and app version of each target to the Desktop, one zip per target. */
     fun createBugReport(includeRecording: Boolean = false) {
