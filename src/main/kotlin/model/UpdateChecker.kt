@@ -23,14 +23,19 @@ object UpdateChecker {
     }.getOrDefault(false)
 
     /** Returns the newer release, or null when up to date, offline, or the response is unusable. */
-    fun check(currentVersion: String): UpdateInfo? = runCatching {
-        val request = HttpRequest.newBuilder(URI.create(LATEST_API))
+    fun check(currentVersion: String, fetch: (String) -> Pair<Int, String> = ::httpGet): UpdateInfo? = runCatching {
+        val (status, body) = fetch(LATEST_API)
+        if (status == 200) parse(body, currentVersion) else null
+    }.getOrNull()
+
+    private fun httpGet(url: String): Pair<Int, String> {
+        val request = HttpRequest.newBuilder(URI.create(url))
             .header("Accept", "application/vnd.github+json")
             .timeout(Duration.ofSeconds(10))
             .build()
         val response = client.send(request, HttpResponse.BodyHandlers.ofString())
-        if (response.statusCode() == 200) parse(response.body(), currentVersion) else null
-    }.getOrNull()
+        return response.statusCode() to response.body()
+    }
 
     fun parse(json: String, currentVersion: String): UpdateInfo? {
         if (Regex("\"prerelease\"\\s*:\\s*true").containsMatchIn(json)) return null

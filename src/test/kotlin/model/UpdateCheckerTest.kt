@@ -54,6 +54,16 @@ class UpdateCheckerTest {
     }
 
     @Test
+    fun `check uses the fetched response and tolerates failures`() {
+        var requested = ""
+        val info = UpdateChecker.check("1.0.12") { requested = it; 200 to release("v1.0.13") }
+        assertEquals("1.0.13", info?.version)
+        assertTrue(requested.startsWith("https://api.github.com/"))
+        assertNull(UpdateChecker.check("1.0.12") { 404 to release("v1.0.13") })
+        assertNull(UpdateChecker.check("1.0.12") { throw java.io.IOException("offline") })
+    }
+
+    @Test
     fun `malformed urls are not trusted`() {
         assertFalse(UpdateChecker.isTrustedReleaseUrl("not a url"))
         assertFalse(UpdateChecker.isTrustedReleaseUrl("https://user@github.com/Pulimet/ADBugger/releases"))
