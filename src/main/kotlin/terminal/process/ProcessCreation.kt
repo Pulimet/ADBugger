@@ -155,8 +155,7 @@ class ProcessCreation {
     private fun createProcessBuilder(pathAndCommand: String = "") = if (PlatformX.isWindows) {
         ProcessBuilder("cmd", "/c", pathAndCommand)
     } else {
-        //ProcessBuilder("/bin/zsh", "-c", pathAndCommand)
-        ProcessBuilder("sh", "-c", pathAndCommand)
+        ShellWords.adbArgv(pathAndCommand)?.let { ProcessBuilder(it) } ?: ProcessBuilder("sh", "-c", pathAndCommand)
     }.apply {
         redirectOutput(ProcessBuilder.Redirect.PIPE)
         redirectError(ProcessBuilder.Redirect.PIPE)
