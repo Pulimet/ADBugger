@@ -14,4 +14,9 @@ object CmdCommands {
 
     fun getMobileDataOn() = "svc data enable"
     fun getMobileDataOff() = "svc data disable"
+
+    // Default apps (roles need API 29+)
+    fun getRoleHolders(roleId: String) = "cmd role get-role-holders --user 0 $roleId"
+    fun addRoleHolder(roleId: String, packageName: String) = "cmd role add-role-holder --user 0 $roleId $packageName"
+    fun setHomeActivity(component: String) = "cmd package set-home-activity $component"
 }

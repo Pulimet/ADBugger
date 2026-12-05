@@ -38,6 +38,7 @@ import model.UpdateChecker
 import model.UpdateInfo
 import java.awt.datatransfer.DataFlavor
 import model.Extras
+import model.DefaultRole
 import model.Package
 import model.RunEmulatorParams
 import model.TargetInfo
@@ -61,6 +62,7 @@ import model.FileEntry
 import model.FileListing
 import model.IntentSpec
 import model.SavedIntent
+import terminal.commands.CmdCommands
 import terminal.commands.EmulatorCommands
 import terminal.commands.PmCommands
 import terminal.commands.SimulationCommands
@@ -1764,6 +1766,32 @@ class AppStore(
 
     fun setDeveloperOption(option: DeveloperOption, enabled: Boolean) {
         launch { option.commands(enabled).forEach { terminal.runShell(state.selectedTargetsList, it) } }
+    }
+
+    /** Runs a shell command on the selected targets (or all), logging its output so failures are visible. */
+    fun runShellShowing(command: String, onResult: (List<String>) -> Unit = {}) {
+        launch { onResult(terminal.runShellWithOutput(state.selectedTargetsList, command)) }
+    }
+
+    fun refreshRoleHolder(role: DefaultRole, onResult: (String) -> Unit) {
+        runShellShowing(CmdCommands.getRoleHolders(role.roleId)) { lines ->
+            val holders = DefaultRole.parseHolders(lines)
+            onResult(if (holders.isEmpty()) "Not available (needs API 29+)" else holders.joinToString(", "))
+        }
+    }
+
+    fun setDefaultApp(role: DefaultRole, value: String) {
+        val target = value.trim()
+        if (target.isEmpty()) {
+            log("Enter a package name for the default ${role.label} app")
+            return
+        }
+        val command = if (role == DefaultRole.HOME && DefaultRole.isComponent(target)) {
+            CmdCommands.setHomeActivity(target)
+        } else {
+            CmdCommands.addRoleHolder(role.roleId, target)
+        }
+        runShellShowing(command)
     }
 
     private fun runOnSelected(commands: List<String>) {

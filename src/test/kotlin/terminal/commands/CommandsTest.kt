@@ -239,4 +239,13 @@ class CommandsTest {
         assertEquals("pm uninstall --user 0 a.b", PmCommands.uninstallForUser("a.b"))
         assertEquals("pm install-existing a.b", PmCommands.installExisting("a.b"))
     }
+
+    @Test
+    fun `default app roles build commands and parse holders`() {
+        assertEquals("cmd role get-role-holders --user 0 android.app.role.SMS", CmdCommands.getRoleHolders(model.DefaultRole.SMS.roleId))
+        assertEquals("cmd role add-role-holder --user 0 android.app.role.HOME a.b", CmdCommands.addRoleHolder(model.DefaultRole.HOME.roleId, "a.b"))
+        assertEquals("cmd package set-home-activity a.b/.Main", CmdCommands.setHomeActivity("a.b/.Main"))
+        assertTrue(model.DefaultRole.isComponent("a.b/.Main"))
+        assertEquals(listOf("a.b"), model.DefaultRole.parseHolders(listOf("", " a.b ", "[error]")))
+    }
 }
