@@ -1,19 +1,24 @@
 package koin
 
-import terminal.Terminal
-import terminal.process.Cmd
-import terminal.CommandLauncher
-import terminal.process.ProcessCreation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import utils.GlobalHotkeys
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
+import pref.CustomButtonStore
+import pref.DeepLinkStore
+import pref.IntentStore
+import pref.MacroStore
+import pref.MockLocationStore
+import pref.ProfileStore
+import pref.ShortcutStore
 import store.AppStore
-
-fun appModule() = listOf(mainKoinModule)
+import terminal.CommandLauncher
+import terminal.Terminal
+import terminal.process.Cmd
+import terminal.process.ProcessCreation
+import utils.GlobalHotkeys
 
 val mainKoinModule = module {
     singleOf(::ProcessCreation)
@@ -22,13 +27,22 @@ val mainKoinModule = module {
     singleOf(::Terminal)
     single { CoroutineScope(Dispatchers.IO + SupervisorJob()) }
 
+    // Stores keep their default preference nodes; registering them lets tests swap them
+    single { MacroStore() }
+    single { CustomButtonStore() }
+    single { DeepLinkStore() }
+    single { MockLocationStore() }
+    single { IntentStore() }
+    single { ProfileStore() }
+    single { ShortcutStore() }
+
     // Native hook callbacks arrive on the hook thread; hand them to the UI thread
     single {
         val scope = get<CoroutineScope>()
-        AppStore(get(), scope) { onTriggered ->
+        AppStore(get(), scope, get(), get(), get(), get(), get(), get(), get()) { onTriggered ->
             GlobalHotkeys { shortcut -> scope.launch(Dispatchers.Main) { onTriggered(shortcut) } }
         }
     }
-
 }
 
+fun appModule() = listOf(mainKoinModule)

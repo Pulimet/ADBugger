@@ -50,6 +50,13 @@ import utils.GlobalHotkeys
 class AppStore(
     override val terminal: Terminal,
     coroutineScope: CoroutineScope,
+    override val macroStore: MacroStore = MacroStore(),
+    override val customButtonStore: CustomButtonStore = CustomButtonStore(),
+    override val deepLinkStore: DeepLinkStore = DeepLinkStore(),
+    override val mockLocationStore: MockLocationStore = MockLocationStore(),
+    override val intentStore: IntentStore = IntentStore(),
+    override val profileStore: ProfileStore = ProfileStore(),
+    override val shortcutStore: ShortcutStore = ShortcutStore(),
     logBatchMs: Long = 100,
     hotkeysFactory: ((Shortcut) -> Unit) -> GlobalHotkeys = ::GlobalHotkeys,
 ) : StoreContext, MacroOps, ShortcutOps, CustomButtonOps, PackageOps, EmulatorOps, InputOps, AdbMiscOps, LogcatOps, NetworkLocationOps, DeviceSettingsOps, DeviceTimeOps, ToolsOps, DeepLinkOps, FileOps, AppDataOps, PaletteOps {
@@ -88,13 +95,6 @@ class AppStore(
     override var state: AppState by mutableStateOf(initialState())
         private set
 
-    override val macroStore by lazy { MacroStore() }
-    override val customButtonStore by lazy { CustomButtonStore() }
-    override val deepLinkStore by lazy { DeepLinkStore() }
-    override val mockLocationStore by lazy { MockLocationStore() }
-    override val intentStore by lazy { IntentStore() }
-    override val profileStore by lazy { ProfileStore() }
-    override val shortcutStore by lazy { ShortcutStore() }
     override val hotkeys = hotkeysFactory { shortcut -> state.shortcuts[shortcut]?.let(::onShortcutTriggered) }
     override var stopKeepListPref: List<String> by preference("stopAllKeepList", emptyList())
     override var favoritePackagesPref: List<String> by preference("favoritePackages", emptyList())

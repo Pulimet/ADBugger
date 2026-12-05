@@ -78,7 +78,6 @@ import model.MacroRunResult
 import model.MacroRunStatus
 import model.MacroStep
 import model.MacroStepType
-import org.koin.compose.koinInject
 import store.AppStore
 import ui.navigation.sidebar.MenuItemId
 import ui.theme.MyColors
