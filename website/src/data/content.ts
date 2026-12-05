@@ -122,6 +122,8 @@ export const commands = [
 
 export const shortcuts = [
   { keys: ['Cmd/Ctrl', 'K'], text: 'Open the command palette' },
+  { keys: ['Cmd/Ctrl', '+ / - / 0'], text: 'Zoom the interface in, out or back to 100%' },
+  { keys: ['Cmd/Ctrl', 'F'], text: 'Search inside a log panel' },
   { keys: ['Enter'], text: 'Run the highlighted palette item' },
   { keys: ['Up', 'Down'], text: 'Recall shell history' },
   { keys: ['Your choice'], text: 'Global shortcuts for screenshots, recording, macros and custom buttons' },
