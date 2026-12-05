@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Tests: added unit tests for the shell, folder pull, device settings and file explorer logic, the terminal classes, macros, bug reports and preferences. `UpdateChecker.check` takes an injectable fetch function so it can be tested without network.
 - Security: importing macros that contain adb or local shell steps now asks for confirmation first. Device serials, activity and component names are validated and quoted before they reach a shell, adb commands without shell syntax run without a shell, and update links open only for trusted GitHub release URLs.
 - Local data: settings, macros, buttons and shortcuts are stored in `~/.adbugger/preferences.properties` (owner-only, written atomically) instead of the OS preference store. Existing data is migrated once on first launch. Exports, screenshots and backups use private folders, and backups older than 30 days are removed. Macros are stored as plain text. Macros, buttons and links are no longer limited to 8 KB each.
 - Performance: Logcat and ADB logs are capped at 20,000 lines, log lists use stable keys, process output is drained while waiting (no pipe deadlocks), shell output is bounded, and window size and position saves are debounced and clamped to visible screens.

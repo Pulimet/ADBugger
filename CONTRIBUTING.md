@@ -21,6 +21,7 @@ This guide outlines how you can contribute to the ADBugger project on GitHub.
 **Build and Test**
 
 * Run the app with `./gradlew run` and build with `./gradlew build` before opening a pull request.
+* Run the unit tests with `./gradlew test`. The coverage report is written to `build/reports/jacoco/test/html/index.html`. Add tests for new logic outside `src/main/kotlin/ui/`.
 * Dependency versions live in `gradle/libs.versions.toml` (libraries) and `gradle.properties` (Kotlin, Compose).
 
 **UI Changes**
