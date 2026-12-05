@@ -155,7 +155,6 @@ class AppStore(
     private var macroTouchJob: Job? = null
     private var lastMacroStepAt = 0L
     private var macroRecordScreen: ScreenSize? = null
-    private var perfJob: Job? = null
     private var folderPullJob: Job? = null
     private var stopKeepListPref: List<String> by preference("stopAllKeepList", emptyList())
     private var favoritePackagesPref: List<String> by preference("favoritePackages", emptyList())
@@ -2532,46 +2531,19 @@ class AppStore(
 
     // Performance monitor
 
-    internal var perfIntervalMs = 2000L
+    private val perf = PerfController(
+        terminal, this, { state }, { setState(it) }, { log(it) }, { selectedPackageOrNull() }, { filesDir }, { folderOpener(it) },
+    )
 
-    fun startPerf() {
-        if (state.perfRunning) return
-        setState { copy(perfRunning = true, perfSamples = emptyList()) }
-        perfJob = launch {
-            val serial = terminal.resolveTargets(state.selectedTargetsList).firstOrNull()
-            if (serial == null) {
-                log("No device connected")
-                setState { copy(perfRunning = false) }
-                return@launch
-            }
-            while (true) {
-                val pkg = selectedPackageOrNull()
-                val result = terminal.perfSample(serial, pkg)
-                val sample = PerfSample.parse(result.output, pkg, System.currentTimeMillis())
-                setState { copy(perfSamples = (perfSamples + sample).takeLast(PerfSample.MAX_SAMPLES)) }
-                delay(perfIntervalMs)
-            }
-        }
-    }
+    internal var perfIntervalMs: Long
+        get() = perf.intervalMs
+        set(value) { perf.intervalMs = value }
 
-    fun stopPerf() {
-        perfJob?.cancel()
-        setState { copy(perfRunning = false) }
-    }
+    fun startPerf() = perf.start()
 
-    /** Saves the collected samples to ~/.adbugger/files/performance and opens the folder. */
-    fun exportPerfCsv() {
-        val samples = state.perfSamples
-        if (samples.isEmpty()) {
-            log("No performance samples to export")
-            return
-        }
-        val dir = utils.SafeFiles.privateDir(File(filesDir, "performance"))
-        val file = File(dir, "perf_${System.currentTimeMillis()}.csv")
-        utils.SafeFiles.writeTextAtomic(file, PerfSample.csv(samples))
-        log("Saved ${samples.size} samples to ${file.absolutePath}")
-        folderOpener(dir)
-    }
+    fun stopPerf() = perf.stop()
+
+    fun exportPerfCsv() = perf.exportCsv()
 
     // Command palette
 
