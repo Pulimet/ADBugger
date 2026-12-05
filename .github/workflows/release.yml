@@ -100,7 +100,7 @@ jobs:
 
       - name: Verify app architecture
         run: |
-          APP_BIN=$(find build/compose/binaries -path '*ADBugger.app/Contents/MacOS/ADBugger' | head -n 1)
+          APP_BIN=$(find build/output -path '*ADBugger.app/Contents/MacOS/ADBugger' | head -n 1)
           EXPECTED=${{ matrix.arch == 'arm64' && 'arm64' || 'x86_64' }}
           file "$APP_BIN" | tee /dev/stderr | grep -q "$EXPECTED"
 
