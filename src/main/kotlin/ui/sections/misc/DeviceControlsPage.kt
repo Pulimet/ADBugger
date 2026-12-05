@@ -63,7 +63,7 @@ fun DeviceControlsPage(modifier: Modifier = Modifier) {
     CardX(modifier = modifier) {
         Column(modifier = Modifier.padding(Dimensions.cardPadding)) {
             Tabs(
-                listOf("Display", "Connectivity", "System", "Settings"),
+                listOf("Display", "Connectivity", "System", "Settings", "Telephony"),
                 saveSelectedTabKey = "deviceControlsTab"
             ) {
                 when (it) {
@@ -71,6 +71,7 @@ fun DeviceControlsPage(modifier: Modifier = Modifier) {
                     1 -> ConnectivityTab()
                     2 -> SystemTab()
                     3 -> SettingsBrowserTab()
+                    4 -> TelephonyTab()
                 }
             }
         }
@@ -84,6 +85,8 @@ private fun SystemTab(model: AppStore = koinInject()) {
         modifier = Modifier.fillMaxSize().padding(top = 8.dp).verticalScroll(rememberScrollState())
     ) {
         TimeAndBatteryCard(model)
+        ScreenPowerCard(model)
+        CarSensorsCard(model)
         DefaultAppsCard(model)
         DeveloperOptionsCard(model)
     }
@@ -130,6 +133,7 @@ private fun ConnectivityTab(model: AppStore = koinInject()) {
         }
 
         NetworkSimulationCard(model)
+        HotspotNetworkCard(model)
         MockLocationCard(model)
     }
 }

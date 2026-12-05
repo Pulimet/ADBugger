@@ -39,12 +39,14 @@ import androidx.compose.ui.unit.dp
 import compose.icons.TablerIcons
 import compose.icons.tablericons.DeviceMobile
 import compose.icons.tablericons.Package
+import compose.icons.tablericons.Wifi
 import net.alexandroid.adbugger.adbugger.generated.resources.Res
 import net.alexandroid.adbugger.adbugger.generated.resources.status_none
 import net.alexandroid.adbugger.adbugger.generated.resources.status_package
 import net.alexandroid.adbugger.adbugger.generated.resources.status_target
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import model.WirelessTargets
 import store.AppStore
 import ui.theme.Dimensions
 import ui.theme.Motion
@@ -63,6 +65,8 @@ fun StatusBar(model: AppStore = koinInject()) {
     ) {
         PulseDot(active = hasDevices)
         StatusItem(TablerIcons.DeviceMobile, stringResource(Res.string.status_target), selectedTarget)
+        val wireless = WirelessTargets.count(model.state.targetsList.map { it.serial })
+        if (wireless > 0) StatusItem(TablerIcons.Wifi, "Wi-Fi", "$wireless device${if (wireless == 1) "" else "s"} over network")
         StatusItem(TablerIcons.Package, stringResource(Res.string.status_package), selectedPackage)
     }
 }

@@ -8,6 +8,8 @@ enum class BuiltInAction(val title: String, val group: String) {
     TOGGLE_SCREEN_RECORDING("Start or stop screen recording", "Capture"),
     RESTART_APP("Restart the selected app", "App"),
     CLEAR_DATA_AND_RESTART("Clear data and restart the selected app", "App"),
+    STOP_THIRD_PARTY_APPS("Stop all third-party apps", "App"),
+    KILL_BACKGROUND_PROCESSES("Kill cached background processes", "App"),
     BACK("Back", "Keys"),
     HOME("Home", "Keys"),
     RECENTS("Recents", "Keys"),

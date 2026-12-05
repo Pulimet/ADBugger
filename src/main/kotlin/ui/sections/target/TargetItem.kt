@@ -26,6 +26,7 @@ import net.alexandroid.adbugger.adbugger.generated.resources.target_btn_kill_emu
 import net.alexandroid.adbugger.adbugger.generated.resources.target_desc_radio_btn
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import model.WirelessTargets
 import store.AppStore
 import ui.theme.MyColors
 import ui.widgets.buttons.BtnWithText
@@ -66,6 +67,10 @@ fun TargetItem(
             fontSize = 12.sp,
             modifier = Modifier.padding(bottom = 6.dp).weight(1f)
         )
+
+        if (WirelessTargets.isNetworkSerial(item.serial)) {
+            ui.widgets.Pill("Wi-Fi", MyColors.warn)
+        }
 
         if (item.serial.contains("emulator")) {
             BtnWithText(

@@ -80,6 +80,7 @@ private fun MenuScope.BasicControls(model: AppStore) {
         Item(stringResource(Res.string.power), onClick = { model.onPowerClick() })
         Item(stringResource(Res.string.day_mode), onClick = { model.onDayClick() })
         Item(stringResource(Res.string.night_mode), onClick = { model.onNightClick() })
+        Item("Stop all third-party apps", onClick = { model.stopThirdPartyApps() })
         Item(stringResource(Res.string.snapshot), onClick = { model.onSnapClick() })
         Item(
             stringResource(if (model.state.isRecording) Res.string.stop_recording else Res.string.record),

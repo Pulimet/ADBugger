@@ -30,6 +30,7 @@ import compose.icons.tablericons.Eraser
 import compose.icons.tablericons.Folder
 import compose.icons.tablericons.PlayerPlay
 import compose.icons.tablericons.PlayerStop
+import compose.icons.tablericons.Apps
 import compose.icons.tablericons.Refresh
 import compose.icons.tablericons.RotateClockwise
 import compose.icons.tablericons.Trash
@@ -62,6 +63,7 @@ fun PackageCommands(
     val isDeviceSelected = state.selectedTargetsList.isNotEmpty()
     val btn = Modifier.fillMaxWidth()
     var confirm by remember { mutableStateOf<StateConfirm?>(null) }
+    var showComponents by remember { mutableStateOf(false) }
 
     Column(
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -104,11 +106,23 @@ fun PackageCommands(
         ActionButton("Restore", TablerIcons.ArrowBackUp, { model.onRestorePackageClick() }, btn, isPackageSelected)
         HelpText("Remove keeps the APK on the system partition. Restore brings it back. Use the -u and -d list filters to find removed or disabled apps.")
 
+        GroupLabel("Components")
+        ActionButton("Components...", TablerIcons.Apps, { showComponents = true }, btn, isPackageSelected && isDeviceSelected)
+
+        GroupLabel("Background apps")
+        ActionButton("Stop all 3rd party", TablerIcons.PlayerStop, { model.stopThirdPartyApps() }, btn, isDeviceSelected, danger = true)
+        ActionButton("Kill cached", TablerIcons.Eraser, { model.killBackgroundProcesses() }, btn, isDeviceSelected)
+        val kept = state.selectedPackage in state.stopKeepList
+        ActionButton(if (kept) "Remove from keep list" else "Keep when stopping", TablerIcons.Check, { model.toggleStopKeep(state.selectedPackage) }, btn, isPackageSelected)
+        HelpText("Stop all skips your favorites and the keep list (${state.stopKeepList.size}). Also in the command palette and tray.")
+
         GroupLabel("Play Store")
         ActionButton("Block updates", TablerIcons.Ban, { confirm = StateConfirm.BlockPlayStore }, btn, isDeviceSelected, danger = true)
         ActionButton("Unblock", TablerIcons.Check, { model.onPlayStoreUpdatesBlocked(false) }, btn, isDeviceSelected)
         HelpText("Disables com.android.vending for user 0. This stops the Play Store entirely, not only auto-updates.")
     }
+
+    if (showComponents) ComponentsDialog(model) { showComponents = false }
 
     confirm?.let { action ->
         AlertDialog(

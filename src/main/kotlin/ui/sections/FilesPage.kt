@@ -50,7 +50,7 @@ fun FilesPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
     SectionCard(
         title = "Files",
         icon = TablerIcons.Folder,
-        description = "Browse the first selected device with ls -la. Pull copies a file to ~/.adbugger/files, push uploads into the open folder. " +
+        description = "Browse the first selected device with ls -la. Pull copies a file or a whole folder (only changed files) to ~/.adbugger/files, push uploads into the open folder. " +
                 "The app sandbox switch uses run-as, which works for debuggable apps of the selected package.",
         trailing = { Pill(if (files.runAs) "sandbox" else "storage") },
         modifier = modifier,
@@ -78,6 +78,17 @@ fun FilesPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
             ActionButton("Push file", TablerIcons.Upload, { picking = true }, enabled = files.serial.isNotEmpty())
             ActionButton("Open pulled files", TablerIcons.Folder, { model.openPulledFilesFolder() })
         }
+        val pull = model.state.folderPull
+        if (pull.running || pull.summary.isNotEmpty()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+            ) {
+                HelpText(if (pull.running) "Pulling ${pull.remoteRoot}: ${pull.done} of ${pull.total} (${pull.skipped} skipped, ${pull.failed} failed)" else pull.summary, Modifier.weight(1f))
+                if (pull.running) ActionButton("Cancel", TablerIcons.Trash, { model.cancelFolderPull() }, danger = true)
+            }
+        }
         files.error?.let { HelpText(it, Modifier.padding(top = 8.dp), color = MyColors.fail) }
         if (!files.runAs && model.state.selectedPackage == AppStore.PACKAGE_NONE) {
             HelpText("Select a package to browse its private storage.", Modifier.padding(top = 8.dp), links = mapOf("package" to MenuItemId.PACKAGES))
@@ -93,7 +104,12 @@ fun FilesPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
                     subtitle = "${entry.permissions}  ${if (entry.isDirectory) "" else FileEntry.readableSize(entry.size) + "  "}${entry.modified}",
                     icon = if (entry.canOpen) TablerIcons.Folder else TablerIcons.File,
                 ) {
-                    RowIconButton(TablerIcons.Download, "Pull to the computer", enabled = !entry.isDirectory, onClick = { model.pullFileEntry(entry) })
+                    RowIconButton(
+                        TablerIcons.Download,
+                        if (entry.isDirectory) "Pull folder (skips up to date files)" else "Pull to the computer",
+                        enabled = !entry.isLink && !pull.running,
+                        onClick = { if (entry.isDirectory) model.pullFolderEntry(entry) else model.pullFileEntry(entry) },
+                    )
                     RowIconButton(TablerIcons.Trash, "Delete", onClick = { model.deleteFileEntry(entry) })
                 }
             }

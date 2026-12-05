@@ -63,6 +63,7 @@ import model.FileListing
 import model.IntentSpec
 import model.SavedIntent
 import terminal.commands.CmdCommands
+import terminal.commands.DumpsysCommands
 import terminal.commands.ContentCommands
 import terminal.commands.EmulatorCommands
 import terminal.commands.PmCommands
@@ -89,6 +90,9 @@ import pref.CustomButtonStore
 import pref.DeepLinkStore
 import pref.MockLocationStore
 import model.MockLocation
+import model.NetworkStatus
+import model.SensorSummary
+import model.PowerControls
 import model.SettingsEntry
 import model.MockLocations
 import terminal.commands.SettingsCommands
@@ -122,6 +126,7 @@ class AppStore(
     val version = "1.0.12"
 
     private var shellLoadZshPref: Boolean by preference("shellLoadZsh", true)
+    var disconnectOnExit: Boolean by preference("disconnectOnExit", false)
     private var macroIndependentTimelinesPref: Boolean by preference("macroIndependentTimelines", false)
     private var macroRecordTouchesPref: Boolean by preference("macroRecordTouches", false)
     private var macroRepeatPref: Int by preference("macroRepeat", 1)
@@ -144,7 +149,9 @@ class AppStore(
     private var macroRecordScreen: ScreenSize? = null
     private var logcatJob: Job? = null
     private var perfJob: Job? = null
+    private var folderPullJob: Job? = null
     private var logcatActivitiesJob: Job? = null
+    private var stopKeepListPref: List<String> by preference("stopAllKeepList", emptyList())
     private var favoritePackagesPref: List<String> by preference("favoritePackages", emptyList())
     private var selectedTargetsPref: List<String> by preference("selectedTargets", emptyList())
     private var selectedPackagePref: String by preference("selectedPackage", "")
@@ -169,10 +176,15 @@ class AppStore(
         migrateLegacyShortcuts()
         reloadMacros()
         reloadCustomButtons()
-        setState { copy(savedMockLocations = mockLocationStore.loadAll(), savedDeepLinks = deepLinkStore.loadAll(), savedIntents = intentStore.loadAll(), profiles = profileStore.loadAll()) }
+        setState { copy(stopKeepList = stopKeepListPref, savedMockLocations = mockLocationStore.loadAll(), savedDeepLinks = deepLinkStore.loadAll(), savedIntents = intentStore.loadAll(), profiles = profileStore.loadAll()) }
     }
 
-    fun onAppExit() = hotkeys.stop()
+    fun onAppExit() {
+        hotkeys.stop()
+        if (disconnectOnExit && model.WirelessTargets.count(state.targetsList.map { it.serial }) > 0) {
+            kotlinx.coroutines.runBlocking { terminal.disconnectAll() }
+        }
+    }
 
     // State
     private fun initialState() = AppState(
@@ -192,6 +204,7 @@ class AppStore(
         val menuItemSelected: MenuItemId = MenuItemId.DEVICES,
         val targetsList: List<TargetInfo> = emptyList(),
         val packageList: List<Package> = emptyList(),
+        val stopKeepList: List<String> = emptyList(),
         val savedMockLocations: List<MockLocation> = emptyList(),
         val selectedTargetsList: List<String> = emptyList(),
         val favoritePackages: List<Package> = emptyList(),
@@ -239,6 +252,8 @@ class AppStore(
         val savedIntents: List<SavedIntent> = listOf(),
         val profiles: List<DeviceProfile> = listOf(),
         val files: FileListing = FileListing(),
+        val wirelessHint: String? = null,
+        val folderPull: model.FolderPullState = model.FolderPullState(),
         val appData: AppDataState = AppDataState(),
         val paletteOpen: Boolean = false,
         val perfRunning: Boolean = false,
@@ -275,7 +290,7 @@ class AppStore(
 
     // Macros
     private fun textCommand(value: String) =
-        InputCommands.sendTextCommand("\"${Escaping.escapeForAdbShellInputText(value)}\"")
+        InputCommands.sendTextCommand(Escaping.inputTextArgument(value))
 
     private fun recordMacroCommand(command: String) = recordMacroStep(MacroStep.Command(command))
 
@@ -523,6 +538,8 @@ class AppStore(
             BuiltInAction.SCREENSHOT -> onSnapClick()
             BuiltInAction.TOGGLE_SCREEN_RECORDING -> onRecordClick()
             BuiltInAction.RESTART_APP -> onRestartClick()
+            BuiltInAction.STOP_THIRD_PARTY_APPS -> stopThirdPartyApps()
+            BuiltInAction.KILL_BACKGROUND_PROCESSES -> killBackgroundProcesses()
             BuiltInAction.CLEAR_DATA_AND_RESTART -> onClearAndRestartClick()
             BuiltInAction.SWITCH_PROFILE -> switchToNextProfile()
             BuiltInAction.MIRROR_SCREEN -> mirrorScreen()
@@ -1141,6 +1158,27 @@ class AppStore(
         launch { terminal.uninstall(state.selectedPackage, state.selectedTargetsList) }
     }
 
+    fun stopThirdPartyApps() {
+        launch {
+            val results = terminal.stopThirdPartyApps(
+                state.selectedTargetsList,
+                favoritePackagesPref,
+                stopKeepListPref,
+            )
+            if (results.isEmpty()) log("No device to stop apps on")
+            results.forEach { (serial, count) -> log("Stopped $count apps on $serial") }
+        }
+    }
+
+    fun killBackgroundProcesses() {
+        launch { terminal.killBackgroundProcesses(state.selectedTargetsList) }
+    }
+
+    fun toggleStopKeep(packageName: String) {
+        stopKeepListPref = if (packageName in stopKeepListPref) stopKeepListPref - packageName else stopKeepListPref + packageName
+        setState { copy(stopKeepList = stopKeepListPref) }
+    }
+
     fun onDisablePackageClick(packageName: String = state.selectedPackage) {
         if (packageName == PACKAGE_NONE) return
         launch { terminal.disablePackage(packageName, state.selectedTargetsList) }
@@ -1399,6 +1437,9 @@ class AppStore(
 
 
     fun onSendTextClick(value: String) {
+        if (Escaping.hasUntypeableCharacters(value)) {
+            log("Warning: input text cannot type non-ASCII characters, they may be dropped or garbled on the device")
+        }
         recordMacroCommand(textCommand(value))
         launch { terminal.sendText(state.selectedTargetsList, value) }
     }
@@ -1877,6 +1918,92 @@ class AppStore(
         launch { onResult(terminal.runShellWithOutput(listOf(serial), ContentCommands.query(uri.trim()))) }
     }
 
+    fun setStayAwake(mode: String) = runShellShowing(SettingsCommands.stayOn(mode))
+
+    fun setScreenTimeout(ms: Int) = runShellShowing(SettingsCommands.setScreenTimeout(ms))
+
+    fun readScreenTimeout(onResult: (String) -> Unit) {
+        val serial = firstTargetOrLog("read the screen timeout") ?: return
+        launch { onResult(terminal.runShellWithOutput(listOf(serial), SettingsCommands.GET_SCREEN_TIMEOUT).firstOrNull().orEmpty()) }
+    }
+
+    fun setCarMode(enabled: Boolean) = runShellShowing(CmdCommands.carMode(enabled))
+
+    fun setSensorBlocked(sensor: String, blocked: Boolean) {
+        CmdCommands.sensorPrivacy(sensor, blocked)?.let { runShellShowing(it) }
+    }
+
+    fun loadSensorSummary(onResult: (String) -> Unit) {
+        val serial = firstTargetOrLog("read the sensors") ?: return
+        launch { onResult(SensorSummary.parse(terminal.runShellWithOutput(listOf(serial), CmdCommands.SENSOR_SERVICE))) }
+    }
+
+    fun setDoze(enabled: Boolean) = runShellShowing(DumpsysCommands.doze(enabled))
+
+    fun readVolume(stream: PowerControls.VolumeStream, onResult: (Int?) -> Unit) {
+        val serial = firstTargetOrLog("read the volume") ?: return
+        launch { onResult(PowerControls.parseVolume(terminal.runShellWithOutput(listOf(serial), CmdCommands.getVolume(stream.id)))) }
+    }
+
+    /** Sets a volume level, and falls back to volume keys when the media_session command is not supported. */
+    fun setVolume(stream: PowerControls.VolumeStream, level: Int, previous: Int) {
+        val target = PowerControls.clampVolume(level)
+        launch {
+            val output = terminal.runShellWithOutput(state.selectedTargetsList, CmdCommands.setVolume(stream.id, target))
+            if (PowerControls.looksFailed(output)) {
+                log("Volume command failed, using volume keys instead (media stream only)")
+                val key = InputCommands.getVolumeKey(target > previous)
+                repeat(kotlin.math.abs(target - previous)) { terminal.runShell(state.selectedTargetsList, key) }
+            }
+        }
+    }
+
+    fun loadComponents(onResult: (List<model.PackageComponent>) -> Unit) {
+        val pkg = selectedPackageOrNull() ?: run { log("Select a package first"); return }
+        val serial = firstTargetOrLog("read the components") ?: return
+        launch {
+            val lines = terminal.runShellWithOutput(listOf(serial), PmCommands.dumpPackage(pkg))
+            onResult(model.PackageComponents.parse(lines, pkg))
+        }
+    }
+
+    fun setComponentEnabled(component: model.PackageComponent, enabled: Boolean) =
+        runShellShowing(PmCommands.setComponentEnabled(component.flat, enabled))
+
+    fun startComponent(component: model.PackageComponent) {
+        val command = AmCommands.startComponent(component.kind, component.flat) ?: return
+        runShellShowing(command)
+    }
+
+    fun telephony(command: String?, invalid: String) {
+        if (command == null) { log(invalid); return }
+        runShellShowing(command)
+    }
+
+    fun startHotspot(ssid: String, security: String, passphrase: String) {
+        NetworkStatus.validateHotspot(ssid, security, passphrase)?.let { log(it); return }
+        runShellShowing(CmdCommands.startSoftAp(ssid.trim(), security, passphrase))
+    }
+
+    fun stopHotspot() = runShellShowing(CmdCommands.stopSoftAp())
+
+    /** Reads Wi-Fi, mobile data and telephony state from the first selected target. */
+    fun loadNetworkStatus(onResult: (String, String?) -> Unit) {
+        val serial = firstTargetOrLog("read the network status") ?: return
+        launch {
+            val wifiRaw = terminal.runShellWithOutput(listOf(serial), CmdCommands.WIFI_STATUS)
+            val dataRaw = terminal.runShellWithOutput(listOf(serial), CmdCommands.MOBILE_DATA_STATE)
+            val telRaw = terminal.runShellWithOutput(listOf(serial), CmdCommands.TELEPHONY_REGISTRY)
+            val ip = state.deviceInfo[serial]?.ip.orEmpty()
+            fun label(v: Boolean?) = when (v) { true -> "on"; false -> "off"; null -> "unknown" }
+            val summary = "Wi-Fi: ${label(NetworkStatus.parseWifiEnabled(wifiRaw))}\n" +
+                "Mobile data: ${label(NetworkStatus.parseMobileData(dataRaw))}\n" +
+                "IP: ${ip.ifEmpty { "unknown" }}\n" +
+                "SIM: ${NetworkStatus.parseTelephony(telRaw)}"
+            onResult(summary, (wifiRaw + dataRaw + telRaw.take(200)).joinToString("\n"))
+        }
+    }
+
     private fun runOnSelected(commands: List<String>) {
         launch { commands.forEach { terminal.runShell(state.selectedTargetsList, it) } }
     }
@@ -2076,12 +2203,19 @@ class AppStore(
     }
 
     fun onAdbUsb() {
+        setState { copy(wirelessHint = null) }
         launch { terminal.adbUsb(state.selectedTargetsList) }
     }
 
     fun onAdbTcpIp(port: String) {
         launch { terminal.adbTcpIp(port, state.selectedTargetsList) }
+        setState {
+            copy(wirelessHint = "The device now listens on TCP port $port and stays that way until it reboots or you switch back. " +
+                "Connect over Wi-Fi first, then unplug. Anyone on the same network can reach an open port, so use trusted networks only.")
+        }
     }
+
+    fun dismissWirelessHint() = setState { copy(wirelessHint = null) }
 
     fun onDisconnectAll() {
         launch { terminal.disconnectAll() }
@@ -2272,6 +2406,60 @@ class AppStore(
         launch {
             val result = terminal.pullFile(serial, remote, File(dir, entry.name).absolutePath, filesPackage())
             log(if (result.isSuccess) "Pulled $remote to ${dir.absolutePath}" else "Cannot pull $remote: ${result.lines.firstOrNull().orEmpty()}")
+        }
+    }
+
+    fun cancelFolderPull() {
+        folderPullJob?.cancel()
+    }
+
+    /** Copies a device folder to ~/.adbugger/files/<serial>/, skipping files that are already up to date. */
+    fun pullFolderEntry(entry: FileEntry) {
+        val serial = state.files.serial.ifEmpty { return }
+        if (!entry.isDirectory || state.folderPull.running) return
+        val runAs = filesPackage()
+        val remoteRoot = FileEntry.join(state.files.path, entry.name)
+        val localRoot = File(filesDir, BugReport.safeName(serial)).also { it.mkdirs() }
+        setState { copy(folderPull = model.FolderPullState(running = true, remoteRoot = remoteRoot)) }
+        folderPullJob = launch {
+            var cancelled = false
+            try {
+                val files = mutableListOf<Pair<String, FileEntry>>()
+                suspend fun walk(dir: String, depth: Int) {
+                    if (depth > model.FolderPull.MAX_DEPTH) return
+                    val listing = FileEntry.parse(terminal.listFiles(serial, dir, runAs).output)
+                    for (e in listing) {
+                        val path = FileEntry.join(dir, e.name)
+                        when {
+                            e.isLink -> Unit
+                            e.isDirectory -> walk(path, depth + 1)
+                            else -> files += path to e
+                        }
+                    }
+                }
+                walk(remoteRoot, 0)
+                setState { copy(folderPull = folderPull.copy(total = files.size)) }
+                for ((path, e) in files) {
+                    val local = model.FolderPull.localFile(localRoot, remoteRoot, path)
+                    var skipped = false
+                    var failed = false
+                    if (model.FolderPull.shouldSkip(local, e)) {
+                        skipped = true
+                    } else {
+                        local.parentFile.mkdirs()
+                        val result = terminal.pullFile(serial, path, local.absolutePath, runAs)
+                        if (result.isSuccess) model.FolderPull.remoteMillis(e)?.let { local.setLastModified(it) } else failed = true
+                    }
+                    setState {
+                        copy(folderPull = folderPull.copy(done = folderPull.done + 1, skipped = folderPull.skipped + if (skipped) 1 else 0, failed = folderPull.failed + if (failed) 1 else 0))
+                    }
+                }
+            } catch (e: CancellationException) {
+                cancelled = true
+            }
+            val summary = model.FolderPull.summary(state.folderPull, cancelled)
+            setState { copy(folderPull = folderPull.copy(running = false, summary = summary)) }
+            log("$summary (${localRoot.absolutePath})")
         }
     }
 

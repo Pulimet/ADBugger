@@ -279,4 +279,117 @@ class CommandsTest {
         assertTrue(SettingsCommands.needsConfirmation("secure"))
         assertTrue(!SettingsCommands.needsConfirmation("system"))
     }
+
+    @Test
+    fun `stop all skips favorites and the keep list`() {
+        val result = model.BackgroundApps.packagesToStop(
+            listOf("a.one", "b.two", " c.three ", "a.one", ""),
+            favorites = listOf("a.one"),
+            keep = listOf("b.two"),
+        )
+        assertEquals(listOf("c.three"), result)
+        assertEquals("am kill-all", AmCommands.getKillAll())
+    }
+
+    @Test
+    fun `power controls clamp, parse and build commands`() {
+        assertEquals(0, model.PowerControls.clampVolume(-3))
+        assertEquals(model.PowerControls.MAX_VOLUME, model.PowerControls.clampVolume(99))
+        assertEquals(45_000, model.PowerControls.parseTimeoutSeconds(" 45 "))
+        assertEquals(Int.MAX_VALUE, model.PowerControls.parseTimeoutSeconds("999999999"))
+        assertNull(model.PowerControls.parseTimeoutSeconds("0"))
+        assertEquals(7, model.PowerControls.parseVolume(listOf("noise", "volume is 7 in range [0..15]")))
+        assertTrue(model.PowerControls.looksFailed(listOf("Error: Unknown command: volume")))
+        assertEquals("svc power stayon usb", SettingsCommands.stayOn("usb"))
+        assertEquals("settings put system screen_off_timeout 30000", SettingsCommands.setScreenTimeout(30_000))
+        assertEquals("cmd media_session volume --stream 3 --set 4", CmdCommands.setVolume(3, 4))
+        assertEquals("dumpsys deviceidle disable", DumpsysCommands.doze(false))
+    }
+
+    @Test
+    fun `hotspot validation and network parsers`() {
+        assertNull(model.NetworkStatus.validateHotspot("net", "open", ""))
+        assertNull(model.NetworkStatus.validateHotspot("net", "wpa2", "12345678"))
+        assertTrue(model.NetworkStatus.validateHotspot("net", "wpa3", "short") != null)
+        assertTrue(model.NetworkStatus.validateHotspot(" ", "open", "") != null)
+        assertEquals("cmd wifi start-softap 'my net' wpa2 'pass1234'", CmdCommands.startSoftAp("my net", "wpa2", "pass1234"))
+        assertEquals("cmd wifi start-softap 'x' open", CmdCommands.startSoftAp("x", "open", ""))
+        assertEquals(true, model.NetworkStatus.parseWifiEnabled(listOf("Wifi is enabled", "Wi-Fi is enabled")))
+        assertEquals(false, model.NetworkStatus.parseMobileData(listOf("0")))
+        assertEquals("In service, Acme", model.NetworkStatus.parseTelephony(listOf("mServiceState=0 mOperatorAlphaLong=Acme, x")))
+        assertEquals("Unknown", model.NetworkStatus.parseTelephony(listOf("nothing")))
+    }
+
+    @Test
+    fun `component parser and commands`() {
+        val dump = listOf(
+            "Activity Resolver Table:",
+            "  Non-Data Actions:",
+            "      android.intent.action.MAIN:",
+            "        1a2b3c com.example.app/.MainActivity filter 9f",
+            "Receiver Resolver Table:",
+            "  Non-Data Actions:",
+            "        4d5e6f com.example.app/com.example.app.BootReceiver filter 1",
+            "        7a8b9c com.other/.Nope filter 2",
+            "Service Resolver Table:",
+            "        0a0b0c com.example.app/.Sync\$Inner filter 3",
+            "Registered ContentProviders:",
+            "  com.example.app/.Data:",
+            "Packages:",
+            "  Package [com.example.app/.Ignored] (1):",
+        )
+        val parsed = model.PackageComponents.parse(dump, "com.example.app")
+        assertEquals(
+            listOf("com.example.app.MainActivity", "com.example.app.Sync\$Inner", "com.example.app.BootReceiver", "com.example.app.Data"),
+            parsed.sortedBy { it.kind }.map { it.className },
+        )
+        assertEquals("pm disable 'com.example.app/.X\$Y'", PmCommands.setComponentEnabled("com.example.app/.X\$Y", false))
+        assertEquals("am broadcast -n 'a/.B'", AmCommands.startComponent(model.ComponentKind.RECEIVER, "a/.B"))
+        assertNull(AmCommands.startComponent(model.ComponentKind.PROVIDER, "a/.B"))
+    }
+
+    @Test
+    fun `telephony commands escape and validate`() {
+        assertEquals("+15551234567", TelephonyCommands.normalizeNumber(" +1 (555) 123-4567 "))
+        assertNull(TelephonyCommands.normalizeNumber("123; reboot"))
+        assertNull(TelephonyCommands.normalizeNumber("12"))
+        assertEquals("am start -a android.intent.action.CALL -d tel:555", TelephonyCommands.call("555"))
+        assertTrue(TelephonyCommands.addContact("O'Neil", "555").contains("-e name 'O'\\''Neil'"))
+        assertTrue(TelephonyCommands.composeSms("555", "hi; rm -rf /").contains("--es sms_body 'hi; rm -rf /'"))
+        assertEquals("pm clear com.android.providers.telephony", TelephonyCommands.clearMessages())
+    }
+
+    @Test
+    fun `folder pull maps paths and skips unchanged files`() {
+        val root = java.io.File("/tmp/pull")
+        assertEquals(java.io.File("/tmp/pull/DCIM/a/b.jpg"), model.FolderPull.localFile(root, "/sdcard/DCIM", "/sdcard/DCIM/a/b.jpg"))
+        assertEquals(java.io.File("/tmp/pull/DCIM/x"), model.FolderPull.localFile(root, "/sdcard/DCIM/", "/sdcard/DCIM/../x"))
+        val file = java.io.File.createTempFile("pull", ".bin").apply { writeText("abcd"); deleteOnExit() }
+        val stamp = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm").format(java.util.Date(file.lastModified()))
+        fun entry(size: Long, modified: String) = model.FileEntry("f", false, false, size, modified, "-rw-r--r--")
+        assertTrue(model.FolderPull.shouldSkip(file, entry(4, stamp)))
+        assertTrue(!model.FolderPull.shouldSkip(file, entry(5, stamp)))
+        assertTrue(!model.FolderPull.shouldSkip(file, entry(4, "2001-01-01 00:00")))
+        assertTrue(!model.FolderPull.shouldSkip(java.io.File("/nonexistent/x"), entry(4, stamp)))
+    }
+
+    @Test
+    fun `network serials are detected`() {
+        assertTrue(model.WirelessTargets.isNetworkSerial("192.168.1.20:5555"))
+        assertTrue(model.WirelessTargets.isNetworkSerial("adb-R5CT123-abcDEF._adb-tls-connect._tcp"))
+        assertTrue(!model.WirelessTargets.isNetworkSerial("emulator-5554"))
+        assertTrue(!model.WirelessTargets.isNetworkSerial("R5CT1234ABC"))
+        assertEquals(1, model.WirelessTargets.count(listOf("10.0.0.2:5555", "emulator-5554", "ABC")))
+    }
+
+    @Test
+    fun `car mode and sensor privacy commands`() {
+        assertEquals("cmd uimode car yes", CmdCommands.carMode(true))
+        assertEquals("cmd uimode car no", CmdCommands.carMode(false))
+        assertEquals("cmd sensor_privacy enable 0 camera", CmdCommands.sensorPrivacy("camera", true))
+        assertEquals("cmd sensor_privacy disable 0 microphone", CmdCommands.sensorPrivacy("microphone", false))
+        assertNull(CmdCommands.sensorPrivacy("camera; reboot", true))
+        assertEquals("2 sensors: Accel, Gyro", model.SensorSummary.parse(listOf("0x00000001) Accel | Vendor | ver", "0x00000002) Gyro | V")))
+        assertEquals("No sensor list available", model.SensorSummary.parse(listOf("x")))
+    }
 }
