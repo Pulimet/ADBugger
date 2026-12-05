@@ -907,108 +907,17 @@ class AppStore(
     }
 
     // Shell
-    private var shellJob: Job? = null
+    private val shell = ShellController(terminal, this, { state }, { setState(it) }) { shellLoadZshPref = it }
 
-    private fun appendShellLines(lines: List<String>, onDevice: Boolean = state.isShellOnDevice) {
-        setState {
-            if (onDevice) copy(deviceShellOutput = (deviceShellOutput + lines).takeLast(MAX_SHELL_LINES))
-            else copy(computerShellOutput = (computerShellOutput + lines).takeLast(MAX_SHELL_LINES))
-        }
-    }
+    fun clearShellOutput() = shell.clearShellOutput()
 
-    fun clearShellOutput() {
-        setState { if (isShellOnDevice) copy(deviceShellOutput = listOf()) else copy(computerShellOutput = listOf()) }
-    }
+    fun runShellCommand(input: String) = shell.runShellCommand(input)
 
-    fun runShellCommand(input: String) {
-        val command = input.trim()
-        if (command.isEmpty() || state.isShellRunning) return
-        setState {
-            if (isShellOnDevice) copy(deviceShellHistory = (deviceShellHistory - command + command).takeLast(MAX_SHELL_HISTORY))
-            else copy(computerShellHistory = (computerShellHistory - command + command).takeLast(MAX_SHELL_HISTORY))
-        }
-        if (command == "clear") {
-            clearShellOutput()
-            return
-        }
-        appendShellLines(listOf("$ $command"))
+    fun setShellLoadingZsh(enabled: Boolean) = shell.setShellLoadingZsh(enabled)
 
-        val onDevice = state.isShellOnDevice
-        val serials = state.selectedTargetsList
-        if (onDevice && serials.isEmpty()) {
-            appendShellLines(listOf("Error: select a target first (Devices page)"))
-            return
-        }
-        val isCd = command == "cd" || command.startsWith("cd ")
-        if (!onDevice && isCd && !terminal.usesPersistentShell) {
-            changeShellDir(command.removePrefix("cd").trim())
-            return
-        }
+    fun setShellOnDevice(onDevice: Boolean) = shell.setShellOnDevice(onDevice)
 
-        setState { copy(isShellRunning = true) }
-        shellJob = launch {
-            try {
-                val onLine = { line: String -> appendShellLines(listOf(line), onDevice) }
-                val exitCode = if (onDevice && isCd) {
-                    val arg = command.removePrefix("cd").trim().ifEmpty { "/sdcard" }
-                    val lines = mutableListOf<String>()
-                    val code = terminal.runDeviceShellStreaming(
-                        serials.take(1),
-                        "cd '${state.shellDeviceDir}' && cd $arg && pwd",
-                    ) { lines.add(it) }
-                    if (code == 0 && lines.isNotEmpty()) {
-                        setState { copy(shellDeviceDir = lines.last().trim()) }
-                    } else {
-                        lines.forEach(onLine)
-                    }
-                    code
-                } else if (onDevice) {
-                    terminal.runDeviceShellStreaming(serials, "cd '${state.shellDeviceDir}' && $command", onLine)
-                } else {
-                    terminal.runShellStreaming(command, state.shellWorkDir, state.isShellLoadingZsh, onLine)
-                        .also { terminal.shellDir?.let { dir -> setState { copy(shellWorkDir = dir) } } }
-                }
-                if (exitCode != 0) appendShellLines(listOf("[exit code $exitCode]"), onDevice)
-            } catch (e: CancellationException) {
-                appendShellLines(listOf("[stopped]"), onDevice)
-                throw e
-            } catch (e: Exception) {
-                appendShellLines(listOf("Error: ${e.message}"), onDevice)
-            } finally {
-                setState { copy(isShellRunning = false) }
-            }
-        }
-    }
-
-    fun setShellLoadingZsh(enabled: Boolean) {
-        shellLoadZshPref = enabled
-        setState { copy(isShellLoadingZsh = enabled) }
-    }
-
-    fun setShellOnDevice(onDevice: Boolean) {
-        if (state.isShellRunning) return
-        setState { copy(isShellOnDevice = onDevice) }
-    }
-
-    fun stopShellCommand() {
-        shellJob?.cancel()
-    }
-
-    private fun changeShellDir(arg: String) {
-        val home = System.getProperty("user.home")
-        val raw = arg.trim('"', '\'')
-        val target = when {
-            raw.isEmpty() || raw == "~" -> File(home)
-            raw.startsWith("~/") -> File(home, raw.removePrefix("~/"))
-            File(raw).isAbsolute -> File(raw)
-            else -> File(state.shellWorkDir, raw)
-        }.let { runCatching { it.canonicalFile }.getOrDefault(it) }
-        if (target.isDirectory) {
-            setState { copy(shellWorkDir = target.path) }
-        } else {
-            appendShellLines(listOf("cd: no such directory: $raw"))
-        }
-    }
+    fun stopShellCommand() = shell.stopShellCommand()
 
     // Navigation
     fun showPage(menuItemId: MenuItemId) {
