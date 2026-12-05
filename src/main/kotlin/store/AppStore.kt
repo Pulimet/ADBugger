@@ -179,10 +179,12 @@ class AppStore(
         setState { copy(stopKeepList = stopKeepListPref, savedMockLocations = mockLocationStore.loadAll(), savedDeepLinks = deepLinkStore.loadAll(), savedIntents = intentStore.loadAll(), profiles = profileStore.loadAll()) }
     }
 
-    fun onAppExit() {
+    /** Stops hotkeys and, when enabled, disconnects wireless targets within [EXIT_TIMEOUT_MS]. Call before exiting. */
+    suspend fun prepareExit() {
         hotkeys.stop()
         if (disconnectOnExit && model.WirelessTargets.count(state.targetsList.map { it.serial }) > 0) {
-            kotlinx.coroutines.runBlocking { kotlinx.coroutines.withTimeoutOrNull(EXIT_TIMEOUT_MS) { terminal.disconnectAll() } }
+            setState { copy(isExiting = true) }
+            kotlinx.coroutines.withTimeoutOrNull(EXIT_TIMEOUT_MS) { terminal.disconnectAll() }
         }
     }
 
@@ -210,6 +212,7 @@ class AppStore(
 
     data class AppState(
         val uiScale: Float = 1f,
+        val isExiting: Boolean = false,
         val updateInfo: UpdateInfo? = null,
         val menuItemSelected: MenuItemId = MenuItemId.DEVICES,
         val targetsList: List<TargetInfo> = emptyList(),
