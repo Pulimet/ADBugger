@@ -259,4 +259,24 @@ class CommandsTest {
         assertEquals("appops set a.b android:mock_location allow", SettingsCommands.getAllowMockLocation("a.b"))
         assertEquals("am broadcast -a send.mock -e lon 2.0 -e lat 1.0", SettingsCommands.getMockBroadcast(1.0, 2.0))
     }
+
+    @Test
+    fun `settings list parser keeps equals signs, empty values and continuation lines`() {
+        val entries = model.SettingsEntry.parseList(
+            listOf("noise first", "b_key=a=b", "a_key=", "multi=line one", "line two", "")
+        )
+        assertEquals(listOf("a_key", "b_key", "multi"), entries.map { it.key })
+        assertEquals("a=b", entries[1].value)
+        assertEquals("", entries[0].value)
+        assertEquals("line one\nline two", entries[2].value)
+    }
+
+    @Test
+    fun `settings commands quote values and guard non system namespaces`() {
+        assertEquals("settings put global 'k' 'it'\\''s'", SettingsCommands.put("global", "k", "it's"))
+        assertEquals("settings delete secure 'k'", SettingsCommands.delete("secure", "k"))
+        assertEquals("content query --uri 'content://sms/inbox'", ContentCommands.query("content://sms/inbox"))
+        assertTrue(SettingsCommands.needsConfirmation("secure"))
+        assertTrue(!SettingsCommands.needsConfirmation("system"))
+    }
 }

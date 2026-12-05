@@ -56,7 +56,8 @@ fun Table(
     copyColumnsList: List<Int> = emptyList(),
     filter: String? = null,
     modifier: Modifier = Modifier,
-    deleteAction: ((List<String>) -> Unit)? = null
+    deleteAction: ((List<String>) -> Unit)? = null,
+    onRowClick: ((List<String>) -> Unit)? = null,
 ) {
 
     if (tableList.isEmpty() || columns == 0 || headerTitlesList.size != columns || tableList[0].size != columns || weightList.size != columns) {
@@ -80,7 +81,7 @@ fun Table(
                 TableHeader(headerTitlesList, weightList, deleteAction)
             }
             items(filteredList) { item ->
-                TableRow(item, weightList, clipboard, copyColumnsList, deleteAction)
+                TableRow(item, weightList, clipboard, copyColumnsList, deleteAction, onRowClick)
             }
         }
         TableScroll(filteredList, listState)
@@ -114,7 +115,8 @@ fun TableRow(
     weight: List<Float>,
     clipboard: Clipboard?,
     copyColumnsList: List<Int>,
-    deleteAction: ((List<String>) -> Unit)?
+    deleteAction: ((List<String>) -> Unit)?,
+    onRowClick: ((List<String>) -> Unit)? = null,
 ) {
     val hover = rememberHoverState()
     val bg by animateColorAsState(if (hover.isHovered) MyColors.bgHover else Color.Transparent, Motion.fast())
@@ -123,7 +125,10 @@ fun TableRow(
             .clip(RoundedCornerShape(8.dp))
             .background(bg)
             .hover(hover)
-            .clickable { onRowClock(copyColumnsList, items, clipboard) }
+            .clickable {
+                onRowClock(copyColumnsList, items, clipboard)
+                onRowClick?.invoke(items)
+            }
             .drawBehind {
                 drawLine(
                     MyColors.border,

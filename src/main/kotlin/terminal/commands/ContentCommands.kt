@@ -8,4 +8,12 @@ object ContentCommands {
     fun getRotationPortrait() = "content insert --uri content://settings/system --bind name:s:user_rotation --bind value:i:0"
     fun getRotationUpSideDown() = "content insert --uri content://settings/system --bind name:s:user_rotation --bind value:i:2"
     fun getRotationLandscape2() = "content insert --uri content://settings/system --bind name:s:user_rotation --bind value:i:3"
+
+    // Read-only queries
+    fun query(uri: String) = "content query --uri ${FileCommands.quote(uri)}"
+    val queryPresets = listOf(
+        "Contacts" to "content://com.android.contacts/contacts",
+        "System settings" to "content://settings/system",
+        "SMS inbox" to "content://sms/inbox",
+    )
 }

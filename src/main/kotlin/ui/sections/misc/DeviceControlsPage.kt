@@ -63,13 +63,14 @@ fun DeviceControlsPage(modifier: Modifier = Modifier) {
     CardX(modifier = modifier) {
         Column(modifier = Modifier.padding(Dimensions.cardPadding)) {
             Tabs(
-                listOf("Display", "Connectivity", "System"),
+                listOf("Display", "Connectivity", "System", "Settings"),
                 saveSelectedTabKey = "deviceControlsTab"
             ) {
                 when (it) {
                     0 -> ScalingPage(header = { RotationCard() })
                     1 -> ConnectivityTab()
                     2 -> SystemTab()
+                    3 -> SettingsBrowserTab()
                 }
             }
         }

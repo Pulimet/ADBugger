@@ -12,6 +12,15 @@ object SettingsCommands {
     fun getMockBroadcast(lat: Double, lon: Double, action: String = DEFAULT_MOCK_ACTION) =
         "am broadcast -a $action -e lon $lon -e lat $lat"
 
+    // Settings browser
+    val namespaces = listOf("system", "secure", "global")
+    fun list(namespace: String) = "settings list $namespace"
+    fun get(namespace: String, key: String) = "settings get $namespace ${FileCommands.quote(key)}"
+    fun put(namespace: String, key: String, value: String) =
+        "settings put $namespace ${FileCommands.quote(key)} ${FileCommands.quote(value)}"
+    fun delete(namespace: String, key: String) = "settings delete $namespace ${FileCommands.quote(key)}"
+    fun needsConfirmation(namespace: String) = namespace != "system"
+
     fun getChangeFontSize(d: Double) = "settings put system font_scale $d"
 
     /** Makes running apps re-read the debug.* system properties. */

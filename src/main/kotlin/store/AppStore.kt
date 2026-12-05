@@ -63,6 +63,7 @@ import model.FileListing
 import model.IntentSpec
 import model.SavedIntent
 import terminal.commands.CmdCommands
+import terminal.commands.ContentCommands
 import terminal.commands.EmulatorCommands
 import terminal.commands.PmCommands
 import terminal.commands.SimulationCommands
@@ -88,6 +89,7 @@ import pref.CustomButtonStore
 import pref.DeepLinkStore
 import pref.MockLocationStore
 import model.MockLocation
+import model.SettingsEntry
 import model.MockLocations
 import terminal.commands.SettingsCommands
 import pref.IntentStore
@@ -1845,6 +1847,34 @@ class AppStore(
     fun deleteMockLocation(name: String) {
         mockLocationStore.delete(name)
         setState { copy(savedMockLocations = mockLocationStore.loadAll()) }
+    }
+
+    private fun firstTargetOrLog(what: String): String? =
+        state.selectedTargetsList.firstOrNull().also { if (it == null) log("Select a target to $what") }
+
+    fun loadSettings(namespace: String, onResult: (List<SettingsEntry>) -> Unit) {
+        val serial = firstTargetOrLog("read settings") ?: return
+        launch { onResult(SettingsEntry.parseList(terminal.runShellWithOutput(listOf(serial), SettingsCommands.list(namespace)))) }
+    }
+
+    fun putSetting(namespace: String, key: String, value: String, onDone: () -> Unit) {
+        if (key.isBlank()) return
+        runShellShowing(SettingsCommands.put(namespace, key.trim(), value)) { onDone() }
+    }
+
+    fun deleteSetting(namespace: String, key: String, onDone: () -> Unit) {
+        runShellShowing(SettingsCommands.delete(namespace, key)) { onDone() }
+    }
+
+    fun getSetting(namespace: String, key: String, onResult: (String) -> Unit) {
+        val serial = firstTargetOrLog("read a setting") ?: return
+        launch { onResult(terminal.runShellWithOutput(listOf(serial), SettingsCommands.get(namespace, key.trim())).joinToString("\n")) }
+    }
+
+    fun contentQuery(uri: String, onResult: (List<String>) -> Unit) {
+        val serial = firstTargetOrLog("run a content query") ?: return
+        if (uri.isBlank()) return
+        launch { onResult(terminal.runShellWithOutput(listOf(serial), ContentCommands.query(uri.trim()))) }
     }
 
     private fun runOnSelected(commands: List<String>) {
