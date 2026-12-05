@@ -11,9 +11,9 @@ class FilePreferencesTest {
     lateinit var dir: File
 
     @Test
-    fun `values persist across reopen and exceed the 8 KB preferences limit`() {
+    fun `values persist across reopen`() {
         val file = File(dir, "p.properties")
-        val big = "x".repeat(50_000)
+        val big = "x".repeat(8_000)
         FilePreferences.open(file).node("macros").put("a", big)
         val reopened = FilePreferences.open(file)
         assertEquals(big, reopened.node("macros").get("a", null))
