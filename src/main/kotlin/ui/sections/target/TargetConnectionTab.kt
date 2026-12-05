@@ -65,6 +65,7 @@ fun TargetConnectionTab(model: AppStore = koinInject()) {
     var inputIpConnect by remember { mutableStateOf(TextFieldValue("")) }
     var inputParingCode by remember { mutableStateOf(TextFieldValue("")) }
 
+    var disconnectOnExit by remember { mutableStateOf(model.disconnectOnExit) }
     val ipLabel = stringResource(Res.string.target_label_ip)
     val portLabel = stringResource(Res.string.target_label_port)
 
@@ -76,6 +77,21 @@ fun TargetConnectionTab(model: AppStore = koinInject()) {
             "USB works out of the box. To debug over Wi-Fi, the computer and the device must be on the same network. " +
                     "Pick the section that matches the device's Android version. Command results appear in Logs > Command history."
         )
+
+        model.state.wirelessHint?.let { hint ->
+            SectionCard(
+                title = "Device left in TCP mode",
+                badge = "Security",
+                icon = TablerIcons.Wifi,
+                description = hint,
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 10.dp)) {
+                    ActionButton("Back to USB mode", TablerIcons.Plug, { model.onAdbUsb() }, primary = true)
+                    ActionButton(stringResource(Res.string.target_disconnect_all), TablerIcons.Unlink, { model.onDisconnectAll() })
+                    ActionButton("Dismiss", TablerIcons.WifiOff, { model.dismissWirelessHint() })
+                }
+            }
+        }
 
         SectionCard(
             title = "Wireless debugging",
@@ -236,6 +252,13 @@ fun TargetConnectionTab(model: AppStore = koinInject()) {
                     icon = TablerIcons.Unlink,
                     onClick = { model.onDisconnectAll() },
                 )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp)) {
+                androidx.compose.material.Switch(
+                    checked = disconnectOnExit,
+                    onCheckedChange = { disconnectOnExit = it; model.disconnectOnExit = it },
+                )
+                HelpText("Disconnect Wi-Fi devices when ADBugger closes", Modifier.padding(start = 8.dp))
             }
         }
     }

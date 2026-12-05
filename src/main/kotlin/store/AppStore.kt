@@ -125,6 +125,7 @@ class AppStore(
     val version = "1.0.12"
 
     private var shellLoadZshPref: Boolean by preference("shellLoadZsh", true)
+    var disconnectOnExit: Boolean by preference("disconnectOnExit", false)
     private var macroIndependentTimelinesPref: Boolean by preference("macroIndependentTimelines", false)
     private var macroRecordTouchesPref: Boolean by preference("macroRecordTouches", false)
     private var macroRepeatPref: Int by preference("macroRepeat", 1)
@@ -177,7 +178,12 @@ class AppStore(
         setState { copy(stopKeepList = stopKeepListPref, savedMockLocations = mockLocationStore.loadAll(), savedDeepLinks = deepLinkStore.loadAll(), savedIntents = intentStore.loadAll(), profiles = profileStore.loadAll()) }
     }
 
-    fun onAppExit() = hotkeys.stop()
+    fun onAppExit() {
+        hotkeys.stop()
+        if (disconnectOnExit && model.WirelessTargets.count(state.targetsList.map { it.serial }) > 0) {
+            kotlinx.coroutines.runBlocking { terminal.disconnectAll() }
+        }
+    }
 
     // State
     private fun initialState() = AppState(
@@ -245,6 +251,7 @@ class AppStore(
         val savedIntents: List<SavedIntent> = listOf(),
         val profiles: List<DeviceProfile> = listOf(),
         val files: FileListing = FileListing(),
+        val wirelessHint: String? = null,
         val folderPull: model.FolderPullState = model.FolderPullState(),
         val appData: AppDataState = AppDataState(),
         val paletteOpen: Boolean = false,
@@ -2184,12 +2191,19 @@ class AppStore(
     }
 
     fun onAdbUsb() {
+        setState { copy(wirelessHint = null) }
         launch { terminal.adbUsb(state.selectedTargetsList) }
     }
 
     fun onAdbTcpIp(port: String) {
         launch { terminal.adbTcpIp(port, state.selectedTargetsList) }
+        setState {
+            copy(wirelessHint = "The device now listens on TCP port $port and stays that way until it reboots or you switch back. " +
+                "Connect over Wi-Fi first, then unplug. Anyone on the same network can reach an open port, so use trusted networks only.")
+        }
     }
+
+    fun dismissWirelessHint() = setState { copy(wirelessHint = null) }
 
     fun onDisconnectAll() {
         launch { terminal.disconnectAll() }

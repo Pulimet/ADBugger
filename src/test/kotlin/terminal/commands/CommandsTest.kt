@@ -372,4 +372,13 @@ class CommandsTest {
         assertTrue(!model.FolderPull.shouldSkip(file, entry(4, "2001-01-01 00:00")))
         assertTrue(!model.FolderPull.shouldSkip(java.io.File("/nonexistent/x"), entry(4, stamp)))
     }
+
+    @Test
+    fun `network serials are detected`() {
+        assertTrue(model.WirelessTargets.isNetworkSerial("192.168.1.20:5555"))
+        assertTrue(model.WirelessTargets.isNetworkSerial("adb-R5CT123-abcDEF._adb-tls-connect._tcp"))
+        assertTrue(!model.WirelessTargets.isNetworkSerial("emulator-5554"))
+        assertTrue(!model.WirelessTargets.isNetworkSerial("R5CT1234ABC"))
+        assertEquals(1, model.WirelessTargets.count(listOf("10.0.0.2:5555", "emulator-5554", "ABC")))
+    }
 }
