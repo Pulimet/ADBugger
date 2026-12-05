@@ -58,7 +58,8 @@ fun SideBarItem(
     // The caller's modifier sits outside the tooltip so layout callbacks (e.g. onPlaced)
     // report the same position whether or not the tooltip wrapper is present.
     Box(modifier = modifier.fillMaxWidth()) {
-        TooltipX(title, enabled = collapsed) {
+        // Tooltip sits beside the item, never under the cursor, so the popup cannot steal hover.
+        TooltipX(title, enabled = collapsed, besideAnchor = true) {
             Row(
                 modifier = Modifier.fillMaxWidth()
                     .height(Dimensions.sideBarItemHeight)

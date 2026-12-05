@@ -19,7 +19,11 @@ import ui.theme.MyColors
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun TooltipX(text: String, enabled: Boolean = true, content: @Composable () -> Unit) {
+fun TooltipX(
+    text: String,
+    enabled: Boolean = true,
+    besideAnchor: Boolean = false,
+    content: @Composable () -> Unit) {
     if (!enabled || text.isEmpty()) {
         content()
         return
@@ -40,10 +44,18 @@ fun TooltipX(text: String, enabled: Boolean = true, content: @Composable () -> U
             )
         },
         delayMillis = 450,
-        tooltipPlacement = TooltipPlacement.CursorPoint(
-            alignment = Alignment.BottomEnd,
-            offset = DpOffset((-12).dp, 24.dp)
-        ),
+        tooltipPlacement = if (besideAnchor) {
+            TooltipPlacement.ComponentRect(
+                anchor = Alignment.CenterEnd,
+                alignment = Alignment.CenterEnd,
+                offset = DpOffset(8.dp, 0.dp)
+            )
+        } else {
+            TooltipPlacement.CursorPoint(
+                alignment = Alignment.BottomEnd,
+                offset = DpOffset((-12).dp, 24.dp)
+            )
+        },
         content = content,
     )
 }
