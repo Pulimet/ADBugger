@@ -91,6 +91,7 @@ import pref.DeepLinkStore
 import pref.MockLocationStore
 import model.MockLocation
 import model.NetworkStatus
+import model.SensorSummary
 import model.PowerControls
 import model.SettingsEntry
 import model.MockLocations
@@ -1924,6 +1925,17 @@ class AppStore(
     fun readScreenTimeout(onResult: (String) -> Unit) {
         val serial = firstTargetOrLog("read the screen timeout") ?: return
         launch { onResult(terminal.runShellWithOutput(listOf(serial), SettingsCommands.GET_SCREEN_TIMEOUT).firstOrNull().orEmpty()) }
+    }
+
+    fun setCarMode(enabled: Boolean) = runShellShowing(CmdCommands.carMode(enabled))
+
+    fun setSensorBlocked(sensor: String, blocked: Boolean) {
+        CmdCommands.sensorPrivacy(sensor, blocked)?.let { runShellShowing(it) }
+    }
+
+    fun loadSensorSummary(onResult: (String) -> Unit) {
+        val serial = firstTargetOrLog("read the sensors") ?: return
+        launch { onResult(SensorSummary.parse(terminal.runShellWithOutput(listOf(serial), CmdCommands.SENSOR_SERVICE))) }
     }
 
     fun setDoze(enabled: Boolean) = runShellShowing(DumpsysCommands.doze(enabled))

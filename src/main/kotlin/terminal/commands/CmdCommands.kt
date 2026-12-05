@@ -32,4 +32,12 @@ object CmdCommands {
     const val WIFI_STATUS = "cmd wifi status"
     const val MOBILE_DATA_STATE = "settings get global mobile_data"
     const val TELEPHONY_REGISTRY = "dumpsys telephony.registry"
+
+    // Car mode and sensor privacy
+    fun carMode(enabled: Boolean) = "cmd uimode car ${if (enabled) "yes" else "no"}"
+    const val CAR_MODE_STATE = "cmd uimode car"
+    fun sensorPrivacy(sensor: String, blocked: Boolean, user: Int = 0): String? =
+        if (sensor !in SENSORS) null else "cmd sensor_privacy ${if (blocked) "enable" else "disable"} $user $sensor"
+    val SENSORS = listOf("microphone", "camera")
+    const val SENSOR_SERVICE = "dumpsys sensorservice"
 }

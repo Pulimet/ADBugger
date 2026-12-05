@@ -86,6 +86,7 @@ private fun SystemTab(model: AppStore = koinInject()) {
     ) {
         TimeAndBatteryCard(model)
         ScreenPowerCard(model)
+        CarSensorsCard(model)
         DefaultAppsCard(model)
         DeveloperOptionsCard(model)
     }

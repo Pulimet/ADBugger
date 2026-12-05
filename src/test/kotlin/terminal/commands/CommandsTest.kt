@@ -381,4 +381,15 @@ class CommandsTest {
         assertTrue(!model.WirelessTargets.isNetworkSerial("R5CT1234ABC"))
         assertEquals(1, model.WirelessTargets.count(listOf("10.0.0.2:5555", "emulator-5554", "ABC")))
     }
+
+    @Test
+    fun `car mode and sensor privacy commands`() {
+        assertEquals("cmd uimode car yes", CmdCommands.carMode(true))
+        assertEquals("cmd uimode car no", CmdCommands.carMode(false))
+        assertEquals("cmd sensor_privacy enable 0 camera", CmdCommands.sensorPrivacy("camera", true))
+        assertEquals("cmd sensor_privacy disable 0 microphone", CmdCommands.sensorPrivacy("microphone", false))
+        assertNull(CmdCommands.sensorPrivacy("camera; reboot", true))
+        assertEquals("2 sensors: Accel, Gyro", model.SensorSummary.parse(listOf("0x00000001) Accel | Vendor | ver", "0x00000002) Gyro | V")))
+        assertEquals("No sensor list available", model.SensorSummary.parse(listOf("x")))
+    }
 }
