@@ -12,6 +12,11 @@ object SettingsCommands {
     fun getMockBroadcast(lat: Double, lon: Double, action: String = DEFAULT_MOCK_ACTION) =
         "am broadcast -a $action -e lon $lon -e lat $lat"
 
+    // Screen and power
+    fun stayOn(mode: String) = "svc power stayon $mode"
+    fun setScreenTimeout(ms: Int) = putSystem("screen_off_timeout", ms)
+    const val GET_SCREEN_TIMEOUT = "settings get system screen_off_timeout"
+
     // Settings browser
     val namespaces = listOf("system", "secure", "global")
     fun list(namespace: String) = "settings list $namespace"

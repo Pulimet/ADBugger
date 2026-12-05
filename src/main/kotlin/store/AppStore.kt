@@ -63,6 +63,7 @@ import model.FileListing
 import model.IntentSpec
 import model.SavedIntent
 import terminal.commands.CmdCommands
+import terminal.commands.DumpsysCommands
 import terminal.commands.ContentCommands
 import terminal.commands.EmulatorCommands
 import terminal.commands.PmCommands
@@ -89,6 +90,7 @@ import pref.CustomButtonStore
 import pref.DeepLinkStore
 import pref.MockLocationStore
 import model.MockLocation
+import model.PowerControls
 import model.SettingsEntry
 import model.MockLocations
 import terminal.commands.SettingsCommands
@@ -1900,6 +1902,35 @@ class AppStore(
         val serial = firstTargetOrLog("run a content query") ?: return
         if (uri.isBlank()) return
         launch { onResult(terminal.runShellWithOutput(listOf(serial), ContentCommands.query(uri.trim()))) }
+    }
+
+    fun setStayAwake(mode: String) = runShellShowing(SettingsCommands.stayOn(mode))
+
+    fun setScreenTimeout(ms: Int) = runShellShowing(SettingsCommands.setScreenTimeout(ms))
+
+    fun readScreenTimeout(onResult: (String) -> Unit) {
+        val serial = firstTargetOrLog("read the screen timeout") ?: return
+        launch { onResult(terminal.runShellWithOutput(listOf(serial), SettingsCommands.GET_SCREEN_TIMEOUT).firstOrNull().orEmpty()) }
+    }
+
+    fun setDoze(enabled: Boolean) = runShellShowing(DumpsysCommands.doze(enabled))
+
+    fun readVolume(stream: PowerControls.VolumeStream, onResult: (Int?) -> Unit) {
+        val serial = firstTargetOrLog("read the volume") ?: return
+        launch { onResult(PowerControls.parseVolume(terminal.runShellWithOutput(listOf(serial), CmdCommands.getVolume(stream.id)))) }
+    }
+
+    /** Sets a volume level, and falls back to volume keys when the media_session command is not supported. */
+    fun setVolume(stream: PowerControls.VolumeStream, level: Int, previous: Int) {
+        val target = PowerControls.clampVolume(level)
+        launch {
+            val output = terminal.runShellWithOutput(state.selectedTargetsList, CmdCommands.setVolume(stream.id, target))
+            if (PowerControls.looksFailed(output)) {
+                log("Volume command failed, using volume keys instead (media stream only)")
+                val key = InputCommands.getVolumeKey(target > previous)
+                repeat(kotlin.math.abs(target - previous)) { terminal.runShell(state.selectedTargetsList, key) }
+            }
+        }
     }
 
     private fun runOnSelected(commands: List<String>) {

@@ -290,4 +290,19 @@ class CommandsTest {
         assertEquals(listOf("c.three"), result)
         assertEquals("am kill-all", AmCommands.getKillAll())
     }
+
+    @Test
+    fun `power controls clamp, parse and build commands`() {
+        assertEquals(0, model.PowerControls.clampVolume(-3))
+        assertEquals(model.PowerControls.MAX_VOLUME, model.PowerControls.clampVolume(99))
+        assertEquals(45_000, model.PowerControls.parseTimeoutSeconds(" 45 "))
+        assertEquals(Int.MAX_VALUE, model.PowerControls.parseTimeoutSeconds("999999999"))
+        assertNull(model.PowerControls.parseTimeoutSeconds("0"))
+        assertEquals(7, model.PowerControls.parseVolume(listOf("noise", "volume is 7 in range [0..15]")))
+        assertTrue(model.PowerControls.looksFailed(listOf("Error: Unknown command: volume")))
+        assertEquals("svc power stayon usb", SettingsCommands.stayOn("usb"))
+        assertEquals("settings put system screen_off_timeout 30000", SettingsCommands.setScreenTimeout(30_000))
+        assertEquals("cmd media_session volume --stream 3 --set 4", CmdCommands.setVolume(3, 4))
+        assertEquals("dumpsys deviceidle disable", DumpsysCommands.doze(false))
+    }
 }

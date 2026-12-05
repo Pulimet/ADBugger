@@ -13,6 +13,8 @@ object InputCommands {
     private const val KEYCODE_APP_SWITCH = 187
 
 
+    fun getVolumeKey(up: Boolean) = getInputKeyEventFor(if (up) 24 else 25)
+
     fun getPressTab() = getInputKeyEventFor(KEYCODE_TAB)
     fun getPressEnter() = getInputKeyEventFor(KEYCODE_ENTER)
     fun getPressPower() = getInputKeyEventFor(KEYCODE_POWER)

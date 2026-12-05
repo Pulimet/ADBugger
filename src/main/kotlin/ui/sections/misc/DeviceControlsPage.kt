@@ -84,6 +84,7 @@ private fun SystemTab(model: AppStore = koinInject()) {
         modifier = Modifier.fillMaxSize().padding(top = 8.dp).verticalScroll(rememberScrollState())
     ) {
         TimeAndBatteryCard(model)
+        ScreenPowerCard(model)
         DefaultAppsCard(model)
         DeveloperOptionsCard(model)
     }

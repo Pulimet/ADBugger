@@ -6,4 +6,6 @@ object DumpsysCommands {
 
     fun getPackageActivities(packageName: String) =
         "dumpsys package | grep -i \"$packageName\" | grep Activity"
+
+    fun doze(enabled: Boolean) = "dumpsys deviceidle ${if (enabled) "enable" else "disable"}"
 }

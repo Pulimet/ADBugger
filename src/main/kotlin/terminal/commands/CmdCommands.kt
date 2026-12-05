@@ -19,4 +19,8 @@ object CmdCommands {
     fun getRoleHolders(roleId: String) = "cmd role get-role-holders --user 0 $roleId"
     fun addRoleHolder(roleId: String, packageName: String) = "cmd role add-role-holder --user 0 $roleId $packageName"
     fun setHomeActivity(component: String) = "cmd package set-home-activity $component"
+
+    // Volume
+    fun setVolume(stream: Int, level: Int) = "cmd media_session volume --stream $stream --set $level"
+    fun getVolume(stream: Int) = "cmd media_session volume --stream $stream --get"
 }
