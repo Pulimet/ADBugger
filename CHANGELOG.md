@@ -7,6 +7,7 @@
 - Performance: Logcat and ADB logs are capped at 20,000 lines, log lists use stable keys, process output is drained while waiting (no pipe deadlocks), shell output is bounded, and window size and position saves are debounced and clamped to visible screens.
 - Reliability: quitting no longer hangs when a device is slow to disconnect, and interrupted commands stop their process. Temp file names on the device are randomized.
 - macOS: removed the unneeded `allow-dyld-environment-variables` entitlement.
+- Shortcuts: global shortcut callbacks now run on the UI thread. The Macros page notes that macros are stored as plain text.
 - Internal: Logcat logic moved from `AppStore` into `LogcatController`.
 
 ## 1.2.0 (2026-12-05)

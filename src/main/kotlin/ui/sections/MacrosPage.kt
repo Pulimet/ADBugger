@@ -615,7 +615,7 @@ private fun SavedMacrosCard(
             ActionButton("Import", TablerIcons.FileImport, onImport, enabled = idle)
         }
         HelpText(
-            "Export writes a text file you can share. Import adds the macros from such a file.",
+            "Export writes a text file you can share. Import adds the macros from such a file. Macros are stored as plain text, so keep secrets out of them.",
             Modifier.padding(top = 6.dp, bottom = 10.dp)
         )
         Box(Modifier.weight(1f).fillMaxWidth()) {
