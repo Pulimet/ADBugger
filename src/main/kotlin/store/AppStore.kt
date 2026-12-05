@@ -62,6 +62,7 @@ import model.FileListing
 import model.IntentSpec
 import model.SavedIntent
 import terminal.commands.EmulatorCommands
+import terminal.commands.PmCommands
 import terminal.commands.SimulationCommands
 import model.CustomButtonType
 import model.Macro
@@ -1130,6 +1131,29 @@ class AppStore(
         launch { terminal.uninstall(state.selectedPackage, state.selectedTargetsList) }
     }
 
+    fun onDisablePackageClick(packageName: String = state.selectedPackage) {
+        if (packageName == PACKAGE_NONE) return
+        launch { terminal.disablePackage(packageName, state.selectedTargetsList) }
+    }
+
+    fun onEnablePackageClick(packageName: String = state.selectedPackage) {
+        if (packageName == PACKAGE_NONE) return
+        launch { terminal.enablePackage(packageName, state.selectedTargetsList) }
+    }
+
+    fun onUninstallForUserClick() {
+        if (state.selectedPackage == PACKAGE_NONE) return
+        launch { terminal.uninstallPackageForUser(state.selectedPackage, state.selectedTargetsList) }
+    }
+
+    fun onRestorePackageClick() {
+        if (state.selectedPackage == PACKAGE_NONE) return
+        launch { terminal.restorePackage(state.selectedPackage, state.selectedTargetsList) }
+    }
+
+    fun onPlayStoreUpdatesBlocked(blocked: Boolean) {
+        if (blocked) onDisablePackageClick(PmCommands.PLAY_STORE_PACKAGE) else onEnablePackageClick(PmCommands.PLAY_STORE_PACKAGE)
+    }
 
     fun onLaunchEmulatorClick(emulatorName: String, params: RunEmulatorParams) {
         launch { terminal.launchEmulator(emulatorName, params) }

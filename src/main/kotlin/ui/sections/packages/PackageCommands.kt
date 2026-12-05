@@ -8,7 +8,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.AlertDialog
 import androidx.compose.material.Text
+import androidx.compose.material.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -16,6 +22,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.icons.TablerIcons
+import compose.icons.tablericons.ArrowBackUp
+import compose.icons.tablericons.Ban
+import compose.icons.tablericons.Check
 import compose.icons.tablericons.Download
 import compose.icons.tablericons.Eraser
 import compose.icons.tablericons.Folder
@@ -52,6 +61,7 @@ fun PackageCommands(
     val isPackageSelected = state.selectedPackage != AppStore.PACKAGE_NONE
     val isDeviceSelected = state.selectedTargetsList.isNotEmpty()
     val btn = Modifier.fillMaxWidth()
+    var confirm by remember { mutableStateOf<StateConfirm?>(null) }
 
     Column(
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -86,6 +96,46 @@ fun PackageCommands(
         ActionButton(stringResource(Res.string.install), TablerIcons.Download, { model.openFilePicker() }, btn)
         ActionButton(stringResource(Res.string.apk_path), TablerIcons.Folder, { model.onApkPath() }, btn, isPackageSelected && isDeviceSelected)
         ActionButton(stringResource(Res.string.uninstall), TablerIcons.Trash, { model.onUninstallClick() }, btn, isPackageSelected, danger = true)
+
+        GroupLabel("State")
+        ActionButton("Disable", TablerIcons.Ban, { model.onDisablePackageClick() }, btn, isPackageSelected)
+        ActionButton("Enable", TablerIcons.Check, { model.onEnablePackageClick() }, btn, isPackageSelected)
+        ActionButton("Remove (user 0)", TablerIcons.Trash, { confirm = StateConfirm.RemoveForUser }, btn, isPackageSelected, danger = true)
+        ActionButton("Restore", TablerIcons.ArrowBackUp, { model.onRestorePackageClick() }, btn, isPackageSelected)
+        HelpText("Remove keeps the APK on the system partition. Restore brings it back. Use the -u and -d list filters to find removed or disabled apps.")
+
+        GroupLabel("Play Store")
+        ActionButton("Block updates", TablerIcons.Ban, { confirm = StateConfirm.BlockPlayStore }, btn, isDeviceSelected, danger = true)
+        ActionButton("Unblock", TablerIcons.Check, { model.onPlayStoreUpdatesBlocked(false) }, btn, isDeviceSelected)
+        HelpText("Disables com.android.vending for user 0. This stops the Play Store entirely, not only auto-updates.")
+    }
+
+    confirm?.let { action ->
+        AlertDialog(
+            onDismissRequest = { confirm = null },
+            title = { Text(action.title) },
+            text = { Text(action.message(state.selectedPackage)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    when (action) {
+                        StateConfirm.RemoveForUser -> model.onUninstallForUserClick()
+                        StateConfirm.BlockPlayStore -> model.onPlayStoreUpdatesBlocked(true)
+                    }
+                    confirm = null
+                }) { Text("Confirm") }
+            },
+            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancel") } },
+        )
+    }
+}
+
+private enum class StateConfirm(val title: String) {
+    RemoveForUser("Remove for user 0?"),
+    BlockPlayStore("Block Play Store?");
+
+    fun message(pkg: String) = when (this) {
+        RemoveForUser -> "Runs pm uninstall --user 0 on $pkg. The app can be restored with Restore."
+        BlockPlayStore -> "This disables the Play Store for user 0, so no app can be installed or updated from it until you unblock."
     }
 }
 

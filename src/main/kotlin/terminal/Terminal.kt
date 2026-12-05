@@ -380,6 +380,22 @@ class Terminal(private val launcher: CommandLauncher) {
         )
     }
 
+    suspend fun disablePackage(selectedPackage: String, selectedTargetsList: List<String>) {
+        launcher.runAdbShell(selectedTargetsList, PmCommands.disableUser(selectedPackage), printResults = true)
+    }
+
+    suspend fun enablePackage(selectedPackage: String, selectedTargetsList: List<String>) {
+        launcher.runAdbShell(selectedTargetsList, PmCommands.enable(selectedPackage), printResults = true)
+    }
+
+    suspend fun uninstallPackageForUser(selectedPackage: String, selectedTargetsList: List<String>) {
+        launcher.runAdbShell(selectedTargetsList, PmCommands.uninstallForUser(selectedPackage), printResults = true)
+    }
+
+    suspend fun restorePackage(selectedPackage: String, selectedTargetsList: List<String>) {
+        launcher.runAdbShell(selectedTargetsList, PmCommands.installExisting(selectedPackage), printResults = true)
+    }
+
     suspend fun showHome(selectedTargetsList: List<String>) {
         launcher.runAdbShell(selectedTargetsList, AmCommands.getShowHome())
     }

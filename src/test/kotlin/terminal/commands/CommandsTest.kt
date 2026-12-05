@@ -231,4 +231,12 @@ class CommandsTest {
         assertEquals("rm -rf 'it'\\''s'", terminal.commands.FileCommands.delete("it's", null))
         assertEquals("run-as p cat '/a' > '/data/local/tmp/t'", terminal.commands.FileCommands.copyOut("/a", "/data/local/tmp/t", "p"))
     }
+
+    @Test
+    fun `package state commands target user 0`() {
+        assertEquals("pm disable-user --user 0 a.b", PmCommands.disableUser("a.b"))
+        assertEquals("pm enable a.b", PmCommands.enable("a.b"))
+        assertEquals("pm uninstall --user 0 a.b", PmCommands.uninstallForUser("a.b"))
+        assertEquals("pm install-existing a.b", PmCommands.installExisting("a.b"))
+    }
 }

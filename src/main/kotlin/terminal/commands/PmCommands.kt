@@ -51,4 +51,11 @@ object PmCommands {
     )
 
     fun getPackageList(selectedOption: String) = "pm list packages $selectedOption"
+
+    // App state
+    const val PLAY_STORE_PACKAGE = "com.android.vending"
+    fun disableUser(packageName: String) = "pm disable-user --user 0 $packageName"
+    fun enable(packageName: String) = "pm enable $packageName"
+    fun uninstallForUser(packageName: String) = "pm uninstall --user 0 $packageName"
+    fun installExisting(packageName: String) = "pm install-existing $packageName"
 }
