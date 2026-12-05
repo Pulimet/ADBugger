@@ -7,6 +7,7 @@ import terminal.process.Cmd
 import terminal.process.CommandResult
 import terminal.process.ProcessCreation
 import utils.PlatformX
+import utils.ShellQuote
 
 class CommandLauncher(private val cmd: Cmd) {
     private var adbPath: String by preference("adbPath", DefaultPath.getPlatformToolsDefaultPath())
@@ -23,7 +24,7 @@ class CommandLauncher(private val cmd: Cmd) {
         run(Commands.getDeviceList()).mapNotNull {
             // Skips headers, daemon messages and blank lines. Network serials look like 192.168.1.5:5555
             val serialAndType = it.trim().split("\\s+".toRegex())
-            if (serialAndType.size >= 2 && !it.startsWith("*") && !it.startsWith("List of devices")) {
+            if (serialAndType.size >= 2 && ShellQuote.isSafeSerial(serialAndType[0]) && !it.startsWith("*") && !it.startsWith("List of devices")) {
                 TargetInfo(serialAndType[0], serialAndType[1])
             } else {
                 null
@@ -44,13 +45,20 @@ class CommandLauncher(private val cmd: Cmd) {
     suspend fun stream(command: String, workDir: String?, onLine: (String) -> Unit) =
         cmd.stream(command, workDir, onLine)
 
-    suspend fun streamAdbShell(serial: String, command: String, onLine: (String) -> Unit) =
-        cmd.stream(cmd.joinPath(adbPath, "adb -s $serial shell ${quoteForHost(command)}"), null, onLine)
+    suspend fun streamAdbShell(serial: String, command: String, onLine: (String) -> Unit): Int {
+        if (rejectSerial(serial)) return -1
+        return cmd.stream(cmd.joinPath(adbPath, "adb -s $serial shell ${quoteForHost(command)}"), null, onLine)
+    }
+
+    private fun rejectSerial(serial: String): Boolean {
+        val bad = !ShellQuote.isSafeSerial(serial)
+        if (bad) log("Refusing to run a command for an invalid device serial")
+        return bad
+    }
 
     // Keeps pipes, && and quotes in the command for the device shell instead of the host shell
     private fun quoteForHost(command: String) =
-        if (PlatformX.isWindows) "\"${command.replace("\"", "\\\"")}\""
-        else "'${command.replace("'", "'\\''")}'"
+        if (PlatformX.isWindows) ShellQuote.windows(command) else ShellQuote.single(command)
 
     suspend fun runDetached(command: String, path: String = adbPath) = cmd.launchDetached(command, log, path)
 
@@ -89,6 +97,7 @@ class CommandLauncher(private val cmd: Cmd) {
         printResults: Boolean = false,
         timeoutSeconds: Long = ProcessCreation.DEFAULT_TIMEOUT_SECONDS
     ): List<String> {
+        if (rejectSerial(serial)) return emptyList()
         val commandToExecute = "adb -s $serial $command"
         // Long running commands log through Cmd so timeouts and partial output are visible
         val verbose = timeoutSeconds != ProcessCreation.DEFAULT_TIMEOUT_SECONDS
@@ -122,6 +131,7 @@ class CommandLauncher(private val cmd: Cmd) {
         command: String,
         printResults: Boolean = false
     ): List<String> {
+        if (rejectSerial(serial)) return emptyList()
         val commandToExecute = "adb -s $serial shell $command"
         log(commandToExecute)
         return cmd.execute(commandToExecute, null, adbPath).also { printResults(printResults, it) }
@@ -144,6 +154,7 @@ class CommandLauncher(private val cmd: Cmd) {
         command: String,
         timeoutSeconds: Long = ProcessCreation.DEFAULT_TIMEOUT_SECONDS,
     ): CommandResult {
+        if (rejectSerial(serial)) return CommandResult(-1, emptyList(), listOf("Invalid device serial"))
         val commandToExecute = "adb -s $serial $command"
         log(commandToExecute)
         return cmd.executeWithStatus(commandToExecute, adbPath, timeoutSeconds)

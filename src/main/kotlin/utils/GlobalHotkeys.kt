@@ -11,6 +11,7 @@ import java.util.logging.Logger
 class GlobalHotkeys(private val onTriggered: (Shortcut) -> Unit) : NativeKeyListener {
     @Volatile
     private var shortcuts: Set<Shortcut> = emptySet()
+    @Volatile
     private var started = false
 
     fun update(newShortcuts: Collection<Shortcut>, log: (String) -> Unit) {

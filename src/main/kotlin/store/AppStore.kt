@@ -76,6 +76,7 @@ import model.MacroCli
 import model.MacroComposition
 import model.MacroFile
 import model.MacroPlayOptions
+import model.MacroImportReview
 import model.MacroPrompt
 import model.moved
 import java.io.File
@@ -121,6 +122,9 @@ class AppStore(
         const val MIN_RECORDED_DELAY_MS = 100L
         const val MAX_SHELL_LINES = 5000
         const val MAX_SHELL_HISTORY = 100
+        const val MAX_LOG_LINES = 20_000
+        const val EXIT_TIMEOUT_MS = 2_000L
+        const val BACKUP_RETENTION_DAYS = 30L
     }
 
     val version = "1.2.0"
@@ -182,7 +186,7 @@ class AppStore(
     fun onAppExit() {
         hotkeys.stop()
         if (disconnectOnExit && model.WirelessTargets.count(state.targetsList.map { it.serial }) > 0) {
-            kotlinx.coroutines.runBlocking { terminal.disconnectAll() }
+            kotlinx.coroutines.runBlocking { kotlinx.coroutines.withTimeoutOrNull(EXIT_TIMEOUT_MS) { terminal.disconnectAll() } }
         }
     }
 
@@ -238,6 +242,7 @@ class AppStore(
         val isMacroRecordTouches: Boolean = false,
         val macroRunResults: List<MacroRunResult> = listOf(),
         val macroPrompt: MacroPrompt? = null,
+        val macroImportReview: MacroImportReview? = null,
         val macroSteps: List<MacroStep> = listOf(),
         val macros: List<Macro> = listOf(),
         val customButtons: List<CustomButton> = listOf(),
@@ -283,9 +288,7 @@ class AppStore(
     }
 
     private fun log(log: String) {
-        val newList = ArrayList(state.adbLogs)
-        newList.add(log)
-        setState { copy(adbLogs = newList) }
+        setState { copy(adbLogs = (adbLogs + log).takeLast(MAX_LOG_LINES)) }
     }
 
     // Macros
@@ -581,7 +584,7 @@ class AppStore(
             log("No shortcuts to export")
             return
         }
-        runCatching { File(path).writeText(ShortcutFile.encode(state.shortcuts)) }
+        runCatching { utils.SafeFiles.writeTextAtomic(File(path), ShortcutFile.encode(state.shortcuts)) }
             .onSuccess { log("Exported ${state.shortcuts.size} shortcut(s) to $path") }
             .onFailure { log("Shortcut export failed: ${it.message}") }
     }
@@ -633,7 +636,7 @@ class AppStore(
             log("No macros to export")
             return
         }
-        runCatching { File(path).writeText(MacroFile.encode(toExport)) }
+        runCatching { utils.SafeFiles.writeTextAtomic(File(path), MacroFile.encode(toExport)) }
             .onSuccess { log("Exported ${toExport.size} macro(s) to $path") }
             .onFailure { log("Macro export failed: ${it.message}") }
     }
@@ -644,6 +647,29 @@ class AppStore(
                 log("Macro import failed: ${it.message}")
                 return
             }
+        val hostSteps = imported.flatMap { macro -> macro.steps.filter { it is MacroStep.Local || it is MacroStep.Adb }.map { macro.name to it } }
+        if (hostSteps.isNotEmpty()) {
+            // Local and adb steps run on this computer, so the user must see them before they are saved
+            val lines = hostSteps.map { (name, step) ->
+                "$name: " + when (step) {
+                    is MacroStep.Local -> "computer: ${step.command}"
+                    is MacroStep.Adb -> "adb ${(step as MacroStep.Adb).args}"
+                    else -> ""
+                }
+            }
+            setState { copy(macroImportReview = MacroImportReview(path, imported, lines)) }
+            return
+        }
+        saveImportedMacros(imported, path)
+    }
+
+    fun confirmMacroImport(approved: Boolean) {
+        val review = state.macroImportReview ?: return
+        setState { copy(macroImportReview = null) }
+        if (approved) saveImportedMacros(review.macros, review.path) else log("Macro import cancelled")
+    }
+
+    private fun saveImportedMacros(imported: List<Macro>, path: String) {
         val saved = imported.count { macroStore.save(it) }
         if (saved < imported.size) log("${imported.size - saved} macro(s) skipped: too long or invalid name")
         log("Imported $saved macro(s) from $path (existing macros with the same name were replaced)")
@@ -1296,7 +1322,7 @@ class AppStore(
     }
 
     fun openReleasePage() {
-        val url = state.updateInfo?.url ?: UpdateChecker.RELEASES_PAGE
+        val url = state.updateInfo?.url?.takeIf(UpdateChecker::isTrustedReleaseUrl) ?: UpdateChecker.RELEASES_PAGE
         runCatching { Desktop.getDesktop().browse(URI.create(url)) }
     }
 
@@ -1676,6 +1702,7 @@ class AppStore(
         return if (matchResult != null) {
             val act = matchResult.groupValues[1]
             val cmp = matchResult.groupValues[2]
+            if (!utils.ShellQuote.isSafeComponent(act) || !utils.ShellQuote.isSafeComponent(cmp)) return null
             "adb shell am start -a '$act' -n '$cmp'"
         } else {
             null
@@ -1696,9 +1723,7 @@ class AppStore(
 
     private fun onNewLogcatLine(line: String) {
         detectCrash(line)
-        val newList = ArrayList(state.logcatLogs)
-        newList.add(line)
-        setState { copy(logcatLogs = newList) }
+        setState { copy(logcatLogs = (logcatLogs + line).takeLast(MAX_LOG_LINES)) }
     }
 
     /** A crash header names no app, so the notice waits for the `Process:` line right after it. */
@@ -2402,7 +2427,7 @@ class AppStore(
             return
         }
         val remote = FileEntry.join(state.files.path, entry.name)
-        val dir = File(filesDir, BugReport.safeName(serial)).also { it.mkdirs() }
+        val dir = utils.SafeFiles.privateDir(File(filesDir, BugReport.safeName(serial)))
         launch {
             val result = terminal.pullFile(serial, remote, File(dir, entry.name).absolutePath, filesPackage())
             log(if (result.isSuccess) "Pulled $remote to ${dir.absolutePath}" else "Cannot pull $remote: ${result.lines.firstOrNull().orEmpty()}")
@@ -2419,7 +2444,7 @@ class AppStore(
         if (!entry.isDirectory || state.folderPull.running) return
         val runAs = filesPackage()
         val remoteRoot = FileEntry.join(state.files.path, entry.name)
-        val localRoot = File(filesDir, BugReport.safeName(serial)).also { it.mkdirs() }
+        val localRoot = utils.SafeFiles.privateDir(File(filesDir, BugReport.safeName(serial)))
         setState { copy(folderPull = model.FolderPullState(running = true, remoteRoot = remoteRoot)) }
         folderPullJob = launch {
             var cancelled = false
@@ -2534,7 +2559,7 @@ class AppStore(
         }
     }
 
-    private fun appDataFolder(serial: String, pkg: String) = File(filesDir, "${BugReport.safeName(serial)}/$pkg").also { it.mkdirs() }
+    private fun appDataFolder(serial: String, pkg: String) = utils.SafeFiles.privateDir(File(filesDir, "${BugReport.safeName(serial)}/$pkg"))
 
     fun pullDatabase(name: String) {
         val data = state.appData.takeIf { it.serial.isNotEmpty() } ?: return
@@ -2557,7 +2582,7 @@ class AppStore(
 
     fun backupAppData() {
         val data = state.appData.takeIf { it.serial.isNotEmpty() } ?: return
-        val dir = File(appDataFolder(data.serial, data.packageName), "backups").also { it.mkdirs() }
+        val dir = utils.SafeFiles.privateDir(File(appDataFolder(data.serial, data.packageName), "backups")).also { utils.SafeFiles.purgeOlderThan(it, BACKUP_RETENTION_DAYS) }
         val file = File(dir, "${data.packageName}_${java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"))}.tar")
         launch {
             val result = terminal.backupApp(data.serial, data.packageName, file.absolutePath)
@@ -2624,9 +2649,9 @@ class AppStore(
             log("No performance samples to export")
             return
         }
-        val dir = File(filesDir, "performance").also { it.mkdirs() }
+        val dir = utils.SafeFiles.privateDir(File(filesDir, "performance"))
         val file = File(dir, "perf_${System.currentTimeMillis()}.csv")
-        file.writeText(PerfSample.csv(samples))
+        utils.SafeFiles.writeTextAtomic(file, PerfSample.csv(samples))
         log("Saved ${samples.size} samples to ${file.absolutePath}")
         folderOpener(dir)
     }

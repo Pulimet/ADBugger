@@ -5,7 +5,7 @@ object FileCommands {
     const val TEMP_DIR = "/data/local/tmp"
 
     /** Single quotes for the device shell. */
-    fun quote(value: String) = "'" + value.replace("'", "'\\''") + "'"
+    fun quote(value: String) = utils.ShellQuote.single(value)
 
     private fun prefix(runAs: String?) = if (runAs.isNullOrBlank()) "" else "run-as $runAs "
 

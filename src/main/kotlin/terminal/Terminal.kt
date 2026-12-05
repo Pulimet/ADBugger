@@ -68,7 +68,7 @@ class Terminal(private val launcher: CommandLauncher) {
     /** Saves a screenshot of each target to the gallery folder ([Gallery.SHELL_DIR]). */
     suspend fun takeSnapshot(selectedTargetsList: List<String>, stamp: Long = System.currentTimeMillis()) {
         val list = selectedTargetsList.ifEmpty { launcher.devicesInfo().map { it.serial } }
-        Gallery.dir().mkdirs()
+        utils.SafeFiles.privateDir(Gallery.dir())
         list.forEach {
             val remote = Gallery.fileName(it, stamp)
             launcher.runAdbShellCommand(it, "screencap -p /sdcard/$remote")
@@ -79,10 +79,10 @@ class Terminal(private val launcher: CommandLauncher) {
 
     /** Grabs one screenshot of [serial] into a temp file so a UI can show where taps will land. */
     suspend fun capturePreview(serial: String): java.io.File? {
-        val remote = "adbugger_preview.png"
+        val remote = "adbugger_preview_${java.util.UUID.randomUUID().toString().take(8)}.png"
         val local = java.io.File.createTempFile("adbugger_preview", ".png").apply { deleteOnExit() }
         launcher.runAdbShellCommand(serial, "screencap -p /sdcard/$remote")
-        launcher.runAdbCommand(serial, "pull /sdcard/$remote ${local.absolutePath}")
+        launcher.runAdbCommand(serial, "pull /sdcard/$remote ${utils.ShellQuote.host(local.absolutePath)}")
         launcher.runAdbShellCommand(serial, "rm /sdcard/$remote")
         return local.takeIf { it.length() > 0 } ?: run { local.delete(); null }
     }
@@ -654,8 +654,9 @@ class Terminal(private val launcher: CommandLauncher) {
         val launch = when {
             PlatformX.isWindows -> "start cmd /k \"$command\""
             os.contains("mac") ->
-                "osascript -e 'tell application \"Terminal\" to activate' -e 'tell application \"Terminal\" to do script \"$escaped\"'"
-            else -> "x-terminal-emulator -e sh -c '${command.replace("'", "'\\''")}; exec \$SHELL'"
+                "osascript -e 'tell application \"Terminal\" to activate' -e " +
+                    utils.ShellQuote.single("tell application \"Terminal\" to do script \"$escaped\"")
+            else -> "x-terminal-emulator -e sh -c " + utils.ShellQuote.single("$command; exec \$SHELL")
         }
         launcher.runDetached(launch, path = "")
     }

@@ -266,7 +266,7 @@ object MacroChecks {
     fun needsStartMark(steps: List<MacroStep>) =
         steps.any { it is MacroStep.Assert && it.condition == MacroStep.Condition.LOG }
 
-    fun quote(text: String) = "'${text.replace("'", "'\\''")}'"
+    fun quote(text: String) = utils.ShellQuote.single(text)
 
     /** Seconds the host waits for the script before giving up, a bit more than the device side timeout. */
     fun hostTimeoutSeconds(step: MacroStep): Long = when (step) {

@@ -963,6 +963,30 @@ class AppStoreTest {
     }
 
     @Test
+    fun `importing a macro with local steps waits for approval`() {
+        val file = kotlin.io.path.createTempFile().toFile()
+        file.writeText(model.MacroFile.encode(listOf(model.Macro("risky", listOf(model.MacroStep.Local("echo hi"))))))
+        store.importMacros(file.path)
+        assertTrue(store.state.macros.none { it.name == "risky" })
+        assertEquals(1, store.state.macroImportReview?.hostSteps?.size)
+        store.confirmMacroImport(true)
+        assertEquals(null, store.state.macroImportReview)
+        assertTrue(store.state.macros.any { it.name == "risky" })
+        store.deleteMacro("risky")
+        file.delete()
+    }
+
+    @Test
+    fun `cancelling a macro import saves nothing`() {
+        val file = kotlin.io.path.createTempFile().toFile()
+        file.writeText(model.MacroFile.encode(listOf(model.Macro("risky2", listOf(model.MacroStep.Local("echo hi"))))))
+        store.importMacros(file.path)
+        store.confirmMacroImport(false)
+        assertTrue(store.state.macros.none { it.name == "risky2" })
+        file.delete()
+    }
+
+    @Test
     fun `empty deep link is logged`() = run {
         selectTarget(); selectPackage()
         store.onOpenDeepLink("  ")

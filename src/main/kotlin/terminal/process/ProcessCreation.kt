@@ -9,6 +9,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 import utils.PlatformX
 import java.io.BufferedReader
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import kotlin.concurrent.thread
 import java.io.InputStreamReader
 import java.util.concurrent.TimeUnit
 
@@ -17,6 +20,7 @@ class ProcessCreation {
         const val DEFAULT_TIMEOUT_SECONDS = 5L
         const val INSTALL_TIMEOUT_SECONDS = 300L
         const val NETWORK_TIMEOUT_SECONDS = 30L
+        private const val READER_JOIN_MS = 1000L
     }
 
     fun createProcessAndWaitForResult(
@@ -25,12 +29,16 @@ class ProcessCreation {
         log: ((String) -> Unit)?,
         timeoutSeconds: Long = DEFAULT_TIMEOUT_SECONDS
     ): Process {
-        val processBuilder: ProcessBuilder = createProcessBuilder(joinPath(path, command))
-        val process = processBuilder.start()
+        val process = createProcessBuilder(joinPath(path, command)).start()
+        // Both pipes are drained while waiting, otherwise output over the pipe buffer (~64 KB) blocks the process until the timeout
+        val out = ByteArrayOutputStream()
+        val err = ByteArrayOutputStream()
+        val readers = listOf(drain(process.inputStream, out), drain(process.errorStream, err))
         try {
             if (!process.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
-                val partialOutput = readAvailable(process)
                 process.destroyForcibly()
+                readers.forEach { it.join(READER_JOIN_MS) }
+                val partialOutput = lines(out) + lines(err)
                 log?.invoke("Process timed out after $timeoutSeconds seconds")
                 if (partialOutput.isNotEmpty()) {
                     log?.invoke("Output before timeout:")
@@ -39,32 +47,39 @@ class ProcessCreation {
                 throw RuntimeException("Process timed out after $timeoutSeconds seconds")
             }
         } catch (e: InterruptedException) {
+            process.destroyForcibly()
             Thread.currentThread().interrupt()
+            throw RuntimeException("Process interrupted")
         }
-        return process
+        readers.forEach { it.join(READER_JOIN_MS) }
+        return FinishedProcess(process, out.toByteArray(), err.toByteArray())
     }
 
-    // Starts a long running process (like the emulator) without waiting for it or killing it
+    private fun drain(stream: InputStream, into: ByteArrayOutputStream) = thread(isDaemon = true, name = "process-reader") {
+        runCatching {
+            val buffer = ByteArray(8192)
+            while (true) {
+                val read = stream.read(buffer)
+                if (read < 0) break
+                synchronized(into) { into.write(buffer, 0, read) }
+            }
+        }
+    }
+
+    private fun lines(stream: ByteArrayOutputStream): List<String> =
+        synchronized(stream) { stream.toString(Charsets.UTF_8) }.lines().filter { it.isNotBlank() }
+
+    // Starts a long running process (like the emulator) that is meant to outlive this call, so it is not killed
     fun launchDetached(path: String, command: String) {
         val process = createProcessBuilder(joinPath(path, command)).apply {
             redirectErrorStream(true)
         }.start()
-        Thread {
+        thread(isDaemon = true, name = "detached-reader") {
             runCatching {
-                BufferedReader(InputStreamReader(process.inputStream)).use { r ->
-                    r.lineSequence().forEach { println(it) }
-                }
+                process.inputStream.bufferedReader().use { r -> r.forEachLine { } }
             }
-        }.apply { isDaemon = true }.start()
-    }
-
-    private fun readAvailable(process: Process): List<String> = runCatching {
-        listOf(process.inputStream, process.errorStream).flatMap { stream ->
-            val bytes = ByteArray(stream.available())
-            val read = stream.read(bytes)
-            if (read > 0) String(bytes, 0, read).lines().filter { it.isNotBlank() } else emptyList()
         }
-    }.getOrDefault(emptyList())
+    }
 
     suspend fun executeAndGetData(
         pathAndCommand: String,

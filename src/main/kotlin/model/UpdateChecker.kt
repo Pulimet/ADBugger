@@ -13,13 +13,21 @@ object UpdateChecker {
     const val BREW_COMMAND = "brew upgrade --cask Pulimet/tap/adbugger"
     private const val LATEST_API = "https://api.github.com/repos/Pulimet/ADBugger/releases/latest"
 
+    private val client: HttpClient by lazy { HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build() }
+
+    /** Only release pages of this project on github.com are ever opened in the browser. */
+    fun isTrustedReleaseUrl(url: String): Boolean = runCatching {
+        val uri = URI.create(url)
+        uri.scheme == "https" && uri.host == "github.com" && uri.userInfo == null && uri.port == -1 &&
+            uri.path.startsWith("/Pulimet/ADBugger/releases")
+    }.getOrDefault(false)
+
     /** Returns the newer release, or null when up to date, offline, or the response is unusable. */
     fun check(currentVersion: String): UpdateInfo? = runCatching {
         val request = HttpRequest.newBuilder(URI.create(LATEST_API))
             .header("Accept", "application/vnd.github+json")
             .timeout(Duration.ofSeconds(10))
             .build()
-        val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build()
         val response = client.send(request, HttpResponse.BodyHandlers.ofString())
         if (response.statusCode() == 200) parse(response.body(), currentVersion) else null
     }.getOrNull()
@@ -30,7 +38,7 @@ object UpdateChecker {
         val latest = tag.removePrefix("v")
         if (!isNewer(latest, currentVersion)) return null
         val url = Regex("\"html_url\"\\s*:\\s*\"(https://github\\.com/[^\"]*/releases/tag/[^\"]+)\"")
-            .find(json)?.groupValues?.get(1) ?: RELEASES_PAGE
+            .find(json)?.groupValues?.get(1) ?.takeIf(::isTrustedReleaseUrl) ?: RELEASES_PAGE
         return UpdateInfo(latest, url)
     }
 

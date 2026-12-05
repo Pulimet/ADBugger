@@ -1,6 +1,7 @@
 package terminal.process
 
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -16,8 +17,9 @@ import kotlin.concurrent.thread
  * Output of each command is read until a marker line that also reports the exit code and working directory.
  */
 class ShellSession(startDir: String, val loadsProfile: Boolean) {
-    private val isZsh = ProcessBuilder("sh", "-c", "command -v zsh").start().let {
-        it.waitFor() == 0
+    private val isZsh = ProcessBuilder("sh", "-c", "command -v zsh").redirectErrorStream(true).start().let {
+        it.inputStream.close()
+        it.waitFor(ZSH_CHECK_TIMEOUT_S, java.util.concurrent.TimeUnit.SECONDS) && it.exitValue() == 0
     }
     private val mutex = Mutex()
     private val process: Process = ProcessBuilder(if (isZsh) "zsh" else "sh")
@@ -25,7 +27,7 @@ class ShellSession(startDir: String, val loadsProfile: Boolean) {
         .redirectErrorStream(true)
         .start()
     private val writer: BufferedWriter = process.outputStream.bufferedWriter()
-    private val lines = Channel<String>(Channel.UNLIMITED)
+    private val lines = Channel<String>(MAX_BUFFERED_LINES, BufferOverflow.DROP_OLDEST)
     private var profilePending = loadsProfile && isZsh
 
     @Volatile
@@ -89,6 +91,8 @@ class ShellSession(startDir: String, val loadsProfile: Boolean) {
 
     private companion object {
         const val DRAIN_TIMEOUT_MS = 3000L
+        const val ZSH_CHECK_TIMEOUT_S = 5L
+        const val MAX_BUFFERED_LINES = 50_000
         const val PROFILE_LOADER = "[ -f ~/.zprofile ] && . ~/.zprofile; [ -f ~/.zshrc ] && . ~/.zshrc; "
     }
 }

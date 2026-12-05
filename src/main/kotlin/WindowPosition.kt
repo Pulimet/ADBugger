@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.FrameWindowScope
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowState
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -19,7 +20,16 @@ var height: Float by preference("WindowHeight", 800f)
 var x: Float by preference("WindowX", 0f)
 var y: Float by preference("WindowY", 0f)
 
-fun getPosition() = if (x != 0f && y != 0f) {
+// The saved spot can be off screen after a monitor was unplugged
+private fun isOnScreen(px: Float, py: Float): Boolean = runCatching {
+    java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().screenDevices.any {
+        it.defaultConfiguration.bounds.contains(px.toInt() + VISIBLE_MARGIN, py.toInt() + VISIBLE_MARGIN)
+    }
+}.getOrDefault(true)
+
+private const val VISIBLE_MARGIN = 40
+
+fun getPosition() = if (x != 0f && y != 0f && isOnScreen(x, y)) {
     WindowPosition(x.dp, y.dp)
 } else {
     WindowPosition(alignment = Alignment.Center)
@@ -30,11 +40,14 @@ fun getSize() = DpSize(width.dp, height.dp)
 @Composable
 fun WindowPosition(windowState: WindowState) {
     LaunchedEffect(windowState) {
-        snapshotFlow { windowState.size }.onEach(::onWindowResize).launchIn(this)
-        snapshotFlow { windowState.position }.filter { it.isSpecified }.onEach(::onWindowRelocate)
-            .launchIn(this)
+        // Saved once the window stops moving, not on every frame of a drag or resize
+        snapshotFlow { windowState.size }.debounce(SAVE_DEBOUNCE_MS).onEach(::onWindowResize).launchIn(this)
+        snapshotFlow { windowState.position }.filter { it.isSpecified }.debounce(SAVE_DEBOUNCE_MS)
+            .onEach(::onWindowRelocate).launchIn(this)
     }
 }
+
+private const val SAVE_DEBOUNCE_MS = 500L
 
 private fun onWindowResize(size: DpSize) {
     width = size.width.value

@@ -30,4 +30,12 @@ class UpdateCheckerTest {
         assertNull(UpdateChecker.parse(release("v1.0.13", prerelease = true), "1.0.12"))
         assertNull(UpdateChecker.parse("{}", "1.0.12"))
     }
+
+    @Test
+    fun `only project release pages are trusted`() {
+        assertTrue(UpdateChecker.isTrustedReleaseUrl("https://github.com/Pulimet/ADBugger/releases/tag/v1.2.3"))
+        assertFalse(UpdateChecker.isTrustedReleaseUrl("https://github.com.evil.com/Pulimet/ADBugger/releases/tag/v1"))
+        assertFalse(UpdateChecker.isTrustedReleaseUrl("https://github.com/other/repo/releases/tag/v1"))
+        assertFalse(UpdateChecker.isTrustedReleaseUrl("http://github.com/Pulimet/ADBugger/releases/tag/v1"))
+    }
 }

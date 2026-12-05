@@ -162,7 +162,7 @@ fun LogPanel(
                         state = listState,
                         modifier = Modifier.fillMaxSize().padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp)
                     ) {
-                        itemsIndexed(filtered) { _, line -> LogLine(line, query, lineColor(line), lineMarked(line)) { lineCopyText(lines, line) } }
+                        itemsIndexed(filtered, key = { index, _ -> index }) { _, line -> LogLine(line, query, lineColor(line), lineMarked(line)) { lineCopyText(lines, line) } }
                     }
                     VerticalScrollbar(
                         modifier = Modifier.align(Alignment.CenterEnd).padding(vertical = 4.dp, horizontal = 2.dp),

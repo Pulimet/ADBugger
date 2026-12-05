@@ -41,4 +41,7 @@ data class MacroPlayOptions(val repeat: Int = 1, val speed: Float = 1f) {
 }
 
 /** Asks for the `${text:Label}` values of [steps] before they are played. */
+/** Imported macros with steps that run on this computer, waiting for the user to approve them. */
+data class MacroImportReview(val path: String, val macros: List<Macro>, val hostSteps: List<String>)
+
 data class MacroPrompt(val steps: List<MacroStep>, val labels: List<String>)

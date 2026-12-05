@@ -72,6 +72,7 @@ import compose.icons.tablericons.Trash
 import compose.icons.tablericons.X
 import model.Macro
 import model.MacroPlayOptions
+import model.MacroImportReview
 import model.MacroPrompt
 import model.MacroRunResult
 import model.MacroRunStatus
@@ -129,6 +130,7 @@ fun MacrosPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
     }
 
     model.state.macroPrompt?.let { prompt -> MacroPromptDialog(prompt, model::answerMacroPrompt) }
+    model.state.macroImportReview?.let { review -> MacroImportDialog(review, model::confirmMacroImport) }
 
     dialogMode?.let { mode ->
         val exporting = mode == AwtFileDialog.SAVE
@@ -143,6 +145,23 @@ fun MacrosPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
             }
         }
     }
+}
+
+@Composable
+private fun MacroImportDialog(review: MacroImportReview, onAnswer: (Boolean) -> Unit) {
+    AlertDialog(
+        onDismissRequest = { onAnswer(false) },
+        title = { Text("Import macros that run on this computer?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Only import files you trust. These steps will run with your user permissions:")
+                review.hostSteps.take(10).forEach { Text(it, maxLines = 2) }
+                if (review.hostSteps.size > 10) Text("... and ${review.hostSteps.size - 10} more")
+            }
+        },
+        confirmButton = { TextButton(onClick = { onAnswer(true) }) { Text("Import") } },
+        dismissButton = { TextButton(onClick = { onAnswer(false) }) { Text("Cancel") } },
+    )
 }
 
 @Composable
