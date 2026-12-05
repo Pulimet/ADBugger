@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.2.2 (2026-12-05)
+
+- Fix: the packaged 1.2.1 app failed to start (VerifyError in AppStore) because ProGuard rewrote the store interface hierarchy. The store classes are now kept as is.
+
 ## 1.2.1 (2026-12-05)
 
 - Volume: sliders use each stream's real range (Read fetches it from the device) instead of a fixed 0-25, so Ring and Alarm no longer fail with out-of-range values.

@@ -7,7 +7,7 @@ plugins {
     jacoco
 }
 
-val appVersion = "1.2.1"
+val appVersion = "1.2.2"
 
 group = "net.alexandroid.adbugger"
 version = appVersion

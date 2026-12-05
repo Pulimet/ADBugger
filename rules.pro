@@ -89,3 +89,5 @@
 # Ignore warnings and Don't obfuscate for now
 -dontobfuscate
 -ignorewarnings
+# Keep the store interface hierarchy; ProGuard otherwise rewrites AppStore's interfaces and breaks default-method bridges (VerifyError at launch)
+-keep class store.** { *; }
