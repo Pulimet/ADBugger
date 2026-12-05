@@ -347,4 +347,15 @@ class CommandsTest {
         assertEquals("am broadcast -n 'a/.B'", AmCommands.startComponent(model.ComponentKind.RECEIVER, "a/.B"))
         assertNull(AmCommands.startComponent(model.ComponentKind.PROVIDER, "a/.B"))
     }
+
+    @Test
+    fun `telephony commands escape and validate`() {
+        assertEquals("+15551234567", TelephonyCommands.normalizeNumber(" +1 (555) 123-4567 "))
+        assertNull(TelephonyCommands.normalizeNumber("123; reboot"))
+        assertNull(TelephonyCommands.normalizeNumber("12"))
+        assertEquals("am start -a android.intent.action.CALL -d tel:555", TelephonyCommands.call("555"))
+        assertTrue(TelephonyCommands.addContact("O'Neil", "555").contains("-e name 'O'\\''Neil'"))
+        assertTrue(TelephonyCommands.composeSms("555", "hi; rm -rf /").contains("--es sms_body 'hi; rm -rf /'"))
+        assertEquals("pm clear com.android.providers.telephony", TelephonyCommands.clearMessages())
+    }
 }

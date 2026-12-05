@@ -1951,6 +1951,11 @@ class AppStore(
         runShellShowing(command)
     }
 
+    fun telephony(command: String?, invalid: String) {
+        if (command == null) { log(invalid); return }
+        runShellShowing(command)
+    }
+
     fun startHotspot(ssid: String, security: String, passphrase: String) {
         NetworkStatus.validateHotspot(ssid, security, passphrase)?.let { log(it); return }
         runShellShowing(CmdCommands.startSoftAp(ssid.trim(), security, passphrase))

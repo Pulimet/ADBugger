@@ -63,7 +63,7 @@ fun DeviceControlsPage(modifier: Modifier = Modifier) {
     CardX(modifier = modifier) {
         Column(modifier = Modifier.padding(Dimensions.cardPadding)) {
             Tabs(
-                listOf("Display", "Connectivity", "System", "Settings"),
+                listOf("Display", "Connectivity", "System", "Settings", "Telephony"),
                 saveSelectedTabKey = "deviceControlsTab"
             ) {
                 when (it) {
@@ -71,6 +71,7 @@ fun DeviceControlsPage(modifier: Modifier = Modifier) {
                     1 -> ConnectivityTab()
                     2 -> SystemTab()
                     3 -> SettingsBrowserTab()
+                    4 -> TelephonyTab()
                 }
             }
         }
