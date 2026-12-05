@@ -393,4 +393,15 @@ class CommandsTest {
         assertEquals("2 sensors: Accel, Gyro", model.SensorSummary.parse(listOf("0x00000001) Accel | Vendor | ver", "0x00000002) Gyro | V")))
         assertEquals("No sensor list available", model.SensorSummary.parse(listOf("x")))
     }
+
+    @Test
+    fun `folder pull summary and remote time`() {
+        val state = model.FolderPullState(done = 5, total = 6, skipped = 2, failed = 1)
+        assertEquals("Done: 2 pulled, 2 skipped, 1 failed of 6 files", model.FolderPull.summary(state, false))
+        assertTrue(model.FolderPull.summary(state, true).startsWith("Cancelled: "))
+        assertEquals(java.io.File("/tmp/pull/root/x"), model.FolderPull.localFile(java.io.File("/tmp/pull"), "/", "/x"))
+        val bad = model.FileEntry("a", false, false, 1, "garbage", "-rw")
+        assertEquals(null, model.FolderPull.remoteMillis(bad))
+        assertTrue(model.FolderPull.remoteMillis(bad.copy(modified = "2024-01-02 03:04"))!! > 0)
+    }
 }

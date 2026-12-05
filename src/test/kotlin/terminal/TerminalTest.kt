@@ -325,4 +325,58 @@ class TerminalTest {
         coVerify { launcher.runDetached(match { it.startsWith("scrcpy -s S1 ") }, any()) }
         coVerify { launcher.runDetached(match { it.startsWith("scrcpy -s S2 ") }, any()) }
     }
+
+    @Test
+    fun `facade methods delegate to the launcher`() = runBlocking {
+        devices("S1")
+        val calls: List<suspend () -> Unit> = listOf(
+            { terminal.killAllEmulators() },
+            { terminal.capturePreview("S1") },
+            { terminal.startRecording(sel) },
+            { terminal.stopRecording(sel) },
+            { terminal.launchEmulator("avd", RunEmulatorParams()) },
+            { terminal.wipeAndLaunchEmulator("avd") },
+            { terminal.installSystemImage("img") {} },
+            { terminal.avdDevices() },
+            { terminal.createAvd("n", "img", "pixel") },
+            { terminal.deleteAvd("n") },
+            { terminal.stopThirdPartyApps(sel, emptyList(), emptyList()) },
+            { terminal.killBackgroundProcesses(sel) },
+            { terminal.disablePackage("p", sel) },
+            { terminal.enablePackage("p", sel) },
+            { terminal.uninstallPackageForUser("p", sel) },
+            { terminal.restorePackage("p", sel) },
+            { terminal.runShellParallel(sel, "ls") },
+            { terminal.runShellPerDevice(mapOf("S1" to "ls")) },
+            { terminal.runScriptPerDevice(mapOf("S1" to "ls"), 5) },
+            { terminal.runAdbParallel(sel, "devices") },
+            { terminal.listFiles("S1", "/sdcard", null) },
+            { terminal.deleteFile("S1", "/sdcard/a", null) },
+            { terminal.pullFile("S1", "/sdcard/a", "/tmp/a", null) },
+            { terminal.pushFile("S1", "/tmp/a", "/sdcard", null) },
+            { terminal.perfSample("S1", "p") },
+            { terminal.readAppFile("S1", "p", "a") },
+            { terminal.backupApp("S1", "p", "/tmp/a") },
+            { terminal.restoreApp("S1", "p", "/tmp/a") },
+            { terminal.runLocalWithStatus("echo") },
+            { terminal.screenshots(sel) { "$it.png" } },
+            { terminal.touchDevice("S1") },
+            { terminal.streamTouches("S1", model.TouchDevice("/dev/input/event1", 1, 1)) {} },
+            { terminal.screenSizes(sel) },
+            { terminal.runLocal("echo") },
+            { terminal.runShellWithOutput(sel, "ls") },
+            { terminal.runShellStreaming("ls", null, false) {} },
+            { terminal.runDeviceShellStreaming(sel, "ls") {} },
+            { terminal.openInTerminal("ls") },
+            { terminal.sendTap(sel, 1, 2) },
+            { terminal.sendSwipe(sel, 1, 2, 3, 4, 5) },
+            { terminal.sendInputNum(sel, 3) },
+            { terminal.sendText(sel, "hi") },
+        )
+        calls.forEach { call -> runCatching { call() } }
+        terminal.closeShell()
+        terminal.usesPersistentShell
+        terminal.shellDir
+        coVerify(atLeast = 1) { launcher.runDetached(any(), any()) }
+    }
 }

@@ -38,4 +38,25 @@ class UpdateCheckerTest {
         assertFalse(UpdateChecker.isTrustedReleaseUrl("https://github.com/other/repo/releases/tag/v1"))
         assertFalse(UpdateChecker.isTrustedReleaseUrl("http://github.com/Pulimet/ADBugger/releases/tag/v1"))
     }
+
+    @Test
+    fun `falls back to the releases page for untrusted urls`() {
+        val json = """{"tag_name":"v2.0.0","html_url":"https://evil.com/Pulimet/ADBugger/releases/tag/v2.0.0"}"""
+        assertEquals(UpdateInfo("2.0.0", UpdateChecker.RELEASES_PAGE), UpdateChecker.parse(json, "1.0.0"))
+        assertEquals(UpdateInfo("2.0.0", UpdateChecker.RELEASES_PAGE), UpdateChecker.parse("""{"tag_name":"2.0.0"}""", "1.0.0"))
+    }
+
+    @Test
+    fun `version compare handles suffixes and unparsable current versions`() {
+        assertTrue(UpdateChecker.isNewer("v1.0.1", "1.0.0-beta"))
+        assertFalse(UpdateChecker.isNewer("1.0.1", "dev"))
+        assertFalse(UpdateChecker.isNewer("1.0.0", "1.0"))
+    }
+
+    @Test
+    fun `malformed urls are not trusted`() {
+        assertFalse(UpdateChecker.isTrustedReleaseUrl("not a url"))
+        assertFalse(UpdateChecker.isTrustedReleaseUrl("https://user@github.com/Pulimet/ADBugger/releases"))
+        assertFalse(UpdateChecker.isTrustedReleaseUrl("https://github.com:8443/Pulimet/ADBugger/releases"))
+    }
 }

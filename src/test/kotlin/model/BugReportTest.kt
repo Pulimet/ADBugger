@@ -32,4 +32,24 @@ class BugReportTest {
         val read = generateSequence { zip.nextEntry }.associate { it.name to String(zip.readBytes()) }
         assertEquals(mapOf("a.txt" to "one", "b.txt" to "x\ny"), read)
     }
+
+    @Test
+    fun `zip can stream files and write to a file`() {
+        val dir = kotlin.io.path.createTempDirectory().toFile()
+        val big = java.io.File(dir, "rec.mp4").apply { writeText("video") }
+        val zipFile = java.io.File(dir, "out.zip")
+        BugReport.write(zipFile, mapOf("a.txt" to "one".toByteArray()), mapOf("rec.mp4" to big))
+        val zip = ZipInputStream(ByteArrayInputStream(zipFile.readBytes()))
+        val read = generateSequence { zip.nextEntry }.associate { it.name to String(zip.readBytes()) }
+        assertEquals(mapOf("a.txt" to "one", "rec.mp4" to "video"), read)
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `last lines defaults to the log limit and names are truncated`() {
+        val lines = List(BugReport.LOG_LINES + 5) { "l$it" }
+        assertEquals(BugReport.LOG_LINES, BugReport.lastLines(lines).size)
+        assertEquals(40, BugReport.safeName("a".repeat(60)).length)
+        assertEquals("a_b", BugReport.safeName("a b"))
+    }
 }

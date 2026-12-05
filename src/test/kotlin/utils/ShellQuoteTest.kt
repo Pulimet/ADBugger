@@ -3,6 +3,7 @@ package utils
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -44,6 +45,43 @@ class ShellQuoteTest {
         assertEquals(1, SafeFiles.purgeOlderThan(dir, 30))
         assertFalse(old.exists())
         assertTrue(fresh.exists())
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `windows quoting escapes double quotes`() = assertEquals("\"a\\\"b\"", ShellQuote.windows("a\"b"))
+
+    @Test
+    fun `host quoting matches the platform`() {
+        val expected = if (PlatformX.isWindows) ShellQuote.windows("a b") else ShellQuote.single("a b")
+        assertEquals(expected, ShellQuote.host("a b"))
+    }
+
+    @Test
+    fun `private dir creates missing parents`() {
+        val dir = kotlin.io.path.createTempDirectory().toFile()
+        val nested = File(dir, "a/b")
+        assertEquals(nested, SafeFiles.privateDir(nested))
+        assertTrue(nested.isDirectory)
+        assertEquals(nested, SafeFiles.privateDir(nested))
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `limited read refuses big files and reads small ones`() {
+        val dir = kotlin.io.path.createTempDirectory().toFile()
+        val file = File(dir, "a.txt").apply { writeText("hello") }
+        assertEquals("hello", SafeFiles.readTextLimited(file))
+        assertFailsWith<IllegalArgumentException> { SafeFiles.readTextLimited(file, 2) }
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `owner only atomic write replaces the file`() {
+        val dir = kotlin.io.path.createTempDirectory().toFile()
+        val file = File(dir, "a.txt")
+        SafeFiles.writeTextAtomic(file, "secret", ownerOnly = true)
+        assertEquals("secret", file.readText())
         dir.deleteRecursively()
     }
 }

@@ -373,4 +373,100 @@ class MacroTest {
         assertEquals(listOf("a", "c", "b"), listOf("a", "b", "c").moved(2, 1))
         assertEquals(listOf("a", "b"), listOf("a", "b").moved(0, 5))
     }
+
+    private val allSteps = listOf(
+        MacroStep.Command("input keyevent 4"),
+        MacroStep.Delay(300),
+        MacroStep.Tap(5000, 2500),
+        MacroStep.Swipe(5000, 8000, 5000, 2000, 300),
+        MacroStep.Adb("install a.apk"),
+        MacroStep.Local("ls"),
+        MacroStep.LaunchApp("com.example.app"),
+        MacroStep.StopApp("com.example.app"),
+        MacroStep.Screenshot("shot"),
+        MacroStep.Wait(MacroStep.Condition.ACTIVITY, ".Main", 20),
+        MacroStep.Wait(MacroStep.Condition.LOG, "ok"),
+        MacroStep.Wait(MacroStep.Condition.UI, "Login", 5),
+        MacroStep.Assert(MacroStep.Condition.ACTIVITY, ".Main"),
+        MacroStep.Assert(MacroStep.Condition.LOG, "FATAL"),
+        MacroStep.Assert(MacroStep.Condition.UI, "Home"),
+        MacroStep.RunMacro("other"),
+    )
+
+    @Test
+    fun `every step type round trips and has a label`() {
+        allSteps.forEach { step ->
+            assertEquals(step, MacroStep.decode(step.encode()), step.label())
+            assertEquals(step, step.type.create(step.editText()), step.label())
+            assertEquals(step, step.withEditText(step.editText()))
+            assertTrue(step.label().isNotBlank())
+        }
+        assertEquals(MacroStepType.entries.toSet(), allSteps.map { it.type }.toSet())
+    }
+
+    @Test
+    fun `labels describe the step`() {
+        assertEquals("Wait 300 ms", MacroStep.Delay(300).label())
+        assertEquals("Tap 50%, 25%", MacroStep.Tap(5000, 2500).label())
+        assertEquals("Screenshot", MacroStep.Screenshot().label())
+        assertEquals("Wait for activity .Main (up to 20 s)", allSteps[9].label())
+        assertEquals("Check no log /FATAL/ since the start", allSteps[13].label())
+        assertEquals("Run macro \"other\"", allSteps[15].label())
+    }
+
+    @Test
+    fun `map text and texts cover free text steps`() {
+        assertEquals(
+            listOf("input keyevent 4", "install a.apk", "ls", "com.example.app", "com.example.app", "shot", ".Main", "ok", "Login", ".Main", "FATAL", "Home"),
+            allSteps.flatMap { it.texts },
+        )
+        val upper = allSteps.map { it.mapText(String::uppercase) }
+        assertEquals(MacroStep.Command("INPUT KEYEVENT 4"), upper[0])
+        assertEquals(allSteps[1], upper[1])
+        assertEquals(allSteps[15], upper[15])
+        assertEquals(MacroStep.Screenshot("SHOT"), upper[8])
+    }
+
+    @Test
+    fun `shell commands depend on the screen`() {
+        val screen = ScreenSize(1000, 2000)
+        assertEquals("input tap 500 500", allSteps[2].shellCommand(screen))
+        assertEquals("input swipe 500 1600 500 400 300", allSteps[3].shellCommand(screen))
+        assertNull(allSteps[2].shellCommand(null))
+        assertEquals("am force-stop com.example.app", allSteps[7].shellCommand(null))
+        assertTrue(allSteps[6].shellCommand(null)!!.startsWith("monkey -p com.example.app"))
+        assertNull(allSteps[1].shellCommand(screen))
+        assertTrue(allSteps[2].needsScreen)
+        assertFalse(allSteps[0].needsScreen)
+        assertFalse(allSteps[1].runsOnDevice)
+        assertFalse(allSteps[5].runsOnDevice)
+        assertTrue(allSteps[0].runsOnDevice)
+    }
+
+    @Test
+    fun `invalid step text is rejected`() {
+        assertNull(MacroStep.decode("unknown:x"))
+        assertNull(MacroStep.decode("cmd:  "))
+        assertNull(MacroStep.decode("delay:-1"))
+        assertNull(MacroStep.decode("tap:50"))
+        assertNull(MacroStep.decode("tap:50,100"))
+        assertNull(MacroStep.decode("swipe:1,2,3,4,0"))
+        assertNull(MacroStep.decode("waitUi:@5s"))
+        assertNull(MacroStepType.DELAY.create("0"))
+        assertEquals(MacroStep.Wait(MacroStep.Condition.UI, "ok", 7), MacroStep.decode("waitUi:ok @7s"))
+    }
+
+    @Test
+    fun `screen size parsing, fractions and helpers`() {
+        assertEquals(ScreenSize(1080, 2400), ScreenSize.parse(listOf("Physical size: 1080x2340", "Override size: 1080x2400")))
+        assertNull(ScreenSize.parse(listOf("nothing")))
+        assertNull(ScreenSize.parse(listOf("0x0")))
+        assertEquals(0, MacroStep.fraction(-5, 100))
+        assertEquals(9999, MacroStep.fraction(500, 100))
+        assertEquals("a_b", MacroStep.safeName("a b"))
+        assertEquals("macro_dev_1.png", MacroStep.Screenshot().fileName("dev", 1))
+        assertEquals(listOf(1, 3, 2), listOf(1, 2, 3).moved(1, 2))
+        assertEquals(listOf(1, 2, 3), listOf(1, 2, 3).moved(5, 0))
+        assertTrue(Macro("m", allSteps.take(2)).toCliCommand().isNotBlank())
+    }
 }
