@@ -153,8 +153,10 @@ class ProcessCreation {
     fun getEnvironmentVariables(): Map<String, String> = createProcessBuilder().environment()
 
 
-    private fun createProcessBuilder(pathAndCommand: String = "") = if (PlatformX.isWindows) {
-        ProcessBuilder("cmd", "/c", pathAndCommand)
+    private fun createProcessBuilder(pathAndCommand: String = "") = createProcessBuilder(pathAndCommand, PlatformX.isWindows)
+
+    internal fun createProcessBuilder(pathAndCommand: String, windows: Boolean) = if (windows) {
+        ShellWords.adbArgvWindows(pathAndCommand)?.let { ProcessBuilder(it) } ?: ProcessBuilder("cmd", "/c", pathAndCommand)
     } else {
         ShellWords.adbArgv(pathAndCommand)?.let { ProcessBuilder(it) } ?: ProcessBuilder("sh", "-c", pathAndCommand)
     }.apply {
@@ -162,4 +164,3 @@ class ProcessCreation {
         redirectError(ProcessBuilder.Redirect.PIPE)
     }
 }
-

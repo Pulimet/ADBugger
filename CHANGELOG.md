@@ -6,6 +6,7 @@
 - Local data: settings, macros, buttons and shortcuts are stored in `~/.adbugger/preferences.properties` (owner-only, written atomically) instead of the OS preference store. Existing data is migrated once on first launch. Exports, screenshots and backups use private folders, and backups older than 30 days are removed. Macros are stored as plain text. Macros, buttons and links are no longer limited to 8 KB each.
 - Performance: Logcat and ADB logs are capped at 20,000 lines, log lists use stable keys, process output is drained while waiting (no pipe deadlocks), shell output is bounded, and window size and position saves are debounced and clamped to visible screens.
 - Reliability: quitting no longer hangs when a device is slow to disconnect, and interrupted commands stop their process. Temp file names on the device are randomized.
+- Windows: adb commands without shell syntax run without `cmd /c`.
 - Logs: Ctrl/Cmd+F focuses the search box of a log panel.
 - macOS: removed the unneeded `allow-dyld-environment-variables` entitlement.
 - Shortcuts: global shortcut callbacks now run on the UI thread. The Macros page notes that macros are stored as plain text.

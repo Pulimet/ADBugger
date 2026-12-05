@@ -62,4 +62,31 @@ object ShellWords {
         if (inWord) words += current.toString()
         return words
     }
+
+    private const val WINDOWS_META = "|&<>^%!()\n\r"
+
+    /** Like [adbArgv] for cmd.exe: double quotes group words, backslashes are path separators, cmd metacharacters return null. */
+    fun adbArgvWindows(command: String): List<String>? {
+        val words = mutableListOf<String>()
+        val current = StringBuilder()
+        var inWord = false
+        var quoted = false
+        for (c in command) {
+            when {
+                c == '"' -> { quoted = !quoted; inWord = true }
+                quoted -> current.append(c)
+                c == ' ' || c == '\t' -> {
+                    if (inWord) words += current.toString()
+                    current.clear()
+                    inWord = false
+                }
+                c in WINDOWS_META -> return null
+                else -> { current.append(c); inWord = true }
+            }
+        }
+        if (quoted) return null
+        if (inWord) words += current.toString()
+        val name = words.firstOrNull()?.substringAfterLast('\\')?.substringAfterLast('/')?.lowercase()
+        return if (name == "adb" || name == "adb.exe") words else null
+    }
 }

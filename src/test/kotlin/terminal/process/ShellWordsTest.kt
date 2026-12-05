@@ -25,4 +25,22 @@ class ShellWordsTest {
 
     @Test
     fun `non adb commands are left to the shell`() = assertNull(ShellWords.adbArgv("echo hi"))
+
+    @Test
+    fun `windows adb commands run without cmd`() {
+        assertEquals(
+            listOf("C:\\Program Files\\platform-tools\\adb.exe", "-s", "emu", "shell", "ls"),
+            ShellWords.adbArgvWindows("\"C:\\Program Files\\platform-tools\\adb.exe\" -s emu shell ls")
+        )
+        assertNull(ShellWords.adbArgvWindows("adb shell dir & calc"))
+        assertNull(ShellWords.adbArgvWindows("adb shell echo %PATH%"))
+        assertNull(ShellWords.adbArgvWindows("echo hi"))
+    }
+
+    @Test
+    fun `process builder picks argv or cmd on windows`() {
+        val creation = ProcessCreation()
+        assertEquals(listOf("adb", "devices"), creation.createProcessBuilder("adb devices", true).command())
+        assertEquals(listOf("cmd", "/c", "dir | find x"), creation.createProcessBuilder("dir | find x", true).command())
+    }
 }
