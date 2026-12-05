@@ -640,122 +640,59 @@ class Terminal(private val launcher: CommandLauncher) {
         launcher.runAdbShell(selectedTarget, InputCommands.sendInputCommand((num + 7)))
     }
 
-    suspend fun removeAllPermissions(selectedTarget: List<String>, selectedPackage: String) {
-        launcher.runAdbShell(
-            selectedTarget,
-            PmCommands.getRevokeAllPermissions(selectedPackage)
-        )
-    }
+    private val settings = DeviceSettingsTerminal(launcher)
 
-    suspend fun addPermission(
-        selectedTarget: List<String>,
+    suspend fun removeAllPermissions(selectedTarget: List<String>, selectedPackage: String) = settings.removeAllPermissions(selectedTarget, selectedPackage)
+
+    suspend fun addPermission(selectedTarget: List<String>,
         permission: String,
-        selectedPackage: String
-    ) {
-        launcher.runAdbShell(
-            selectedTarget,
-            PmCommands.addSpecificPermission(selectedPackage, permission)
-        )
-    }
+        selectedPackage: String) = settings.addPermission(selectedTarget, permission, selectedPackage)
 
-    suspend fun removePermission(
-        selectedTarget: List<String>,
+    suspend fun removePermission(selectedTarget: List<String>,
         permission: String,
-        selectedPackage: String
-    ) {
-        launcher.runAdbShell(
-            selectedTarget,
-            PmCommands.revokeSpecificPermission(selectedPackage, permission)
-        )
-    }
+        selectedPackage: String) = settings.removePermission(selectedTarget, permission, selectedPackage)
 
-    suspend fun getPermissions(selectedTargetsList: List<String>, selectedPackage: String) =
-        launcher.runAdbShellCommand(
-            selectedTargetsList[0],
-            DumpsysCommands.getGrantedPermissions(selectedPackage)
-        )
+    suspend fun getPermissions(selectedTargetsList: List<String>, selectedPackage: String) = settings.getPermissions(selectedTargetsList, selectedPackage)
 
-    suspend fun changeFontSize(d: Double, selectedTarget: List<String>) {
-        launcher.runAdbShell(selectedTarget, SettingsCommands.getChangeFontSize(d))
-    }
+    suspend fun changeFontSize(d: Double, selectedTarget: List<String>) = settings.changeFontSize(d, selectedTarget)
 
-    suspend fun changeDisplayDensity(density: Int, selectedTarget: List<String>) {
-        val d = if (density == 0) "reset" else "$density"
-        launcher.runAdbShell(selectedTarget, WmCommands.getChangeDisplayDensity(d))
-    }
+    suspend fun changeDisplayDensity(density: Int, selectedTarget: List<String>) = settings.changeDisplayDensity(density, selectedTarget)
 
-    suspend fun changeDisplaySize(size: String, selectedTarget: List<String>) {
-        val d = if (size == "0") "reset" else size
-        launcher.runAdbShell(selectedTarget, WmCommands.getChangeDisplaySize(d))
-    }
+    suspend fun changeDisplaySize(size: String, selectedTarget: List<String>) = settings.changeDisplaySize(size, selectedTarget)
 
-    suspend fun setProxy(proxyText: String, selectedTargetsList: List<String>) {
-        launcher.runAdbShell(selectedTargetsList, EmulatorCommands.getSetProxy(proxyText))
-    }
+    suspend fun setProxy(proxyText: String, selectedTargetsList: List<String>) = settings.setProxy(proxyText, selectedTargetsList)
 
-    suspend fun removeProxy(selectedTargetsList: List<String>) {
-        launcher.runAdbShell(selectedTargetsList, EmulatorCommands.getRemoveProxy())
-    }
+    suspend fun removeProxy(selectedTargetsList: List<String>) = settings.removeProxy(selectedTargetsList)
 
-    suspend fun getProxy(selectedTargetsList: List<String>) {
-        launcher.runAdbShell(selectedTargetsList, EmulatorCommands.getFetchProxy(), true)
-    }
+    suspend fun getProxy(selectedTargetsList: List<String>) = settings.getProxy(selectedTargetsList)
 
-    suspend fun onAirplaneOn(selectedTargetsList: List<String>) {
-        launcher.runAdbShell(selectedTargetsList, CmdCommands.getAirplaneOn())
-    }
+    suspend fun onAirplaneOn(selectedTargetsList: List<String>) = settings.onAirplaneOn(selectedTargetsList)
 
-    suspend fun onAirplaneOff(selectedTargetsList: List<String>) {
-        launcher.runAdbShell(selectedTargetsList, CmdCommands.getAirplaneOff())
-    }
+    suspend fun onAirplaneOff(selectedTargetsList: List<String>) = settings.onAirplaneOff(selectedTargetsList)
 
-    suspend fun onMobileDataOn(selectedTargetsList: List<String>) {
-        launcher.runAdbShell(selectedTargetsList, CmdCommands.getMobileDataOn())
-    }
+    suspend fun onMobileDataOn(selectedTargetsList: List<String>) = settings.onMobileDataOn(selectedTargetsList)
 
-    suspend fun onMobileDataOff(selectedTargetsList: List<String>) {
-        launcher.runAdbShell(selectedTargetsList, CmdCommands.getMobileDataOff())
-    }
+    suspend fun onMobileDataOff(selectedTargetsList: List<String>) = settings.onMobileDataOff(selectedTargetsList)
 
-    suspend fun onWifiOn(selectedTargetsList: List<String>) {
-        launcher.runAdbShell(selectedTargetsList, CmdCommands.getWifiOn())
-    }
+    suspend fun onWifiOn(selectedTargetsList: List<String>) = settings.onWifiOn(selectedTargetsList)
 
-    suspend fun onWifiOff(selectedTargetsList: List<String>) {
-        launcher.runAdbShell(selectedTargetsList, CmdCommands.getWifiOff())
-    }
+    suspend fun onWifiOff(selectedTargetsList: List<String>) = settings.onWifiOff(selectedTargetsList)
 
-    suspend fun onGpsOn(selectedTargetsList: List<String>) {
-        launcher.runAdbShell(selectedTargetsList, SettingsCommands.getGpdOn())
-    }
+    suspend fun onGpsOn(selectedTargetsList: List<String>) = settings.onGpsOn(selectedTargetsList)
 
-    suspend fun onGpsOff(selectedTargetsList: List<String>) {
-        launcher.runAdbShell(selectedTargetsList, SettingsCommands.getGpsOff())
-    }
+    suspend fun onGpsOff(selectedTargetsList: List<String>) = settings.onGpsOff(selectedTargetsList)
 
-    suspend fun onRotationAutoTurnOn(selectedTargetsList: List<String>) {
-        launcher.runAdbShell(selectedTargetsList, ContentCommands.getRotationAutoTurnOn())
-    }
+    suspend fun onRotationAutoTurnOn(selectedTargetsList: List<String>) = settings.onRotationAutoTurnOn(selectedTargetsList)
 
-    suspend fun onRotationAutoTurnOff(selectedTargetsList: List<String>) {
-        launcher.runAdbShell(selectedTargetsList, ContentCommands.getRotationAutoTurnOff())
-    }
+    suspend fun onRotationAutoTurnOff(selectedTargetsList: List<String>) = settings.onRotationAutoTurnOff(selectedTargetsList)
 
-    suspend fun onRotationLandscape(selectedTargetsList: List<String>) {
-        launcher.runAdbShell(selectedTargetsList, ContentCommands.getRotationLandscape())
-    }
+    suspend fun onRotationLandscape(selectedTargetsList: List<String>) = settings.onRotationLandscape(selectedTargetsList)
 
-    suspend fun onRotationPortrait(selectedTargetsList: List<String>) {
-        launcher.runAdbShell(selectedTargetsList, ContentCommands.getRotationPortrait())
-    }
+    suspend fun onRotationPortrait(selectedTargetsList: List<String>) = settings.onRotationPortrait(selectedTargetsList)
 
-    suspend fun onRotationPortraitUpSideDown(selectedTargetsList: List<String>) {
-        launcher.runAdbShell(selectedTargetsList, ContentCommands.getRotationUpSideDown())
-    }
+    suspend fun onRotationPortraitUpSideDown(selectedTargetsList: List<String>) = settings.onRotationPortraitUpSideDown(selectedTargetsList)
 
-    suspend fun onRotationLandscapeUpSideDow(selectedTargetsList: List<String>) {
-        launcher.runAdbShell(selectedTargetsList, ContentCommands.getRotationLandscape2())
-    }
+    suspend fun onRotationLandscapeUpSideDow(selectedTargetsList: List<String>) = settings.onRotationLandscapeUpSideDow(selectedTargetsList)
 
     suspend fun getDeviceProps(selectedTarget: String) =
         launcher.runAdbShellCommand(selectedTarget, Commands.getDeviceProps())
