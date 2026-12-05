@@ -150,7 +150,6 @@ class AppStore(
     private val profileStore by lazy { ProfileStore() }
     private val shortcutStore by lazy { ShortcutStore() }
     private val hotkeys = hotkeysFactory { shortcut -> state.shortcuts[shortcut]?.let(::onShortcutTriggered) }
-    private var macroPlayJob: Job? = null
     private var stopKeepListPref: List<String> by preference("stopAllKeepList", emptyList())
     private var favoritePackagesPref: List<String> by preference("favoritePackages", emptyList())
     private var selectedTargetsPref: List<String> by preference("selectedTargets", emptyList())
@@ -437,7 +436,6 @@ class AppStore(
 
     private var isWindowActive = true
     private var noticeCount = 0
-    private var notifyMacroFinish: String? = null
 
     private fun notify(title: String, message: String, isError: Boolean) {
         val id = ++noticeCount
@@ -457,9 +455,9 @@ class AppStore(
                     ?.let { runCustomButton(it) { ok, text -> notify(title, text, !ok) } }
                     ?: notify(title, "Button not found", true)
             is ShortcutAction.Macro -> {
-                notifyMacroFinish = title
+                macroPlayer.notifyOnFinish = title
                 runShortcutAction(action)
-                if (!state.isMacroPlaying) notifyMacroFinish = null
+                if (!state.isMacroPlaying) macroPlayer.notifyOnFinish = null
             }
             is ShortcutAction.BuiltIn -> {
                 runShortcutAction(action)
@@ -645,184 +643,18 @@ class AppStore(
         setState { copy(macroSteps = macro.steps, isMacroRecording = false) }
     }
 
+    private val macroPlayer = MacroPlayer(
+        terminal, this, { state }, { setState(it) }, { log(it) }, { t, m, e -> notify(t, m, e) },
+        { expandMacro(it) }, { selectedPackageOrNull() },
+    )
+
     /** Plays [steps]; when they use `${text:...}` values that are not in [texts], asks for them first. */
-    fun playMacro(steps: List<MacroStep>, texts: Map<String, String> = emptyMap()) {
-        if (state.isMacroPlaying || state.isMacroRecording || steps.isEmpty()) return
-        val expanded = expandMacro(steps) ?: return
-        val missing = MacroVariables.textLabels(expanded.steps) - texts.keys
-        if (missing.isNotEmpty()) {
-            setState { copy(macroPrompt = MacroPrompt(steps, missing)) }
-            return
-        }
-        val packageName = selectedPackageOrNull()
-        if (packageName == null && MacroVariables.usesPackage(expanded.steps)) {
-            log("Macro not played: select a package for \${package}")
-            return
-        }
-        val resolved = expanded.steps.map { MacroVariables.resolve(it, packageName, texts) }
-        val origins = expanded.origins
-        setState { copy(isMacroPlaying = true, macroRunResults = emptyList()) }
-        macroPlayJob = launch {
-            try {
-                val serials = terminal.resolveTargets(state.selectedTargetsList)
-                if (serials.isEmpty()) {
-                    log("Macro not played: no device connected")
-                    return@launch
-                }
-                val startedAt = System.currentTimeMillis()
-                setState { copy(macroRunResults = serials.map { MacroRunResult(it) }) }
-                if (MacroChecks.needsStartMark(resolved)) {
-                    terminal.runScriptPerDevice(serials.associateWith { MacroChecks.MARK_START }, 30)
-                }
-                if (state.isMacroIndependentTimelines) {
-                    coroutineScope {
-                        serials.forEach { serial -> launch { replayMacro(resolved, origins, listOf(serial), startedAt) } }
-                    }
-                } else {
-                    replayMacro(resolved, origins, serials, startedAt)
-                }
-            } finally {
-                notifyMacroFinish?.let { title ->
-                    notifyMacroFinish = null
-                    val failed = state.macroRunResults.count { it.status != MacroRunStatus.PASSED }
-                    notify(title, if (failed == 0) "Macro finished" else "Macro failed on $failed device(s)", failed > 0)
-                }
-                setState {
-                    copy(
-                        isMacroPlaying = false,
-                        macroRunResults = macroRunResults.map {
-                            if (it.status == MacroRunStatus.RUNNING) it.copy(status = MacroRunStatus.STOPPED) else it
-                        },
-                    )
-                }
-            }
-        }
-    }
+    fun playMacro(steps: List<MacroStep>, texts: Map<String, String> = emptyMap()) = macroPlayer.play(steps, texts)
 
     fun answerMacroPrompt(values: Map<String, String>?) {
         val prompt = state.macroPrompt ?: return
         setState { copy(macroPrompt = null) }
         if (values != null) playMacro(prompt.steps, values)
-    }
-
-    // With Stop on error a device that fails a step skips the rest of the macro; the others continue
-    // [origins] maps each expanded step to the step of the played macro that results report
-    private suspend fun replayMacro(steps: List<MacroStep>, origins: List<Int>, serials: List<String>, startedAt: Long) {
-        val options = state.macroPlayOptions
-        var active = serials
-        // Screen sizes are read once per run, the first time a tap or swipe needs them
-        val screens = mutableMapOf<String, ScreenSize?>()
-        var run = 0
-        while (active.isNotEmpty() && (options.loop || run < options.repeat)) {
-            run++
-            active = replayMacroOnce(steps, origins, active, startedAt, screens, options, run)
-            active.forEach { updateMacroRun(it) { copy(runs = runs + 1) } }
-            yield()
-        }
-        active.forEach { finishMacroRun(it, startedAt) }
-    }
-
-    /** Plays [steps] once and returns the devices that are still active. */
-    private suspend fun replayMacroOnce(
-        steps: List<MacroStep>,
-        origins: List<Int>,
-        serials: List<String>,
-        startedAt: Long,
-        screens: MutableMap<String, ScreenSize?>,
-        options: MacroPlayOptions,
-        run: Int,
-    ): List<String> {
-        var active = serials
-        for ((expandedIndex, step) in steps.withIndex()) {
-            if (active.isEmpty()) break
-            val index = origins[expandedIndex]
-            when (step) {
-                is MacroStep.Delay -> delay(options.delayMs(step.ms))
-                is MacroStep.RunMacro -> error("Macro steps are expanded before playback")
-                is MacroStep.Command, is MacroStep.Tap, is MacroStep.Swipe, is MacroStep.Adb, is MacroStep.Local,
-                is MacroStep.LaunchApp, is MacroStep.StopApp, is MacroStep.Screenshot, is MacroStep.Wait,
-                is MacroStep.Assert -> {
-                    val results = runMacroStep(step, active, screens)
-                    val failed = results.filterValues { !it.isSuccess }.keys
-                    results.forEach { (serial, result) ->
-                        if (!result.isSuccess) {
-                            log("Macro step ${index + 1} failed on $serial (exit ${result.exitCode})")
-                        }
-                        updateMacroRun(serial) {
-                            copy(
-                                failedStepIndex = failedStepIndex ?: index.takeIf { !result.isSuccess },
-                                failedRun = failedRun ?: run.takeIf { !result.isSuccess },
-                                // Keep the failing step's output once a device has failed
-                                lastOutput = if (failedStepIndex != null) lastOutput
-                                else result.lines.ifEmpty { lastOutput },
-                            )
-                        }
-                    }
-                    if (state.isMacroStopOnError && failed.isNotEmpty()) {
-                        failed.forEach { finishMacroRun(it, startedAt) }
-                        active = active - failed
-                    }
-                }
-            }
-        }
-        return active
-    }
-
-    private suspend fun runMacroStep(
-        step: MacroStep,
-        serials: List<String>,
-        screens: MutableMap<String, ScreenSize?>,
-    ): Map<String, CommandResult> {
-        if (MacroVariables.usesSerial(step)) {
-            // Each device gets its own copy of the step with ${serial} filled in
-            return coroutineScope {
-                serials.map { serial ->
-                    async { runMacroStep(MacroVariables.withSerial(step, serial), listOf(serial), screens) }
-                }.awaitAll().fold(emptyMap()) { all, one -> all + one }
-            }
-        }
-        when (step) {
-            is MacroStep.Adb -> return terminal.runAdbParallel(serials, step.args)
-            is MacroStep.Local -> {
-                // Runs once on the computer; its result counts for every device
-                val result = terminal.runLocalWithStatus(step.command)
-                return serials.associateWith { result }
-            }
-
-            is MacroStep.Screenshot -> {
-                val stamp = System.currentTimeMillis()
-                return terminal.screenshots(serials) { step.fileName(it, stamp) }
-            }
-
-            is MacroStep.Command, is MacroStep.LaunchApp, is MacroStep.StopApp ->
-                return terminal.runShellParallel(serials, step.shellCommand(null)!!)
-
-            is MacroStep.Wait, is MacroStep.Assert -> {
-                val script = MacroChecks.script(step)!!
-                return terminal.runScriptPerDevice(serials.associateWith { script }, MacroChecks.hostTimeoutSeconds(step))
-            }
-
-            is MacroStep.Delay, is MacroStep.RunMacro -> return emptyMap()
-            is MacroStep.Tap, is MacroStep.Swipe -> {}
-        }
-        val missing = serials.filter { it !in screens }
-        if (missing.isNotEmpty()) screens.putAll(terminal.screenSizes(missing))
-        val ready = serials.mapNotNull { serial -> step.shellCommand(screens[serial])?.let { serial to it } }.toMap()
-        val unknownSize = (serials - ready.keys).associateWith {
-            CommandResult(-1, emptyList(), listOf("Could not read the screen size (adb shell wm size)"))
-        }
-        return unknownSize + terminal.runShellPerDevice(ready)
-    }
-
-    private fun finishMacroRun(serial: String, startedAt: Long) = updateMacroRun(serial) {
-        copy(
-            status = if (failedStepIndex == null) MacroRunStatus.PASSED else MacroRunStatus.FAILED,
-            durationMs = System.currentTimeMillis() - startedAt,
-        )
-    }
-
-    private fun updateMacroRun(serial: String, change: MacroRunResult.() -> MacroRunResult) {
-        setState { copy(macroRunResults = macroRunResults.map { if (it.serial == serial) it.change() else it }) }
     }
 
     fun setMacroStopOnError(enabled: Boolean) {
@@ -841,9 +673,7 @@ class AppStore(
         setState { copy(isMacroIndependentTimelines = enabled) }
     }
 
-    fun stopMacro() {
-        macroPlayJob?.cancel()
-    }
+    fun stopMacro() = macroPlayer.stop()
 
     // Custom buttons
     private fun reloadCustomButtons() {
