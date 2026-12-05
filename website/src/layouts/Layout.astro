@@ -11,12 +11,14 @@ const {
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const ogImage = new URL(`${base}/screenshots/dark/welcome.webp`, Astro.site).href;
 const links = [
-  { href: '#features', label: 'Features' },
-  { href: '#audience', label: 'Who it is for' },
-  { href: '#tour', label: 'Tour' },
-  { href: '#gallery', label: 'Gallery' },
-  { href: '#install', label: 'Install' },
+  { href: `${base}/#features`, label: 'Features' },
+  { href: `${base}/#audience`, label: 'Who it is for' },
+  { href: `${base}/#tour`, label: 'Tour' },
+  { href: `${base}/#gallery`, label: 'Gallery' },
+  { href: `${base}/#install`, label: 'Install' },
+  { href: `${base}/commands`, label: 'ADB commands' },
 ];
+const path = Astro.url.pathname.replace(/\/$/, '');
 ---
 <!doctype html>
 <html lang="en" data-theme="dark">
@@ -51,7 +53,7 @@ const links = [
           <span><b class="gradient-text">ADB</b>ugger</span>
         </a>
         <nav class="nav-links" aria-label="Sections">
-          {links.map((l) => <a href={l.href}>{l.label}</a>)}
+          {links.map((l) => <a href={l.href} aria-current={l.href.replace(/\/$/, '') === path ? 'page' : undefined}>{l.label}</a>)}
         </nav>
         <div class="nav-actions">
           <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle dark and light theme">
@@ -292,6 +294,11 @@ const links = [
     font-size: 14.5px;
     color: var(--text-2);
     transition: color 0.2s, background 0.2s;
+  }
+
+  .nav-links a[aria-current='page'] {
+    color: var(--accent);
+    background: var(--accent-soft);
   }
 
   .nav-links a:hover {

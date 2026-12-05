@@ -35,6 +35,7 @@ const marquee = ['adb', 'logcat', 'scrcpy', 'emulator', 'avdmanager', 'sdkmanage
         <div class="hero-cta reveal" style="--d:240ms">
           <a class="btn btn-primary" href={releases}><Icon name="download" size={18} />Download latest</a>
           <a class="btn btn-ghost" href="#tour">Take the tour<Icon name="arrow" size={18} /></a>
+          <a class="btn btn-ghost" href={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/commands`}><Icon name="terminal" size={18} />ADB commands</a>
         </div>
         <ul class="platforms reveal" style="--d:320ms">
           <li><Icon name="apple" size={16} />macOS DMG</li>
