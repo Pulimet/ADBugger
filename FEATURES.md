@@ -133,7 +133,7 @@ Tabs: **Properties**, **Features**.
 - Settings tab: browse `settings list` for the system, secure and global namespaces, edit values, and run `content query` with a result table.
 - Default apps: show and set the browser, dialer, SMS, home and assistant roles (`cmd role`, Android 10+).
 - Mock location: set latitude and longitude, save named places and pick the mock provider action.
-- Screen and power: stay awake modes, screen timeout presets, doze on/off and per-stream volume (`cmd media_session`, with volume key fallback).
+- Screen and power: stay awake modes, screen timeout presets, doze on/off and per-stream volume limited to the device range (`cmd media_session`, with volume key fallback).
 - Hotspot and network status: `cmd wifi start-softap|stop-softap` (passphrase 8 to 63 characters validated), plus Wi-Fi, mobile data, IP and SIM state with a raw output view. Parsing is best effort.
 - Telephony tab: call and end call, add a contact, compose an SMS (the device still sends it), clear messages or contacts after confirmation. Numbers are validated and text is shell quoted.
 - Car mode (`cmd uimode car yes|no`), sensor privacy for microphone and camera (`cmd sensor_privacy`, Android 12+) and a sensor list from `dumpsys sensorservice`.

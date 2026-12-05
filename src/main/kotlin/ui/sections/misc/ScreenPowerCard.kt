@@ -81,8 +81,10 @@ fun ScreenPowerCard(model: AppStore, modifier: Modifier = Modifier) {
 
 @Composable
 private fun VolumeRow(model: AppStore, stream: PowerControls.VolumeStream) {
-    var level by remember { mutableStateOf(5f) }
-    var committed by remember { mutableStateOf(5) }
+    var min by remember { mutableStateOf(stream.defaultMin) }
+    var max by remember { mutableStateOf(stream.defaultMax) }
+    var level by remember { mutableStateOf(5f.coerceIn(min.toFloat(), max.toFloat())) }
+    var committed by remember { mutableStateOf(level.toInt()) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stream.label, fontSize = 12.sp, color = MyColors.textSecondary, modifier = Modifier.width(56.dp))
         Slider(
@@ -90,16 +92,17 @@ private fun VolumeRow(model: AppStore, stream: PowerControls.VolumeStream) {
             onValueChange = { level = it },
             onValueChangeFinished = {
                 val target = level.toInt()
-                model.setVolume(stream, target, committed)
+                model.setVolume(stream, target, committed, min, max)
                 committed = target
             },
-            valueRange = 0f..PowerControls.MAX_VOLUME.toFloat(),
+            valueRange = min.toFloat()..max.toFloat(),
+            steps = (max - min - 1).coerceAtLeast(0),
             colors = SliderDefaults.colors(thumbColor = MyColors.accent, activeTrackColor = MyColors.accent),
             modifier = Modifier.weight(1f),
         )
         Text(level.toInt().toString(), fontSize = 12.sp, color = MyColors.textPrimary, modifier = Modifier.width(24.dp))
         ActionButton("Read", TablerIcons.Refresh, {
-            model.readVolume(stream) { value -> value?.let { level = it.toFloat(); committed = it } }
+            model.readVolume(stream) { value -> value?.let { min = it.min; max = it.max; level = it.level.toFloat(); committed = it.level } }
         })
     }
 }

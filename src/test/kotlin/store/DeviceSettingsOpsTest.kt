@@ -99,7 +99,7 @@ class DeviceSettingsOpsTest {
         selectTarget()
         val stream = PowerControls.VolumeStream.entries.first()
         coEvery { terminal.runShellWithOutput(any(), CmdCommands.setVolume(stream.id, 5)) } returns listOf("Error: unknown command")
-        store.setVolume(stream, 5, 2)
+        store.setVolume(stream, 5, 2, 0, 15)
         advanceUntilIdle()
         coVerify(exactly = 3) { terminal.runShell(any(), any()) }
     }
@@ -109,7 +109,7 @@ class DeviceSettingsOpsTest {
         selectTarget()
         val stream = PowerControls.VolumeStream.entries.first()
         coEvery { terminal.runShellWithOutput(any(), any()) } returns emptyList()
-        store.setVolume(stream, 5, 2)
+        store.setVolume(stream, 5, 2, 0, 15)
         advanceUntilIdle()
         coVerify(exactly = 0) { terminal.runShell(any(), any()) }
     }
@@ -172,7 +172,7 @@ class DeviceSettingsOpsTest {
         var entries = 0
         var rows = emptyList<String>()
         var sensors: String? = null
-        var volume: Int? = -1
+        var volume: PowerControls.VolumeInfo? = PowerControls.VolumeInfo(-1, 0, 0)
         store.loadSettings("global") { entries = it.size }
         store.contentQuery(" content://x ") { rows = it }
         store.loadSensorSummary { sensors = it }

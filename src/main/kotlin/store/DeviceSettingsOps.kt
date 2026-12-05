@@ -62,14 +62,14 @@ interface DeviceSettingsOps : StoreContext {
 
     fun setDoze(enabled: Boolean) = runShellShowing(DumpsysCommands.doze(enabled))
 
-    fun readVolume(stream: PowerControls.VolumeStream, onResult: (Int?) -> Unit) {
+    fun readVolume(stream: PowerControls.VolumeStream, onResult: (PowerControls.VolumeInfo?) -> Unit) {
         val serial = firstTargetOrLog("read the volume") ?: return
         launch { onResult(PowerControls.parseVolume(terminal.runShellWithOutput(listOf(serial), CmdCommands.getVolume(stream.id)))) }
     }
 
     /** Sets a volume level, and falls back to volume keys when the media_session command is not supported. */
-    fun setVolume(stream: PowerControls.VolumeStream, level: Int, previous: Int) {
-        val target = PowerControls.clampVolume(level)
+    fun setVolume(stream: PowerControls.VolumeStream, level: Int, previous: Int, min: Int, max: Int) {
+        val target = PowerControls.clampVolume(level, min, max)
         launch {
             val output = terminal.runShellWithOutput(state.selectedTargetsList, CmdCommands.setVolume(stream.id, target))
             if (PowerControls.looksFailed(output)) {
