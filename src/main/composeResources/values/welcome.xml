@@ -4,6 +4,9 @@
     <string name="welcome_documentation_link">Documentation: https://pulimet.github.io/ADBugger/</string>
     <string name="welcome_release_notes">Release notes</string>
 
+    <string name="welcome_v1_2_0">Version 1.2.0 (5 December 2026)</string>
+    <string name="welcome_v1_2_0_desc">    - macOS: native Apple silicon and Intel builds, no more Rosetta warning
+    - Homebrew picks the right build automatically</string>
     <string name="welcome_v1_0_13">Version 1.0.13 (5 December 2026)</string>
     <string name="welcome_v1_0_13_desc">    - Packages: app state manager, components dialog, stop all third party apps
     - Device controls: telephony, settings browser, default apps, mock location, screen and power, hotspot, car mode

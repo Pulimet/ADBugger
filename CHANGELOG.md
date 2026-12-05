@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 (2026-12-05)
+
+- macOS: releases now ship native DMGs for Apple silicon (`ADBugger-<version>-arm64.dmg`) and Intel (`ADBugger-<version>-x64.dmg`). The app no longer contains Intel code on Apple silicon, so the "Support ending for Intel-based apps" (Rosetta) warning is gone.
+- Homebrew: the cask now selects the arm64 or Intel DMG, so `brew upgrade --cask Pulimet/tap/adbugger` keeps working on both.
+- Release workflow: builds each macOS architecture on a native runner and verifies the binary architecture before publishing.
+
 ## 1.0.13 (2026-12-05)
 
 - Packages: State group with Disable, Enable, Remove (user 0, confirmed) and Restore, plus Block/Unblock Play Store updates. Stop all 3rd party apps, Kill cached processes and a keep list (also in the palette and tray). New Components dialog lists a package's activities, services, receivers and providers with enable, disable, start, broadcast and copy.
