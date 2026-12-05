@@ -305,4 +305,18 @@ class CommandsTest {
         assertEquals("cmd media_session volume --stream 3 --set 4", CmdCommands.setVolume(3, 4))
         assertEquals("dumpsys deviceidle disable", DumpsysCommands.doze(false))
     }
+
+    @Test
+    fun `hotspot validation and network parsers`() {
+        assertNull(model.NetworkStatus.validateHotspot("net", "open", ""))
+        assertNull(model.NetworkStatus.validateHotspot("net", "wpa2", "12345678"))
+        assertTrue(model.NetworkStatus.validateHotspot("net", "wpa3", "short") != null)
+        assertTrue(model.NetworkStatus.validateHotspot(" ", "open", "") != null)
+        assertEquals("cmd wifi start-softap 'my net' wpa2 'pass1234'", CmdCommands.startSoftAp("my net", "wpa2", "pass1234"))
+        assertEquals("cmd wifi start-softap 'x' open", CmdCommands.startSoftAp("x", "open", ""))
+        assertEquals(true, model.NetworkStatus.parseWifiEnabled(listOf("Wifi is enabled", "Wi-Fi is enabled")))
+        assertEquals(false, model.NetworkStatus.parseMobileData(listOf("0")))
+        assertEquals("In service, Acme", model.NetworkStatus.parseTelephony(listOf("mServiceState=0 mOperatorAlphaLong=Acme, x")))
+        assertEquals("Unknown", model.NetworkStatus.parseTelephony(listOf("nothing")))
+    }
 }

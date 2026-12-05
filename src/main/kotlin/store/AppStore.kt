@@ -90,6 +90,7 @@ import pref.CustomButtonStore
 import pref.DeepLinkStore
 import pref.MockLocationStore
 import model.MockLocation
+import model.NetworkStatus
 import model.PowerControls
 import model.SettingsEntry
 import model.MockLocations
@@ -1930,6 +1931,30 @@ class AppStore(
                 val key = InputCommands.getVolumeKey(target > previous)
                 repeat(kotlin.math.abs(target - previous)) { terminal.runShell(state.selectedTargetsList, key) }
             }
+        }
+    }
+
+    fun startHotspot(ssid: String, security: String, passphrase: String) {
+        NetworkStatus.validateHotspot(ssid, security, passphrase)?.let { log(it); return }
+        runShellShowing(CmdCommands.startSoftAp(ssid.trim(), security, passphrase))
+    }
+
+    fun stopHotspot() = runShellShowing(CmdCommands.stopSoftAp())
+
+    /** Reads Wi-Fi, mobile data and telephony state from the first selected target. */
+    fun loadNetworkStatus(onResult: (String, String?) -> Unit) {
+        val serial = firstTargetOrLog("read the network status") ?: return
+        launch {
+            val wifiRaw = terminal.runShellWithOutput(listOf(serial), CmdCommands.WIFI_STATUS)
+            val dataRaw = terminal.runShellWithOutput(listOf(serial), CmdCommands.MOBILE_DATA_STATE)
+            val telRaw = terminal.runShellWithOutput(listOf(serial), CmdCommands.TELEPHONY_REGISTRY)
+            val ip = state.deviceInfo[serial]?.ip.orEmpty()
+            fun label(v: Boolean?) = when (v) { true -> "on"; false -> "off"; null -> "unknown" }
+            val summary = "Wi-Fi: ${label(NetworkStatus.parseWifiEnabled(wifiRaw))}\n" +
+                "Mobile data: ${label(NetworkStatus.parseMobileData(dataRaw))}\n" +
+                "IP: ${ip.ifEmpty { "unknown" }}\n" +
+                "SIM: ${NetworkStatus.parseTelephony(telRaw)}"
+            onResult(summary, (wifiRaw + dataRaw + telRaw.take(200)).joinToString("\n"))
         }
     }
 

@@ -23,4 +23,13 @@ object CmdCommands {
     // Volume
     fun setVolume(stream: Int, level: Int) = "cmd media_session volume --stream $stream --set $level"
     fun getVolume(stream: Int) = "cmd media_session volume --stream $stream --get"
+
+    // Hotspot (does not enable internet tethering)
+    fun startSoftAp(ssid: String, security: String, passphrase: String) =
+        "cmd wifi start-softap ${FileCommands.quote(ssid)} $security" +
+            if (security == "open") "" else " ${FileCommands.quote(passphrase)}"
+    fun stopSoftAp() = "cmd wifi stop-softap"
+    const val WIFI_STATUS = "cmd wifi status"
+    const val MOBILE_DATA_STATE = "settings get global mobile_data"
+    const val TELEPHONY_REGISTRY = "dumpsys telephony.registry"
 }
