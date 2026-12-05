@@ -4,7 +4,8 @@ object Commands {
     fun getDeviceList() = "adb devices"
 
     // Pull
-    fun getAdbPull(filename: String) = "pull /sdcard/$filename ~/Desktop/$filename"
+    fun getAdbPull(filename: String, dir: java.io.File = utils.ExportDir.resolve()) =
+        "pull /sdcard/$filename ${utils.ShellQuote.host(java.io.File(dir, filename).absolutePath)}"
 
     // Props
     fun getDeviceProps() = "getprop"

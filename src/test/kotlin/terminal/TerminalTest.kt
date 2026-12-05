@@ -223,7 +223,7 @@ class TerminalTest {
         assertEquals("a\nb", terminal.saveLogcatToDesktop("S", dir)?.readText())
         dir.deleteRecursively()
         terminal.saveBugReport("S")
-        coVerify { launcher.runAdbCommand("S", "bugreport ~/Desktop/bugreport_S.zip", any(), any(), any()) }
+        coVerify { launcher.runAdbCommand("S", match { it.startsWith("bugreport ") && it.contains("bugreport_S") }, any(), any(), any()) }
     }
 
     @Test

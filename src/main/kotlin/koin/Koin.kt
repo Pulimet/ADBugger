@@ -20,6 +20,8 @@ val mainKoinModule = module {
     singleOf(::Cmd)
     singleOf(::CommandLauncher)
     singleOf(::Terminal)
+    single { CoroutineScope(Dispatchers.IO + SupervisorJob()) }
+
     // Native hook callbacks arrive on the hook thread; hand them to the UI thread
     single {
         val scope = get<CoroutineScope>()
@@ -27,8 +29,6 @@ val mainKoinModule = module {
             GlobalHotkeys { shortcut -> scope.launch(Dispatchers.Main) { onTriggered(shortcut) } }
         }
     }
-
-    single { CoroutineScope(Dispatchers.IO + SupervisorJob()) }
 
 }
 

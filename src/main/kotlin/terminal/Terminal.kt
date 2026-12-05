@@ -173,8 +173,8 @@ class Terminal(private val launcher: CommandLauncher) {
     }
 
     suspend fun saveBugReport(selectedTarget: String) {
-        val fileName = "bugreport_$selectedTarget"
-        launcher.runAdbCommand(selectedTarget, "bugreport ~/Desktop/$fileName.zip")
+        val file = utils.ExportDir.uniqueFile(utils.ExportDir.resolve(), "bugreport_${BugReport.safeName(selectedTarget)}.zip")
+        launcher.runAdbCommand(selectedTarget, "bugreport ${utils.ShellQuote.host(file.absolutePath)}")
     }
 
     /** Collects a screenshot, logcat, properties, app version and an optional recording, and zips them to the Desktop. */

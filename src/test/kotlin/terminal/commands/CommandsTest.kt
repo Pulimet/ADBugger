@@ -39,7 +39,8 @@ class CommandsTest {
     @Test
     fun `adb commands`() {
         assertEquals("adb devices", Commands.getDeviceList())
-        assertEquals("pull /sdcard/f.png ~/Desktop/f.png", Commands.getAdbPull("f.png"))
+        val dir = java.io.File("/tmp/out")
+        assertEquals("pull /sdcard/f.png ${utils.ShellQuote.host("/tmp/out/f.png")}", Commands.getAdbPull("f.png", dir))
         assertEquals("getprop", Commands.getDeviceProps())
         assertEquals("pm list features", Commands.getDeviceFeatures())
         assertEquals("monkey -p a.b -c android.intent.category.LAUNCHER 1", Commands.getLaunchCommand("a.b"))
