@@ -97,7 +97,7 @@ fun TextFieldX(
     )
 }
 
-private fun TextFieldValue.isContainsNonDigits() = this.text.contains(Regex("\\D"))
+private fun TextFieldValue.isContainsNonDigits() = this.text.contains(NON_DIGIT)
 
 @Composable
 private fun TextFieldLabel(title: String) {
@@ -123,3 +123,5 @@ fun textFieldXColors(): TextFieldColors = TextFieldDefaults.outlinedTextFieldCol
     unfocusedLabelColor = MyColors.textSecondary,
     placeholderColor = MyColors.textMuted,
 )
+
+private val NON_DIGIT = Regex("\\D")

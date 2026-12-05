@@ -14,7 +14,7 @@ class FilePreferencesTest {
     fun `values persist across reopen`() {
         val file = File(dir, "p.properties")
         val big = "x".repeat(8_000)
-        FilePreferences.open(file).node("macros").put("a", big)
+        FilePreferences.open(file).apply { node("macros").put("a", big); flush() }
         val reopened = FilePreferences.open(file)
         assertEquals(big, reopened.node("macros").get("a", null))
         assertEquals(listOf("macros"), reopened.childrenNames().toList())
@@ -27,6 +27,7 @@ class FilePreferencesTest {
         val node = FilePreferences.open(file).node("macros")
         assertEquals(1_000_000, node.maxValueLength())
         node.put("long", big)
+        node.flush()
         assertEquals(big, FilePreferences.open(file).node("macros").get("long", null))
     }
 

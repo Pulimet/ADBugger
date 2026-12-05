@@ -24,8 +24,9 @@ object Pref {
     private fun migrateFromSystemStore(target: Preferences) = runCatching {
         val legacy = Preferences.userNodeForPackage(Pref::class.java)
         val copied = FilePreferences.copy(legacy, target)
+        target.flush()
         if (copied > 0) {
-            val migrated = FilePreferences.copy(target, legacy.node(MIGRATION_CHECK)) 
+            val migrated = FilePreferences.copy(target, legacy.node(MIGRATION_CHECK))
             legacy.node(MIGRATION_CHECK).removeNode()
             if (migrated >= copied) {
                 legacy.keys().forEach { legacy.remove(it) }

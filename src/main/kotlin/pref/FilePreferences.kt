@@ -64,12 +64,39 @@ class FilePreferences private constructor(
 
         private fun id(path: String, key: String) = path + SEPARATOR + key
 
+        private val writer = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->
+            Thread(r, "preferences-writer").apply { isDaemon = true }
+        }
+        private var dirty = false
+        private var pending: java.util.concurrent.ScheduledFuture<*>? = null
+
+        init {
+            Runtime.getRuntime().addShutdownHook(Thread { runCatching { flushNow() } })
+        }
+
+        // Writes are coalesced so editing a long macro does not rewrite the whole file on every change
+        @Synchronized
         private fun save() {
+            dirty = true
+            if (pending?.isDone == false) return
+            pending = writer.schedule({ runCatching { flushNow() } }, SAVE_DELAY_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
+        }
+
+        @Synchronized
+        fun flushNow() {
+            pending?.cancel(false)
+            pending = null
+            if (!dirty) return
             val props = Properties()
             for ((k, v) in values.entries) props.setProperty(k, v)
             val text = java.io.StringWriter().also { props.store(it, null) }.toString()
             SafeFiles.privateDir(file.parentFile)
             SafeFiles.writeTextAtomic(file, text, ownerOnly = true)
+            dirty = false
+        }
+
+        private companion object {
+            const val SAVE_DELAY_MS = 200L
         }
     }
 
@@ -91,7 +118,7 @@ class FilePreferences private constructor(
     override fun childrenNamesSpi(): Array<String> = shared.children(absolutePath()).toTypedArray()
     override fun childSpi(name: String): AbstractPreferences = FilePreferences(this, name, shared)
     override fun syncSpi() {}
-    override fun flushSpi() {}
+    override fun flushSpi() = shared.flushNow()
 
     companion object {
         private const val SEPARATOR = '\u0001'
