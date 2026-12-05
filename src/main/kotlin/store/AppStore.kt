@@ -282,7 +282,7 @@ class AppStore(
 
     // Macros
     private fun textCommand(value: String) =
-        InputCommands.sendTextCommand("\"${Escaping.escapeForAdbShellInputText(value)}\"")
+        InputCommands.sendTextCommand(Escaping.inputTextArgument(value))
 
     private fun recordMacroCommand(command: String) = recordMacroStep(MacroStep.Command(command))
 
@@ -1429,6 +1429,9 @@ class AppStore(
 
 
     fun onSendTextClick(value: String) {
+        if (Escaping.hasUntypeableCharacters(value)) {
+            log("Warning: input text cannot type non-ASCII characters, they may be dropped or garbled on the device")
+        }
         recordMacroCommand(textCommand(value))
         launch { terminal.sendText(state.selectedTargetsList, value) }
     }

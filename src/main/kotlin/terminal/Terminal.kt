@@ -469,8 +469,7 @@ class Terminal(private val launcher: CommandLauncher) {
     }
 
     suspend fun sendText(selectedTarget: List<String>, value: String) {
-        val text = Escaping.escapeForAdbShellInputText(value)
-        launcher.runAdbShell(selectedTarget, InputCommands.sendTextCommand("\"$text\""))
+        launcher.runAdbShell(selectedTarget, InputCommands.sendTextCommand(Escaping.inputTextArgument(value)))
     }
 
     suspend fun sendInput(selectedTarget: List<String>, value: Int) {
