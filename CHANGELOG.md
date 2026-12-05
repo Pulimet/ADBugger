@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.2.1 (2026-12-05)
+
 - Volume: sliders use each stream's real range (Read fetches it from the device) instead of a fixed 0-25, so Ring and Alarm no longer fail with out-of-range values.
 - Tests: added unit tests for the shell, folder pull, device settings and file explorer logic, the terminal classes, macros, bug reports and preferences. `UpdateChecker.check` takes an injectable fetch function so it can be tested without network.
 - Security: importing macros that contain adb or local shell steps now asks for confirmation first. Device serials, activity and component names are validated and quoted before they reach a shell, adb commands without shell syntax run without a shell, and update links open only for trusted GitHub release URLs.

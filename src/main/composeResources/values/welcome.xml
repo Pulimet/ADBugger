@@ -4,6 +4,13 @@
     <string name="welcome_documentation_link">Documentation: https://pulimet.github.io/ADBugger/</string>
     <string name="welcome_release_notes">Release notes</string>
 
+    <string name="welcome_v1_2_1">Version 1.2.1 (5 December 2026)</string>
+    <string name="welcome_v1_2_1_desc">    - Security: macro imports ask for confirmation, shell input is validated and quoted
+    - Local data moved to ~/.adbugger/preferences.properties
+    - Performance: batched log updates, capped logs, no pipe deadlocks
+    - Window: Ctrl/Cmd +, - and 0 zoom the interface
+    - Volume sliders use each stream's real range
+    - Faster, more reliable exit</string>
     <string name="welcome_v1_2_0">Version 1.2.0 (5 December 2026)</string>
     <string name="welcome_v1_2_0_desc">    - macOS: native Apple silicon and Intel builds, no more Rosetta warning
     - Homebrew picks the right build automatically</string>
