@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.13 (2026-12-05)
 
 - Packages: State group with Disable, Enable, Remove (user 0, confirmed) and Restore, plus Block/Unblock Play Store updates. Stop all 3rd party apps, Kill cached processes and a keep list (also in the palette and tray). New Components dialog lists a package's activities, services, receivers and providers with enable, disable, start, broadcast and copy.
 - Device controls: new Telephony tab (call, end call, add contact, compose SMS, clear messages and contacts with confirmation), Settings tab (browse and edit `settings` and run `content query`), default apps card (browser, dialer, SMS, home, assistant), mock location card with saved places, screen and power card (stay awake, screen timeout, doze, volume), hotspot and network status card, and car mode with sensor privacy.
@@ -8,6 +8,7 @@
 - Input: text escaping now also covers `$`, `^`, `!`, `#`, `?`, `[` and `]`, live typing and macros share one helper, and a warning is logged for characters `input text` cannot type.
 - Devices: after `adb tcpip` a security banner offers Back to USB mode and Disconnect all, Wi-Fi targets are tagged in the list and the status bar, and a "Disconnect Wi-Fi devices when ADBugger closes" switch (off by default) is available.
 - Updates: the top bar shows an Update button when a newer GitHub release exists (checked once at launch). Its menu opens the release page and, on macOS, copies the Homebrew command `brew upgrade --cask Pulimet/tap/adbugger`.
+- Website: new searchable ADB commands reference page with a "More info" explanation for each command.
 
 ## 1.0.12 (2026-12-02)
 

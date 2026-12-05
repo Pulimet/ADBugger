@@ -4,6 +4,12 @@
     <string name="welcome_documentation_link">Documentation: https://pulimet.github.io/ADBugger/</string>
     <string name="welcome_release_notes">Release notes</string>
 
+    <string name="welcome_v1_0_13">Version 1.0.13 (5 December 2026)</string>
+    <string name="welcome_v1_0_13_desc">    - Packages: app state manager, components dialog, stop all third party apps
+    - Device controls: telephony, settings browser, default apps, mock location, screen and power, hotspot, car mode
+    - Files: incremental folder pull with progress
+    - Update button in the top bar when a newer release exists
+    - Website: searchable ADB commands reference</string>
     <string name="welcome_v1_0_12">Version 1.0.12 (2 December 2026)</string>
     <string name="welcome_v1_0_12_desc">    - Install on macOS with Homebrew: brew install --cask Pulimet/tap/adbugger</string>
     <string name="welcome_v1_0_11">Version 1.0.11 (2 December 2026)</string>

@@ -123,7 +123,7 @@ class AppStore(
         const val MAX_SHELL_HISTORY = 100
     }
 
-    val version = "1.0.12"
+    val version = "1.0.13"
 
     private var shellLoadZshPref: Boolean by preference("shellLoadZsh", true)
     var disconnectOnExit: Boolean by preference("disconnectOnExit", false)
