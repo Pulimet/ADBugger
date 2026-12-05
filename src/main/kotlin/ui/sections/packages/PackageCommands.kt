@@ -102,7 +102,7 @@ fun PackageCommands(
         GroupLabel("State")
         ActionButton("Disable", TablerIcons.Ban, { model.onDisablePackageClick() }, btn, isPackageSelected)
         ActionButton("Enable", TablerIcons.Check, { model.onEnablePackageClick() }, btn, isPackageSelected)
-        ActionButton("Remove (user 0)", TablerIcons.Trash, { confirm = StateConfirm.RemoveForUser }, btn, isPackageSelected, danger = true)
+        ActionButton("Remove", TablerIcons.Trash, { confirm = StateConfirm.RemoveForUser }, btn, isPackageSelected, danger = true)
         ActionButton("Restore", TablerIcons.ArrowBackUp, { model.onRestorePackageClick() }, btn, isPackageSelected)
         HelpText("Remove keeps the APK on the system partition. Restore brings it back. Use the -u and -d list filters to find removed or disabled apps.")
 

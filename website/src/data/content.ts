@@ -60,7 +60,7 @@ export const tour: TourGroup[] = [
   {
     id: 'connect', name: 'Connect', blurb: 'Get devices, emulators and ports ready.',
     pages: [
-      { slug: 'devices', title: 'Devices', text: 'List, select and connect every target. Save groups of devices as profiles and cycle through them from the top bar.', bullets: ['Select one, several or all targets', 'Device info card: model, API, resolution, battery, storage, Wi-Fi IP', 'Wireless: tcpip, connect, pair and disconnect', 'ADB server start, kill and USB mode'] },
+      { slug: 'devices', title: 'Devices', text: 'List, select and connect every target. Save groups of devices as profiles and cycle through them from the top bar.', bullets: ['Select one, several or all targets', 'Device info card: model, API, resolution, battery, storage, Wi-Fi IP', 'Wireless: tcpip, connect, pair and disconnect, with a Wi-Fi tag and a safety banner', 'ADB server start, kill and USB mode'] },
       { slug: 'emulators', title: 'Emulators', text: 'Launch AVDs with any flag, create new virtual devices and install system images without leaving the app.', bullets: ['Launch with wipe data, proxy and extra arguments', 'Create devices with avdmanager', 'Install system images with sdkmanager', 'Kill one or all running emulators'] },
       { slug: 'ports', title: 'Ports', text: 'Manage adb reverse and adb forward rules with presets for common development servers.', bullets: ['Device to machine and machine to device', 'Presets such as 8081 and 9090', 'List and clear all rules'] },
     ],
@@ -68,7 +68,7 @@ export const tour: TourGroup[] = [
   {
     id: 'apps', name: 'Apps', blurb: 'Everything about the packages under test.',
     pages: [
-      { slug: 'packages', title: 'Packages', text: 'Find any installed package, mark favorites and run per-package commands. Launch activities, open deep links and compose intents.', bullets: ['Launch, stop, clear data, uninstall, install APK', 'Intent builder with action, data, flags and typed extras', 'App Data: SharedPreferences, databases, backup and restore', 'Saved deep links and intents'] },
+      { slug: 'packages', title: 'Packages', text: 'Find any installed package, mark favorites and run per-package commands. Launch activities, open deep links and compose intents.', bullets: ['Launch, stop, clear data, uninstall, install APK', 'Disable, enable, remove or restore apps, stop all background apps','Components dialog: activities, services, receivers, providers','Intent builder with action, data, flags and typed extras', 'App Data: SharedPreferences, databases, backup and restore', 'Saved deep links and intents'] },
       { slug: 'permissions', title: 'Permissions', text: 'Grant or revoke runtime permissions for the selected package and see what is granted right now.', bullets: ['The android.permission. prefix is optional', 'Revoke everything in one click', 'Searchable catalog of normal, dangerous and special permissions'] },
     ],
   },
@@ -76,7 +76,7 @@ export const tour: TourGroup[] = [
     id: 'device', name: 'Device', blurb: 'Inspect and reconfigure the device itself.',
     pages: [
       { slug: 'props', title: 'Device info', text: 'Fetch and search system properties and device features.', bullets: ['getprop with instant search', 'pm list features', 'Useful for checking build type, ABI and locale'] },
-      { slug: 'device-controls', title: 'Device controls', text: 'Flip system settings that usually take five taps and a settings search.', bullets: ['Airplane mode, Wi-Fi, rotation and location', 'Developer options: show taps, layout bounds, GPU overdraw, animation scales', 'Network speed and latency, HTTP proxy, mobile data', 'Locale, time zone, battery simulation, font scale and density', 'One-click bug report bundle'] },
+      { slug: 'device-controls', title: 'Device controls', text: 'Flip system settings that usually take five taps and a settings search.', bullets: ['Airplane mode, Wi-Fi, rotation and location', 'Developer options: show taps, layout bounds, GPU overdraw, animation scales', 'Network speed and latency, HTTP proxy, mobile data', 'Locale, time zone, battery simulation, font scale and density', 'Default apps, mock location, screen timeout, doze and volume','Hotspot, network status, telephony, car mode and sensor privacy','Settings browser with content query','One-click bug report bundle'] },
     ],
   },
   {
@@ -94,7 +94,7 @@ export const tour: TourGroup[] = [
       { slug: 'logs', title: 'Logs', text: 'Stream logcat with buffer, format, level, tag and search filters. Crashes and ANRs stand out immediately.', bullets: ['Crash detector with tray notification', 'Copy a whole stack trace in one click', 'Save logs and full bugreports', 'ADB Logs tab: every command the app ran'] },
       { slug: 'performance', title: 'Performance', text: 'Live charts for the first selected device and package, the last 120 readings, one poll every 2 seconds.', bullets: ['Total and package CPU', 'Package memory (PSS)', 'Janky frame percent', 'Battery level and temperature, CSV export'] },
       { slug: 'gallery', title: 'Screenshots', text: 'Every screenshot lands in a gallery. Annotate with rectangles and arrows, then copy to the clipboard.', bullets: ['Newest first thumbnail grid', 'Draw, undo, clear and save a copy', 'Open the folder in one click'] },
-      { slug: 'files', title: 'Files', text: 'Browse the device file system, or the private storage of a debuggable app through run-as.', bullets: ['Open folders, go up or type a path', 'Pull, push and delete', 'Sandbox switch for app private data'] },
+      { slug: 'files', title: 'Files', text: 'Browse the device file system, or the private storage of a debuggable app through run-as.', bullets: ['Open folders, go up or type a path', 'Pull files or whole folders (only changed files), push and delete', 'Sandbox switch for app private data'] },
     ],
   },
 ];

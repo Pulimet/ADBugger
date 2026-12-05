@@ -26,6 +26,7 @@ Tabs: **Select**, **Connect**.
 - Device info card (Select tab): model, Android version and API, resolution, density, battery, storage and Wi-Fi IP of the first selected (or first connected) device, read in one shell call; refresh button.
 - ADB server control: start server, kill server, USB mode, disconnect all.
 - Wireless connection: `adb tcpip <port>`, `adb connect <ip:port>`, `adb disconnect <ip:port>`, `adb pair <ip:port> <code>`, get device IP.
+- Wireless safety: after `adb tcpip` a banner warns the device stays in TCP mode and offers Back to USB mode and Disconnect all. Network targets (`ip:port`, mDNS) get a Wi-Fi tag in the list and a status bar item. A switch disconnects Wi-Fi devices when the app closes (off by default).
 
 ### Emulators
 Tabs: **Run Emulator**, **Create Device**.
@@ -39,6 +40,9 @@ Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**, **Intent
 - Load installed packages with a package type filter (all, third party, system, and so on) and search.
 - Select a package; mark or unmark as favorite.
 - Per-package commands (launch, stop, clear data, uninstall, and similar; see `PackageCommands.kt` and `PmCommands.kt`).
+- State group: Disable (`pm disable-user --user 0`), Enable, Remove for user 0 (confirmed, `pm uninstall --user 0`) and Restore (`pm install-existing`). Block or unblock the Play Store (confirmed).
+- Background apps: Stop all 3rd party (skips favorites and a keep list), Kill cached processes. Both are palette actions and tray items.
+- Components dialog: parses `dumpsys package` into activities, services, receivers and providers; enable, disable (`pm enable|disable pkg/cls`), start (`am start|startservice|broadcast -n`) and copy the name. Only components with intent filters and providers are listed.
 - Install APKs via file dialog.
 - Launcher: get activities of a package and launch a component (`com.app/com.app.MainActivity`) with optional extras (key, value, type).
 - Deep links: open `scheme://url` intents.
@@ -99,7 +103,9 @@ Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**, **Intent
 
 ### Files
 
-Browse the first selected device with `ls -la`: open folders, go up, type a path, pull files to `~/.adbugger/files`, push a file into the open folder, delete entries. The sandbox switch browses the selected package's private storage through `run-as` (debuggable apps only).
+Browse the first selected device with `ls -la`: open folders, go up, type a path, pull files or whole folders to `~/.adbugger/files`, push a file into the open folder, delete entries. The sandbox switch browses the selected package's private storage through `run-as` (debuggable apps only).
+
+Folder pull keeps the structure under `~/.adbugger/files/<serial>/<folder>`, skips files with the same size and modification minute (device time is assumed to match this computer), shows progress, can be cancelled and logs a summary. Symbolic links are not followed.
 
 ### Performance
 
@@ -124,6 +130,13 @@ Tabs: **Properties**, **Features**.
 - Developer options: On/Off for show taps, pointer location, layout bounds, GPU overdraw and don't keep activities (`settings put` / `setprop`, with a UI refresh for the debug properties); animation scale presets (Off, 0.5x, 1x, 2x, 5x) for the window, transition and animator scales.
 - Network simulation: mobile data on/off (`svc data enable|disable`); emulator network speed and latency presets via the emulator console (`adb -s <serial> emu network speed|delay`, emulators only); HTTP proxy apply/remove (`settings put global http_proxy`).
 - Locale, time and battery: language tag (`settings put system system_locales`), time zone and date/time (`cmd alarm set-timezone|set-time`, automatic time turned off, restore button), battery level, unplug and reset (`dumpsys battery`); presets for each, input validated.
+- Settings tab: browse `settings list` for the system, secure and global namespaces, edit values, and run `content query` with a result table.
+- Default apps: show and set the browser, dialer, SMS, home and assistant roles (`cmd role`, Android 10+).
+- Mock location: set latitude and longitude, save named places and pick the mock provider action.
+- Screen and power: stay awake modes, screen timeout presets, doze on/off and per-stream volume (`cmd media_session`, with volume key fallback).
+- Hotspot and network status: `cmd wifi start-softap|stop-softap` (passphrase 8 to 63 characters validated), plus Wi-Fi, mobile data, IP and SIM state with a raw output view. Parsing is best effort.
+- Telephony tab: call and end call, add a contact, compose an SMS (the device still sends it), clear messages or contacts after confirmation. Numbers are validated and text is shell quoted.
+- Car mode (`cmd uimode car yes|no`), sensor privacy for microphone and camera (`cmd sensor_privacy`, Android 12+) and a sensor list from `dumpsys sensorservice`.
 - Bug report bundle: zips a screenshot, the last 2000 logcat lines, `getprop` and the selected app version (`dumpsys package`) to `~/Desktop/bugreport_<serial>_<time>.zip`, one per target, with an optional 10 second recording. Also a built-in shortcut action.
 
 ### Settings
