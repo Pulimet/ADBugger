@@ -1934,6 +1934,23 @@ class AppStore(
         }
     }
 
+    fun loadComponents(onResult: (List<model.PackageComponent>) -> Unit) {
+        val pkg = selectedPackageOrNull() ?: run { log("Select a package first"); return }
+        val serial = firstTargetOrLog("read the components") ?: return
+        launch {
+            val lines = terminal.runShellWithOutput(listOf(serial), PmCommands.dumpPackage(pkg))
+            onResult(model.PackageComponents.parse(lines, pkg))
+        }
+    }
+
+    fun setComponentEnabled(component: model.PackageComponent, enabled: Boolean) =
+        runShellShowing(PmCommands.setComponentEnabled(component.flat, enabled))
+
+    fun startComponent(component: model.PackageComponent) {
+        val command = AmCommands.startComponent(component.kind, component.flat) ?: return
+        runShellShowing(command)
+    }
+
     fun startHotspot(ssid: String, security: String, passphrase: String) {
         NetworkStatus.validateHotspot(ssid, security, passphrase)?.let { log(it); return }
         runShellShowing(CmdCommands.startSoftAp(ssid.trim(), security, passphrase))

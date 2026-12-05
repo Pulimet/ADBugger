@@ -319,4 +319,32 @@ class CommandsTest {
         assertEquals("In service, Acme", model.NetworkStatus.parseTelephony(listOf("mServiceState=0 mOperatorAlphaLong=Acme, x")))
         assertEquals("Unknown", model.NetworkStatus.parseTelephony(listOf("nothing")))
     }
+
+    @Test
+    fun `component parser and commands`() {
+        val dump = listOf(
+            "Activity Resolver Table:",
+            "  Non-Data Actions:",
+            "      android.intent.action.MAIN:",
+            "        1a2b3c com.example.app/.MainActivity filter 9f",
+            "Receiver Resolver Table:",
+            "  Non-Data Actions:",
+            "        4d5e6f com.example.app/com.example.app.BootReceiver filter 1",
+            "        7a8b9c com.other/.Nope filter 2",
+            "Service Resolver Table:",
+            "        0a0b0c com.example.app/.Sync\$Inner filter 3",
+            "Registered ContentProviders:",
+            "  com.example.app/.Data:",
+            "Packages:",
+            "  Package [com.example.app/.Ignored] (1):",
+        )
+        val parsed = model.PackageComponents.parse(dump, "com.example.app")
+        assertEquals(
+            listOf("com.example.app.MainActivity", "com.example.app.Sync\$Inner", "com.example.app.BootReceiver", "com.example.app.Data"),
+            parsed.sortedBy { it.kind }.map { it.className },
+        )
+        assertEquals("pm disable 'com.example.app/.X\$Y'", PmCommands.setComponentEnabled("com.example.app/.X\$Y", false))
+        assertEquals("am broadcast -n 'a/.B'", AmCommands.startComponent(model.ComponentKind.RECEIVER, "a/.B"))
+        assertNull(AmCommands.startComponent(model.ComponentKind.PROVIDER, "a/.B"))
+    }
 }

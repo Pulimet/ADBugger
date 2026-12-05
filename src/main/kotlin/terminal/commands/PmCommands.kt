@@ -58,4 +58,8 @@ object PmCommands {
     fun enable(packageName: String) = "pm enable $packageName"
     fun uninstallForUser(packageName: String) = "pm uninstall --user 0 $packageName"
     fun installExisting(packageName: String) = "pm install-existing $packageName"
+
+    fun dumpPackage(packageName: String) = "dumpsys package $packageName"
+    fun setComponentEnabled(flatName: String, enabled: Boolean) =
+        "pm ${if (enabled) "enable" else "disable"} ${FileCommands.quote(flatName)}"
 }
