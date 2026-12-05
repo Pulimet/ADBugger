@@ -279,4 +279,15 @@ class CommandsTest {
         assertTrue(SettingsCommands.needsConfirmation("secure"))
         assertTrue(!SettingsCommands.needsConfirmation("system"))
     }
+
+    @Test
+    fun `stop all skips favorites and the keep list`() {
+        val result = model.BackgroundApps.packagesToStop(
+            listOf("a.one", "b.two", " c.three ", "a.one", ""),
+            favorites = listOf("a.one"),
+            keep = listOf("b.two"),
+        )
+        assertEquals(listOf("c.three"), result)
+        assertEquals("am kill-all", AmCommands.getKillAll())
+    }
 }

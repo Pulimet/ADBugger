@@ -145,6 +145,7 @@ class AppStore(
     private var logcatJob: Job? = null
     private var perfJob: Job? = null
     private var logcatActivitiesJob: Job? = null
+    private var stopKeepListPref: List<String> by preference("stopAllKeepList", emptyList())
     private var favoritePackagesPref: List<String> by preference("favoritePackages", emptyList())
     private var selectedTargetsPref: List<String> by preference("selectedTargets", emptyList())
     private var selectedPackagePref: String by preference("selectedPackage", "")
@@ -169,7 +170,7 @@ class AppStore(
         migrateLegacyShortcuts()
         reloadMacros()
         reloadCustomButtons()
-        setState { copy(savedMockLocations = mockLocationStore.loadAll(), savedDeepLinks = deepLinkStore.loadAll(), savedIntents = intentStore.loadAll(), profiles = profileStore.loadAll()) }
+        setState { copy(stopKeepList = stopKeepListPref, savedMockLocations = mockLocationStore.loadAll(), savedDeepLinks = deepLinkStore.loadAll(), savedIntents = intentStore.loadAll(), profiles = profileStore.loadAll()) }
     }
 
     fun onAppExit() = hotkeys.stop()
@@ -192,6 +193,7 @@ class AppStore(
         val menuItemSelected: MenuItemId = MenuItemId.DEVICES,
         val targetsList: List<TargetInfo> = emptyList(),
         val packageList: List<Package> = emptyList(),
+        val stopKeepList: List<String> = emptyList(),
         val savedMockLocations: List<MockLocation> = emptyList(),
         val selectedTargetsList: List<String> = emptyList(),
         val favoritePackages: List<Package> = emptyList(),
@@ -523,6 +525,8 @@ class AppStore(
             BuiltInAction.SCREENSHOT -> onSnapClick()
             BuiltInAction.TOGGLE_SCREEN_RECORDING -> onRecordClick()
             BuiltInAction.RESTART_APP -> onRestartClick()
+            BuiltInAction.STOP_THIRD_PARTY_APPS -> stopThirdPartyApps()
+            BuiltInAction.KILL_BACKGROUND_PROCESSES -> killBackgroundProcesses()
             BuiltInAction.CLEAR_DATA_AND_RESTART -> onClearAndRestartClick()
             BuiltInAction.SWITCH_PROFILE -> switchToNextProfile()
             BuiltInAction.MIRROR_SCREEN -> mirrorScreen()
@@ -1139,6 +1143,27 @@ class AppStore(
         if (state.selectedPackage == PACKAGE_NONE) return
 
         launch { terminal.uninstall(state.selectedPackage, state.selectedTargetsList) }
+    }
+
+    fun stopThirdPartyApps() {
+        launch {
+            val results = terminal.stopThirdPartyApps(
+                state.selectedTargetsList,
+                favoritePackagesPref,
+                stopKeepListPref,
+            )
+            if (results.isEmpty()) log("No device to stop apps on")
+            results.forEach { (serial, count) -> log("Stopped $count apps on $serial") }
+        }
+    }
+
+    fun killBackgroundProcesses() {
+        launch { terminal.killBackgroundProcesses(state.selectedTargetsList) }
+    }
+
+    fun toggleStopKeep(packageName: String) {
+        stopKeepListPref = if (packageName in stopKeepListPref) stopKeepListPref - packageName else stopKeepListPref + packageName
+        setState { copy(stopKeepList = stopKeepListPref) }
     }
 
     fun onDisablePackageClick(packageName: String = state.selectedPackage) {

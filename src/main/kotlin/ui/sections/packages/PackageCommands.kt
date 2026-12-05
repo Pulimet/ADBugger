@@ -104,6 +104,13 @@ fun PackageCommands(
         ActionButton("Restore", TablerIcons.ArrowBackUp, { model.onRestorePackageClick() }, btn, isPackageSelected)
         HelpText("Remove keeps the APK on the system partition. Restore brings it back. Use the -u and -d list filters to find removed or disabled apps.")
 
+        GroupLabel("Background apps")
+        ActionButton("Stop all 3rd party", TablerIcons.PlayerStop, { model.stopThirdPartyApps() }, btn, isDeviceSelected, danger = true)
+        ActionButton("Kill cached", TablerIcons.Eraser, { model.killBackgroundProcesses() }, btn, isDeviceSelected)
+        val kept = state.selectedPackage in state.stopKeepList
+        ActionButton(if (kept) "Remove from keep list" else "Keep when stopping", TablerIcons.Check, { model.toggleStopKeep(state.selectedPackage) }, btn, isPackageSelected)
+        HelpText("Stop all skips your favorites and the keep list (${state.stopKeepList.size}). Also in the command palette and tray.")
+
         GroupLabel("Play Store")
         ActionButton("Block updates", TablerIcons.Ban, { confirm = StateConfirm.BlockPlayStore }, btn, isDeviceSelected, danger = true)
         ActionButton("Unblock", TablerIcons.Check, { model.onPlayStoreUpdatesBlocked(false) }, btn, isDeviceSelected)

@@ -3,6 +3,7 @@ package terminal
 import model.BugReport
 import model.Extras
 import model.Gallery
+import model.BackgroundApps
 import model.Package
 import model.RunEmulatorParams
 import model.ScreenSize
@@ -378,6 +379,21 @@ class Terminal(private val launcher: CommandLauncher) {
             selectedTargetsList,
             PmCommands.getClearDataCommand(selectedPackage)
         )
+    }
+
+    /** Force-stops every third-party app that is not in the favorites or keep list. Returns the number stopped per device. */
+    suspend fun stopThirdPartyApps(
+        selectedTargetsList: List<String>,
+        favorites: List<String>,
+        keep: List<String>,
+    ): Map<String, Int> = resolveTargets(selectedTargetsList).associateWith { serial ->
+        val toStop = BackgroundApps.packagesToStop(packages(serial, "-3").map { it.name }, favorites, keep)
+        toStop.forEach { launcher.runAdbShellCommand(serial, AmCommands.getCloseCommand(it)) }
+        toStop.size
+    }
+
+    suspend fun killBackgroundProcesses(selectedTargetsList: List<String>) {
+        launcher.runAdbShell(selectedTargetsList, AmCommands.getKillAll(), printResults = true)
     }
 
     suspend fun disablePackage(selectedPackage: String, selectedTargetsList: List<String>) {
