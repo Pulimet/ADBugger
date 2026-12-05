@@ -1,6 +1,16 @@
 // Sources: adb help, developer.android.com/tools/adb, and the community cheat sheet gist.
 // Placeholders are written as <name>. Flags: r = needs root or a debuggable build, d = destructive.
 
+import { info as a } from './info/info-a';
+import { info as b } from './info/info-b';
+import { info as c } from './info/info-c';
+import { info as d } from './info/info-d';
+import { info as e } from './info/info-e';
+import { info as f } from './info/info-f';
+import { info as g } from './info/info-g';
+
+const infoMap: Record<string, string> = { ...a, ...b, ...c, ...d, ...e, ...f, ...g };
+
 export interface Category {
   id: string;
   name: string;
@@ -15,6 +25,7 @@ export interface AdbCommand {
   root: boolean;
   danger: boolean;
   example?: string;
+  info?: string;
 }
 
 type Row = [cmd: string, desc: string, flags?: string, example?: string];
@@ -921,6 +932,7 @@ for (const [category, rows] of Object.entries(data)) {
       root: flags.includes('r'),
       danger: flags.includes('d'),
       example,
+      info: infoMap[cmd],
     });
   }
 }

@@ -92,14 +92,22 @@ const parts = (s: string) => s.split(/(<[^<>\s][^<>]*>)/).filter(Boolean).map((t
                     </div>
                   </div>
                   <p class="desc">{c.desc}</p>
-                  {(c.root || c.danger || c.example) && (
+                  {(c.root || c.danger || c.example || c.info) && (
                     <div class="meta">
                       {c.root && <span class="tag t-root">root</span>}
                       {c.danger && <span class="tag t-danger">destructive</span>}
-                      {c.example && (
-                        <button class="ex-btn" type="button" aria-expanded="false">Example</button>
-                      )}
+                      <div class="ex-btns">
+                        {c.info && (
+                          <button class="ex-btn" data-panel="info" type="button" aria-expanded="false">More info</button>
+                        )}
+                        {c.example && (
+                          <button class="ex-btn" data-panel="ex" type="button" aria-expanded="false">Example</button>
+                        )}
+                      </div>
                     </div>
+                  )}
+                  {c.info && (
+                    <p class="info" hidden>{c.info}</p>
                   )}
                   {c.example && (
                     <div class="ex" hidden>
@@ -185,7 +193,7 @@ const parts = (s: string) => s.split(/(<[^<>\s][^<>]*>)/).filter(Boolean).map((t
       return {
         el, group, cmd, desc, cmdEl, descEl,
         cmdHtml: cmdEl.innerHTML, descHtml: descEl.innerHTML,
-        hay: `${cmd} ${desc} ${$('h2', group).textContent} ${$('.ex code', el)?.textContent ?? ''} ${el.dataset.root === '1' ? 'root' : ''} ${el.dataset.danger === '1' ? 'destructive danger' : ''}`.toLowerCase(),
+        hay: `${cmd} ${desc} ${$('h2', group).textContent} ${$('.ex code', el)?.textContent ?? ''} ${$('.info', el)?.textContent ?? ''} ${el.dataset.root === '1' ? 'root' : ''} ${el.dataset.danger === '1' ? 'destructive danger' : ''}`.toLowerCase(),
         cat: el.dataset.cat!,
         root: el.dataset.root === '1',
         danger: el.dataset.danger === '1',
@@ -376,17 +384,17 @@ const parts = (s: string) => s.split(/(<[^<>\s][^<>]*>)/).filter(Boolean).map((t
       });
       $('.copy', r.el).addEventListener('click', (e) => copy(r.cmd, e.currentTarget as HTMLElement));
       r.cmdEl.addEventListener('dblclick', () => copy(r.cmd, $('.copy', r.el)));
-      const exBtn = r.el.querySelector<HTMLElement>('.ex-btn');
-      if (exBtn) {
-        const ex = $('.ex', r.el);
-        exBtn.addEventListener('click', () => {
-          const open = ex.hidden;
-          ex.hidden = !open;
-          exBtn.setAttribute('aria-expanded', String(open));
-          exBtn.classList.toggle('open', open);
+      r.el.querySelectorAll<HTMLElement>('.ex-btn').forEach((btn) => {
+        const panel = $(btn.dataset.panel === 'info' ? '.info' : '.ex', r.el);
+        btn.addEventListener('click', () => {
+          const open = panel.hidden;
+          panel.hidden = !open;
+          btn.setAttribute('aria-expanded', String(open));
+          btn.classList.toggle('open', open);
         });
-        $('.copy-ex', r.el).addEventListener('click', (e) => copy($('code', ex).textContent ?? '', e.currentTarget as HTMLElement));
-      }
+      });
+      const copyEx = r.el.querySelector<HTMLElement>('.copy-ex');
+      if (copyEx) copyEx.addEventListener('click', (e) => copy($('.ex code', r.el).textContent ?? '', e.currentTarget as HTMLElement));
     });
 
     // Restore state from storage and the URL.
@@ -685,7 +693,7 @@ const parts = (s: string) => s.split(/(<[^<>\s][^<>]*>)/).filter(Boolean).map((t
     }
 
     .group { margin-bottom: 44px; }
-    .group[hidden], .item[hidden], .empty[hidden], .ex[hidden] { display: none; }
+    .group[hidden], .item[hidden], .empty[hidden], .ex[hidden], .info[hidden] { display: none; }
 
     .ghead {
       display: flex;
@@ -826,8 +834,9 @@ const parts = (s: string) => s.split(/(<[^<>\s][^<>]*>)/).filter(Boolean).map((t
     .t-root { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
     .t-danger { background: color-mix(in srgb, var(--fail) 16%, transparent); color: var(--fail); }
 
+    .ex-btns { display: flex; gap: 8px; margin-left: auto; }
+
     .ex-btn {
-      margin-left: auto;
       border: 0;
       background: none;
       padding: 2px 4px;
@@ -851,6 +860,17 @@ const parts = (s: string) => s.split(/(<[^<>\s][^<>]*>)/).filter(Boolean).map((t
       animation: rise 0.35s var(--ease);
     }
 
+    .info {
+      margin: 0;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--text-2);
+      font-size: 13px;
+      line-height: 1.55;
+      animation: rise 0.35s var(--ease);
+    }
+
     .ex code { flex: 1; font-size: 12.5px; color: var(--text-2); overflow-wrap: anywhere; }
 
     [data-view='list'] .item {
@@ -866,7 +886,7 @@ const parts = (s: string) => s.split(/(<[^<>\s][^<>]*>)/).filter(Boolean).map((t
     [data-view='list'] .item .cmd { grid-column: 1; }
     [data-view='list'] .item .desc { grid-column: 2; }
     [data-view='list'] .item .meta { grid-column: 1 / -1; }
-    [data-view='list'] .item .ex { grid-column: 1 / -1; }
+    [data-view='list'] .item .ex, [data-view='list'] .item .info { grid-column: 1 / -1; }
     [data-view='list'] .item:hover { transform: translateX(3px); }
 
     .empty {
@@ -951,7 +971,7 @@ const parts = (s: string) => s.split(/(<[^<>\s][^<>]*>)/).filter(Boolean).map((t
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .item.enter, .ex, .empty { animation: none; }
+      .item.enter, .ex, .info, .empty { animation: none; }
       .blob, .empty-ico { animation: none; }
     }
   </style>
