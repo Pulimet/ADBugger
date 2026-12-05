@@ -26,7 +26,7 @@ ADBugger is a desktop tool for debugging and QA of Android devices and emulators
 - **Macros:** Record input with delays, add waits and checks (UI element, activity, logcat), replay on many devices in parallel, repeat, nest and copy as a one-line shell command.
 - **Device controls:** Toggle airplane mode, rotation, developer options, animation scales, network simulation, locale, time and battery, default apps, mock location, screen and power, hotspot, telephony, a settings browser, car mode and sensor privacy, plus display scaling and bug report bundles.
 - **Custom Buttons and Shortcuts:** Save commands as buttons and bind global shortcuts to buttons, macros and built-in actions.
-- **Command palette:** Press Ctrl+K (Cmd+K on a Mac) to search pages, actions, macros and buttons. Ctrl+Plus, Ctrl+Minus and Ctrl+0 (Cmd on a Mac) zoom the interface.
+- **Command palette:** Press Ctrl+K (Cmd+K on a Mac) to search pages, actions, macros and buttons. Ctrl+Plus, Ctrl+Minus and Ctrl+0 (Cmd on a Mac) zoom the interface, and Ctrl+F (Cmd+F) searches inside a log panel.
 - **Shell:** Run commands on your computer or on devices (`adb shell`) with live output.
 - **Port Forwarding:** List, forward and reverse ports.
 - **One To All:** Execute commands simultaneously on multiple devices.
@@ -58,11 +58,11 @@ ADBugger is a desktop tool for debugging and QA of Android devices and emulators
 src/main/kotlin/
   Main.kt, TopMenuBar.kt, Tray.kt, WindowPosition.kt   App entry, window, menu bar, system tray
   koin/         Dependency injection modules (Koin)
-  store/        AppStore (single state holder + all user actions), AppState, Status
+  store/        AppStore (state holder + user actions) delegating to controllers (logcat, perf, folder pull, files, shell, macro recording and playback), AppState, Status
   model/        Data classes (TargetInfo, Package, Extras, RunEmulatorParams)
   pref/         Persisted preferences (Pref, PreferenceDelegate)
   terminal/     Process execution
-    Terminal.kt, CommandLauncher.kt, DefaultPath.kt, process/   Run adb/emulator commands
+    Terminal.kt (with EmulatorTerminal and DeviceSettingsTerminal), CommandLauncher.kt, DefaultPath.kt, process/   Run adb/emulator commands
     commands/   Command string builders grouped by tool (pm, am, input, logcat, wm, ...)
   ui/
     Content.kt, MainContent.kt        Root layout

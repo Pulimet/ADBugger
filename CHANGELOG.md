@@ -12,7 +12,7 @@
 - macOS: removed the unneeded `allow-dyld-environment-variables` entitlement.
 - Shortcuts: global shortcut callbacks now run on the UI thread. The Macros page notes that macros are stored as plain text.
 - Window: Ctrl+Plus, Ctrl+Minus and Ctrl+0 (Cmd on a Mac) zoom the whole interface between 70% and 160% and reset it. The choice is remembered.
-- Internal: Logcat logic moved from `AppStore` into `LogcatController`.
+- Internal: `AppStore` logic moved into `LogcatController`, `PerfController`, `FolderPullController`, `FileExplorerController`, `ShellController`, `MacroRecorder` and `MacroPlayer`. `Terminal` emulator and device settings commands moved into `EmulatorTerminal` and `DeviceSettingsTerminal`. `Macro.kt` and `MacrosPage.kt` are split by feature.
 
 ## 1.2.0 (2026-12-05)
 

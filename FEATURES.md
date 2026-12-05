@@ -145,6 +145,8 @@ Tabs: **Properties**, **Features**.
 
 - **Command palette:** Ctrl+K / Cmd+K opens an overlay that fuzzy-searches pages, built-in actions, macros and custom buttons; Enter runs the selected item.
 
+- **Interface zoom and log search:** Ctrl+Plus, Ctrl+Minus and Ctrl+0 (Cmd on a Mac) zoom the interface between 70% and 160% and reset it; the choice is remembered. Ctrl+F / Cmd+F focuses the search box of a log panel. Closing the window while wireless targets are connected shows "Disconnecting devices..." until they are disconnected (at most 2 seconds).
+
 - **Screen mirror**: top bar Mirror button or palette action launches scrcpy for the selected devices, after checking that scrcpy is installed (otherwise the log explains how to install it). Set and check the scrcpy folder in Settings.
 
 ## Desktop integration
