@@ -358,4 +358,18 @@ class CommandsTest {
         assertTrue(TelephonyCommands.composeSms("555", "hi; rm -rf /").contains("--es sms_body 'hi; rm -rf /'"))
         assertEquals("pm clear com.android.providers.telephony", TelephonyCommands.clearMessages())
     }
+
+    @Test
+    fun `folder pull maps paths and skips unchanged files`() {
+        val root = java.io.File("/tmp/pull")
+        assertEquals(java.io.File("/tmp/pull/DCIM/a/b.jpg"), model.FolderPull.localFile(root, "/sdcard/DCIM", "/sdcard/DCIM/a/b.jpg"))
+        assertEquals(java.io.File("/tmp/pull/DCIM/x"), model.FolderPull.localFile(root, "/sdcard/DCIM/", "/sdcard/DCIM/../x"))
+        val file = java.io.File.createTempFile("pull", ".bin").apply { writeText("abcd"); deleteOnExit() }
+        val stamp = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm").format(java.util.Date(file.lastModified()))
+        fun entry(size: Long, modified: String) = model.FileEntry("f", false, false, size, modified, "-rw-r--r--")
+        assertTrue(model.FolderPull.shouldSkip(file, entry(4, stamp)))
+        assertTrue(!model.FolderPull.shouldSkip(file, entry(5, stamp)))
+        assertTrue(!model.FolderPull.shouldSkip(file, entry(4, "2001-01-01 00:00")))
+        assertTrue(!model.FolderPull.shouldSkip(java.io.File("/nonexistent/x"), entry(4, stamp)))
+    }
 }
