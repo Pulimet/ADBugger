@@ -119,7 +119,6 @@ class AppStore(
         const val ALL_DEVICES = "All Devices / Emulators"
         const val PACKAGE_NONE = "Target not selected"
         const val EMULATOR_NONE = "Emulator not selected"
-        const val MIN_RECORDED_DELAY_MS = 100L
         const val MAX_SHELL_LINES = 5000
         const val MAX_SHELL_HISTORY = 100
         const val MAX_LOG_LINES = 20_000
@@ -152,9 +151,6 @@ class AppStore(
     private val shortcutStore by lazy { ShortcutStore() }
     private val hotkeys = hotkeysFactory { shortcut -> state.shortcuts[shortcut]?.let(::onShortcutTriggered) }
     private var macroPlayJob: Job? = null
-    private var macroTouchJob: Job? = null
-    private var lastMacroStepAt = 0L
-    private var macroRecordScreen: ScreenSize? = null
     private var stopKeepListPref: List<String> by preference("stopAllKeepList", emptyList())
     private var favoritePackagesPref: List<String> by preference("favoritePackages", emptyList())
     private var selectedTargetsPref: List<String> by preference("selectedTargets", emptyList())
@@ -205,6 +201,8 @@ class AppStore(
     }
 
     private val folderPull = FolderPullController(terminal, this, { state }, { setState(it) }, { log(it) })
+
+    private val macroRecorder = MacroRecorder(terminal, this, { state }, { setState(it) }, { log(it) })
 
     private val logcat = LogcatController(
         terminal, this, { state }, { setState(it) }, { log(it) }, { t, m, e -> notify(t, m, e) },
@@ -303,55 +301,11 @@ class AppStore(
     private fun textCommand(value: String) =
         InputCommands.sendTextCommand(Escaping.inputTextArgument(value))
 
-    private fun recordMacroCommand(command: String) = recordMacroStep(MacroStep.Command(command))
+    private fun recordMacroCommand(command: String) = macroRecorder.recordCommand(command)
 
-    // [startedAt] is when the action began; a recorded swipe or long press ends later than it starts
-    private fun recordMacroStep(step: MacroStep, startedAt: Long = System.currentTimeMillis()) {
-        if (!state.isMacroRecording) return
-        val now = System.currentTimeMillis()
-        val gap = startedAt - lastMacroStepAt
-        lastMacroStepAt = now
-        val steps = ArrayList(state.macroSteps)
-        if (steps.isNotEmpty() && gap >= MIN_RECORDED_DELAY_MS) steps.add(MacroStep.Delay(gap))
-        steps.add(step)
-        setState { copy(macroSteps = steps) }
-    }
+    private fun recordMacroStep(step: MacroStep) = macroRecorder.recordStep(step)
 
-    fun onMacroRecordToggle() {
-        macroTouchJob?.cancel()
-        macroTouchJob = null
-        if (state.isMacroRecording) {
-            setState { copy(isMacroRecording = false) }
-            return
-        }
-        lastMacroStepAt = System.currentTimeMillis()
-        macroRecordScreen = null
-        setState { copy(isMacroRecording = true, macroSteps = emptyList()) }
-        // Taps typed in pixels are recorded as screen fractions of the first target
-        launch {
-            val serial = terminal.resolveTargets(state.selectedTargetsList).firstOrNull() ?: return@launch
-            macroRecordScreen = terminal.screenSizes(listOf(serial))[serial]
-            if (state.isMacroRecordTouches && state.isMacroRecording) recordDeviceTouches(serial)
-        }
-    }
-
-    // Streams getevent from the device until recording stops, turning finger gestures into tap and swipe steps
-    private fun recordDeviceTouches(serial: String) {
-        macroTouchJob = launch {
-            val device = terminal.touchDevice(serial)
-            if (device == null) {
-                log("Touches not recorded: no touchscreen found on $serial (getevent -lp)")
-                return@launch
-            }
-            log("Recording touches made on $serial")
-            val recorder = TouchRecorder(device)
-            terminal.streamTouches(serial, device) { line ->
-                val touch = recorder.feed(line) ?: return@streamTouches
-                val startedAt = System.currentTimeMillis() - touch.durationMs
-                launch { recordMacroStep(touch.step, startedAt) }
-            }
-        }
-    }
+    fun onMacroRecordToggle() = macroRecorder.toggle()
 
     fun setMacroRecordTouches(enabled: Boolean) {
         macroRecordTouchesPref = enabled
@@ -1485,14 +1439,14 @@ class AppStore(
 
     /** [screen] is the resolution [x] and [y] refer to; without it the recording device's size is used. */
     fun onTapClick(x: Int, y: Int, screen: ScreenSize? = null) {
-        val size = screen ?: macroRecordScreen
+        val size = screen ?: macroRecorder.screen
         if (size == null) recordMacroCommand(InputCommands.getTap(x, y))
         else recordMacroStep(MacroStep.Tap(MacroStep.fraction(x, size.width), MacroStep.fraction(y, size.height)))
         launch { terminal.sendTap(state.selectedTargetsList, x, y) }
     }
 
     fun onSwipeClick(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Int, screen: ScreenSize? = null) {
-        val size = screen ?: macroRecordScreen
+        val size = screen ?: macroRecorder.screen
         if (size == null) {
             recordMacroCommand(InputCommands.getSwipe(x1, y1, x2, y2, durationMs))
         } else {
