@@ -36,5 +36,7 @@ Given ADBugger's focus on interacting with Android devices and emulators, it's e
 * **Network Security:** Implement measures to protect against network attacks, such as unauthorized access or data interception.
 * **Third-Party Dependencies:** If using third-party libraries or components, carefully evaluate their security practices and vulnerabilities.
 
+* **Local storage:** Settings, macros and custom buttons are kept as plain text in `~/.adbugger/preferences.properties` (owner-only). Do not put secrets in macros or buttons. Macros imported from files must be confirmed before adb or local shell steps are saved.
+
 **By addressing these considerations, we can help to ensure the security and privacy of ADBugger users.**
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Security: importing macros that contain adb or local shell steps now asks for confirmation first. Device serials, activity and component names are validated and quoted before they reach a shell, adb commands without shell syntax run without a shell, and update links open only for trusted GitHub release URLs.
+- Local data: settings, macros, buttons and shortcuts are stored in `~/.adbugger/preferences.properties` (owner-only, written atomically) instead of the OS preference store. Existing data is migrated once on first launch. Exports, screenshots and backups use private folders, and backups older than 30 days are removed. Macros are stored as plain text.
+- Performance: Logcat and ADB logs are capped at 20,000 lines, log lists use stable keys, process output is drained while waiting (no pipe deadlocks), shell output is bounded, and window size and position saves are debounced and clamped to visible screens.
+- Reliability: quitting no longer hangs when a device is slow to disconnect, and interrupted commands stop their process. Temp file names on the device are randomized.
+- macOS: removed the unneeded `allow-dyld-environment-variables` entitlement.
+- Internal: Logcat logic moved from `AppStore` into `LogcatController`.
+
 ## 1.2.0 (2026-12-05)
 
 - macOS: releases now ship native DMGs for Apple silicon (`ADBugger-<version>-arm64.dmg`) and Intel (`ADBugger-<version>-x64.dmg`). The app no longer contains Intel code on Apple silicon, so the "Support ending for Intel-based apps" (Rosetta) warning is gone.
