@@ -111,6 +111,7 @@ import kotlin.coroutines.CoroutineContext
 class AppStore(
     private val terminal: Terminal,
     coroutineScope: CoroutineScope,
+    logBatchMs: Long = 100,
     hotkeysFactory: ((Shortcut) -> Unit) -> GlobalHotkeys = ::GlobalHotkeys,
 ) : CoroutineScope {
     override val coroutineContext: CoroutineContext = coroutineScope.coroutineContext
@@ -139,6 +140,12 @@ class AppStore(
     private var uiScalePref: Float by preference("uiScale", 1f)
     private var macroSpeedPref: Float by preference("macroSpeed", 1f)
     private var macroStopOnErrorPref: Boolean by preference("macroStopOnError", false)
+    private val stateLock = Any()
+
+    private val adbBatcher = LineBatcher(this, logBatchMs) { lines ->
+        setState { copy(adbLogs = adbLogs.appendCapped(lines, MAX_LOG_LINES)) }
+    }
+
     var state: AppState by mutableStateOf(initialState())
         private set
 
@@ -181,6 +188,7 @@ class AppStore(
     /** Stops hotkeys and, when enabled, disconnects wireless targets within [EXIT_TIMEOUT_MS]. Call before exiting. */
     suspend fun prepareExit() {
         hotkeys.stop()
+        terminal.closeShell()
         if (disconnectOnExit && model.WirelessTargets.count(state.targetsList.map { it.serial }) > 0) {
             setState { copy(isExiting = true) }
             kotlinx.coroutines.withTimeoutOrNull(EXIT_TIMEOUT_MS) { terminal.disconnectAll() }
@@ -197,8 +205,9 @@ class AppStore(
         isMacroRecordTouches = macroRecordTouchesPref,
     )
 
+    // Writers run on several threads (logcat, perf, polling), so the read-modify-write must be atomic
     private inline fun setState(update: AppState.() -> AppState) {
-        state = state.update()
+        synchronized(stateLock) { state = state.update() }
     }
 
     private val folderPull = FolderPullController(terminal, this, { state }, { setState(it) }, { log(it) })
@@ -292,11 +301,12 @@ class AppStore(
 
     // Logs
     fun clearAdbLogs() {
+        adbBatcher.drain()
         setState { copy(adbLogs = listOf()) }
     }
 
     private fun log(log: String) {
-        setState { copy(adbLogs = (adbLogs + log).takeLast(MAX_LOG_LINES)) }
+        adbBatcher.add(log)
     }
 
     // Macros
@@ -448,6 +458,7 @@ class AppStore(
             return
         }
         val title = action.displayName()
+        adbBatcher.drain()
         val logsBefore = state.adbLogs.size
         when (action) {
             is ShortcutAction.CustomButton ->
@@ -461,6 +472,7 @@ class AppStore(
             }
             is ShortcutAction.BuiltIn -> {
                 runShortcutAction(action)
+                adbBatcher.drain()
                 val problem = state.adbLogs.drop(logsBefore).lastOrNull()
                 notify(title, problem ?: "Done", problem != null)
             }
@@ -554,7 +566,7 @@ class AppStore(
 
     /** Applies the file on top of the current shortcuts. Entries for unknown actions or taken keys are skipped. */
     fun importShortcuts(path: String) {
-        val (entries, invalid) = runCatching { ShortcutFile.decode(File(path).readText()) }
+        val (entries, invalid) = runCatching { ShortcutFile.decode(utils.SafeFiles.readTextLimited(File(path))) }
             .getOrElse {
                 log("Shortcut import failed: ${it.message}")
                 return
@@ -605,7 +617,7 @@ class AppStore(
     }
 
     fun importMacros(path: String) {
-        val imported = runCatching { MacroFile.decode(File(path).readText()) }
+        val imported = runCatching { MacroFile.decode(utils.SafeFiles.readTextLimited(File(path))) }
             .getOrElse {
                 log("Macro import failed: ${it.message}")
                 return
@@ -1021,7 +1033,7 @@ class AppStore(
 
     fun checkForUpdates() {
         launch(Dispatchers.IO) {
-            UpdateChecker.check(version)?.let { state = state.copy(updateInfo = it) }
+            UpdateChecker.check(version)?.let { setState { copy(updateInfo = it) } }
         }
     }
 

@@ -21,6 +21,14 @@ object SafeFiles {
     }
 
     /** Writes to a temp file next to [file] and moves it into place, so a crash never leaves a half written file. */
+    const val MAX_IMPORT_BYTES = 1_000_000L
+
+    /** Reads a user supplied import file, refusing anything bigger than [maxBytes]. */
+    fun readTextLimited(file: File, maxBytes: Long = MAX_IMPORT_BYTES): String {
+        require(file.length() <= maxBytes) { "File is larger than ${maxBytes / 1000} KB" }
+        return file.readText()
+    }
+
     fun writeTextAtomic(file: File, text: String, ownerOnly: Boolean = false) {
         val target = file.absoluteFile
         val temp = File(target.parentFile, ".${target.name}.tmp")

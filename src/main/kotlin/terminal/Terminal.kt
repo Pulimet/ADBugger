@@ -1,5 +1,7 @@
 package terminal
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import model.BugReport
 import model.Extras
 import model.Gallery
@@ -77,10 +79,13 @@ class Terminal(private val launcher: CommandLauncher) {
     /** Grabs one screenshot of [serial] into a temp file so a UI can show where taps will land. */
     suspend fun capturePreview(serial: String): java.io.File? {
         val remote = "adbugger_preview_${java.util.UUID.randomUUID().toString().take(8)}.png"
-        val local = java.io.File.createTempFile("adbugger_preview", ".png").apply { deleteOnExit() }
-        launcher.runAdbShellCommand(serial, "screencap -p /sdcard/$remote")
-        launcher.runAdbCommand(serial, "pull /sdcard/$remote ${utils.ShellQuote.host(local.absolutePath)}")
-        launcher.runAdbShellCommand(serial, "rm /sdcard/$remote")
+        val local = java.io.File.createTempFile("adbugger_preview", ".png")
+        try {
+            launcher.runAdbShellCommand(serial, "screencap -p /sdcard/$remote")
+            launcher.runAdbCommand(serial, "pull /sdcard/$remote ${utils.ShellQuote.host(local.absolutePath)}")
+        } finally {
+            withContext(kotlinx.coroutines.NonCancellable) { launcher.runAdbShellCommand(serial, "rm /sdcard/$remote") }
+        }
         return local.takeIf { it.length() > 0 } ?: run { local.delete(); null }
     }
 
@@ -160,8 +165,11 @@ class Terminal(private val launcher: CommandLauncher) {
         launcher.runAdbCommand(selectedTarget, "logcat -c")
     }
 
-    suspend fun saveLogcatToDesktop(selectedTarget: String) {
-        launcher.runAdbCommand(selectedTarget, "logcat -d > ~/Desktop/logs_$selectedTarget.txt")
+    suspend fun saveLogcatToDesktop(selectedTarget: String, dir: File = utils.ExportDir.resolve()): File? {
+        val result = launcher.runAdbCommandWithStatus(selectedTarget, "logcat -d")
+        if (!result.isSuccess) return null
+        val file = utils.ExportDir.uniqueFile(dir, "logs_${BugReport.safeName(selectedTarget)}.txt")
+        return withContext(Dispatchers.IO) { file.apply { writeText(result.output.joinToString("\n")) } }
     }
 
     suspend fun saveBugReport(selectedTarget: String) {
@@ -174,10 +182,11 @@ class Terminal(private val launcher: CommandLauncher) {
         serial: String,
         packageName: String?,
         includeRecording: Boolean,
-        desktop: File = File(System.getProperty("user.home"), "Desktop"),
+        desktop: File = utils.ExportDir.resolve(),
     ): CommandResult {
         val stamp = System.currentTimeMillis()
         val entries = linkedMapOf<String, ByteArray>()
+        val files = linkedMapOf<String, File>()
         val temp = File.createTempFile("bugreport", "").apply { delete(); mkdirs() }
         try {
             val shot = "bug_${BugReport.safeName(serial)}_$stamp.png"
@@ -186,7 +195,7 @@ class Terminal(private val launcher: CommandLauncher) {
                     serial, "pull /sdcard/$shot ${temp.absolutePath}/$shot", ProcessCreation.NETWORK_TIMEOUT_SECONDS
                 )
                 val local = File(temp, shot)
-                if (pulled.isSuccess && local.exists()) entries["screenshot.png"] = local.readBytes()
+                if (pulled.isSuccess && local.exists()) files["screenshot.png"] = local
                 launcher.runAdbShellCommand(serial, "rm /sdcard/$shot")
             }
             if (includeRecording) {
@@ -199,7 +208,7 @@ class Terminal(private val launcher: CommandLauncher) {
                     serial, "pull /sdcard/$rec ${temp.absolutePath}/$rec", ProcessCreation.NETWORK_TIMEOUT_SECONDS
                 )
                 val local = File(temp, rec)
-                if (local.exists()) entries["recording.mp4"] = local.readBytes()
+                if (local.exists()) files["recording.mp4"] = local
                 launcher.runAdbShellCommand(serial, "rm /sdcard/$rec")
             }
             val logcat = launcher.runAdbCommandWithStatus(serial, "logcat -d -t ${BugReport.LOG_LINES}")
@@ -211,7 +220,7 @@ class Terminal(private val launcher: CommandLauncher) {
             }
             desktop.mkdirs()
             val zip = File(desktop, BugReport.fileName(serial, stamp))
-            BugReport.write(zip, entries)
+            BugReport.write(zip, entries, files)
             return CommandResult(0, listOf(zip.absolutePath))
         } catch (e: Exception) {
             return CommandResult(-1, emptyList(), listOf(e.message ?: e.toString()))
@@ -597,11 +606,16 @@ class Terminal(private val launcher: CommandLauncher) {
     ): Int {
         if (!usesPersistentShell) return launcher.stream(command, workDir, onLine)
         val session = shellSession?.takeIf { it.isAlive && it.loadsProfile == loadZsh }
-            ?: ShellSession(workDir ?: System.getProperty("user.home"), loadZsh).also {
+            ?: withContext(Dispatchers.IO) { ShellSession(workDir ?: System.getProperty("user.home"), loadZsh) }.also {
                 shellSession?.close()
                 shellSession = it
             }
         return session.run(command, onLine)
+    }
+
+    fun closeShell() {
+        shellSession?.close()
+        shellSession = null
     }
 
     /** Streams an adb shell command from each serial in turn, returning the first non-zero exit code. */

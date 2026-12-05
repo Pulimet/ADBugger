@@ -19,6 +19,9 @@ class LogcatController(
     private var logcatJob: Job? = null
     private var activitiesJob: Job? = null
     private var pendingCrash = false
+    private val batcher = LineBatcher(scope) { lines ->
+        update { copy(logcatLogs = logcatLogs.appendCapped(lines, AppStore.MAX_LOG_LINES)) }
+    }
 
     fun startStop(buffer: String, format: String, priorityLevel: String, tag: String) {
         if (state().isLogcatRunning) {
@@ -65,12 +68,16 @@ class LogcatController(
     }
 
     fun clearLocal() {
+        batcher.drain()
         update { copy(logcatLogs = arrayListOf()) }
     }
 
     fun clearOnTarget() = withSingleTarget("clear logcat") { terminal.clearLogcat(it) }
 
-    fun saveToDesktop() = withSingleTarget("save the logs") { terminal.saveLogcatToDesktop(it) }
+    fun saveToDesktop() = withSingleTarget("save the logs") {
+        val file = terminal.saveLogcatToDesktop(it)
+        log(if (file != null) "Logs saved to ${file.absolutePath}" else "Saving logs failed")
+    }
 
     fun saveBugreport() = withSingleTarget("save bugreport") { terminal.saveBugReport(it) }
 
@@ -93,7 +100,7 @@ class LogcatController(
 
     private fun onLine(line: String) {
         detectCrash(line)
-        update { copy(logcatLogs = (logcatLogs + line).takeLast(AppStore.MAX_LOG_LINES)) }
+        batcher.add(line)
     }
 
     /** A crash header names no app, so the notice waits for the `Process:` line right after it. */

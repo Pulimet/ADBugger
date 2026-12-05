@@ -44,7 +44,7 @@ class AppStoreTest {
     private var onHotkey: (model.Shortcut) -> Unit = {}
 
     // Never registers a real native keyboard hook
-    private fun newStore() = AppStore(terminal, scope) { onHotkey = it; hotkeys }
+    private fun newStore() = AppStore(terminal, scope, logBatchMs = 0) { onHotkey = it; hotkeys }
 
     @BeforeTest
     fun setup() {

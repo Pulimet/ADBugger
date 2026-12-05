@@ -218,8 +218,10 @@ class TerminalTest {
     fun `logcat file commands`() = runBlocking {
         terminal.clearLogcat("S")
         coVerify { launcher.runAdbCommand("S", "logcat -c", any(), any(), any()) }
-        terminal.saveLogcatToDesktop("S")
-        coVerify { launcher.runAdbCommand("S", "logcat -d > ~/Desktop/logs_S.txt", any(), any(), any()) }
+        val dir = java.nio.file.Files.createTempDirectory("logs").toFile()
+        coEvery { launcher.runAdbCommandWithStatus("S", "logcat -d", any()) } returns CommandResult(0, listOf("a", "b"))
+        assertEquals("a\nb", terminal.saveLogcatToDesktop("S", dir)?.readText())
+        dir.deleteRecursively()
         terminal.saveBugReport("S")
         coVerify { launcher.runAdbCommand("S", "bugreport ~/Desktop/bugreport_S.zip", any(), any(), any()) }
     }

@@ -23,15 +23,22 @@ object BugReport {
 
     fun text(lines: List<String>) = lines.joinToString("\n").toByteArray()
 
-    fun write(output: OutputStream, entries: Map<String, ByteArray>) {
+    /** Writes [entries] and then [files] (streamed from disk, so large recordings are never held in memory). */
+    fun write(output: OutputStream, entries: Map<String, ByteArray>, files: Map<String, File> = emptyMap()) {
         ZipOutputStream(output).use { zip ->
             entries.forEach { (name, bytes) ->
                 zip.putNextEntry(ZipEntry(name))
                 zip.write(bytes)
                 zip.closeEntry()
             }
+            files.forEach { (name, file) ->
+                zip.putNextEntry(ZipEntry(name))
+                file.inputStream().use { it.copyTo(zip) }
+                zip.closeEntry()
+            }
         }
     }
 
-    fun write(file: File, entries: Map<String, ByteArray>) = file.outputStream().use { write(it, entries) }
+    fun write(file: File, entries: Map<String, ByteArray>, files: Map<String, File> = emptyMap()) =
+        file.outputStream().use { write(it, entries, files) }
 }
