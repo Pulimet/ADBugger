@@ -155,7 +155,6 @@ class AppStore(
     private var macroTouchJob: Job? = null
     private var lastMacroStepAt = 0L
     private var macroRecordScreen: ScreenSize? = null
-    private var folderPullJob: Job? = null
     private var stopKeepListPref: List<String> by preference("stopAllKeepList", emptyList())
     private var favoritePackagesPref: List<String> by preference("favoritePackages", emptyList())
     private var selectedTargetsPref: List<String> by preference("selectedTargets", emptyList())
@@ -204,6 +203,8 @@ class AppStore(
     private inline fun setState(update: AppState.() -> AppState) {
         state = state.update()
     }
+
+    private val folderPull = FolderPullController(terminal, this, { state }, { setState(it) }, { log(it) })
 
     private val logcat = LogcatController(
         terminal, this, { state }, { setState(it) }, { log(it) }, { t, m, e -> notify(t, m, e) },
@@ -2351,7 +2352,7 @@ class AppStore(
     }
 
     fun cancelFolderPull() {
-        folderPullJob?.cancel()
+        folderPull.cancel()
     }
 
     /** Copies a device folder to ~/.adbugger/files/<serial>/, skipping files that are already up to date. */
@@ -2361,47 +2362,7 @@ class AppStore(
         val runAs = filesPackage()
         val remoteRoot = FileEntry.join(state.files.path, entry.name)
         val localRoot = utils.SafeFiles.privateDir(File(filesDir, BugReport.safeName(serial)))
-        setState { copy(folderPull = model.FolderPullState(running = true, remoteRoot = remoteRoot)) }
-        folderPullJob = launch {
-            var cancelled = false
-            try {
-                val files = mutableListOf<Pair<String, FileEntry>>()
-                suspend fun walk(dir: String, depth: Int) {
-                    if (depth > model.FolderPull.MAX_DEPTH) return
-                    val listing = FileEntry.parse(terminal.listFiles(serial, dir, runAs).output)
-                    for (e in listing) {
-                        val path = FileEntry.join(dir, e.name)
-                        when {
-                            e.isLink -> Unit
-                            e.isDirectory -> walk(path, depth + 1)
-                            else -> files += path to e
-                        }
-                    }
-                }
-                walk(remoteRoot, 0)
-                setState { copy(folderPull = folderPull.copy(total = files.size)) }
-                for ((path, e) in files) {
-                    val local = model.FolderPull.localFile(localRoot, remoteRoot, path)
-                    var skipped = false
-                    var failed = false
-                    if (model.FolderPull.shouldSkip(local, e)) {
-                        skipped = true
-                    } else {
-                        local.parentFile.mkdirs()
-                        val result = terminal.pullFile(serial, path, local.absolutePath, runAs)
-                        if (result.isSuccess) model.FolderPull.remoteMillis(e)?.let { local.setLastModified(it) } else failed = true
-                    }
-                    setState {
-                        copy(folderPull = folderPull.copy(done = folderPull.done + 1, skipped = folderPull.skipped + if (skipped) 1 else 0, failed = folderPull.failed + if (failed) 1 else 0))
-                    }
-                }
-            } catch (e: CancellationException) {
-                cancelled = true
-            }
-            val summary = model.FolderPull.summary(state.folderPull, cancelled)
-            setState { copy(folderPull = folderPull.copy(running = false, summary = summary)) }
-            log("$summary (${localRoot.absolutePath})")
-        }
+        folderPull.start(serial, remoteRoot, localRoot, runAs)
     }
 
     fun pushFileToCurrentFolder(local: File) {
