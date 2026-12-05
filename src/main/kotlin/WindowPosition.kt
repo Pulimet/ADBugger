@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.FrameWindowScope
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowState
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.launchIn
@@ -37,6 +38,7 @@ fun getPosition() = if (x != 0f && y != 0f && isOnScreen(x, y)) {
 
 fun getSize() = DpSize(width.dp, height.dp)
 
+@OptIn(FlowPreview::class)
 @Composable
 fun WindowPosition(windowState: WindowState) {
     LaunchedEffect(windowState) {

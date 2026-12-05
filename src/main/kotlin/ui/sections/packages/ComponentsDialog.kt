@@ -20,8 +20,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import java.awt.datatransfer.StringSelection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -31,10 +35,12 @@ import store.AppStore
 import ui.theme.MyColors
 import ui.widgets.HelpText
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun ComponentsDialog(model: AppStore, onClose: () -> Unit) {
     var components by remember { mutableStateOf<List<PackageComponent>?>(null) }
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
     val pkg = model.state.selectedPackage
     LaunchedEffect(pkg) { model.loadComponents { components = it } }
 
@@ -55,7 +61,7 @@ fun ComponentsDialog(model: AppStore, onClose: () -> Unit) {
                                 TextButton({ model.setComponentEnabled(c, true) }) { Text("Enable", fontSize = 11.sp) }
                                 TextButton({ model.setComponentEnabled(c, false) }) { Text("Disable", fontSize = 11.sp) }
                                 if (kind.startVerb != null) TextButton({ model.startComponent(c) }) { Text(if (kind == ComponentKind.RECEIVER) "Broadcast" else "Start", fontSize = 11.sp) }
-                                TextButton({ clipboard.setText(AnnotatedString(c.flat)) }) { Text("Copy", fontSize = 11.sp) }
+                                TextButton({ scope.launch { clipboard.setClipEntry(ClipEntry(StringSelection(c.flat))) } }) { Text("Copy", fontSize = 11.sp) }
                             }
                         }
                     }

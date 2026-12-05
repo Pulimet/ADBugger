@@ -146,7 +146,7 @@ interface MacroOps : StoreContext {
             val lines = hostSteps.map { (name, step) ->
                 "$name: " + when (step) {
                     is MacroStep.Local -> "computer: ${step.command}"
-                    is MacroStep.Adb -> "adb ${(step as MacroStep.Adb).args}"
+                    is MacroStep.Adb -> "adb ${step.args}"
                     else -> ""
                 }
             }
