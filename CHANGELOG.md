@@ -12,6 +12,8 @@
 - macOS: removed the unneeded `allow-dyld-environment-variables` entitlement.
 - Shortcuts: global shortcut callbacks now run on the UI thread. The Macros page notes that macros are stored as plain text.
 - Window: Ctrl+Plus, Ctrl+Minus and Ctrl+0 (Cmd on a Mac) zoom the whole interface between 70% and 160% and reset it. The choice is remembered.
+- Performance: log lines are batched (one UI update per 100 ms instead of one per line), state updates are atomic, preference writes are debounced and flushed on exit, the bug report streams its screenshot and recording into the zip, and the shell session starts off the UI thread and closes on exit.
+- Exports: logs, bug reports, recordings and pulled files go to the Desktop, or the home folder when there is no Desktop, and an existing file is never overwritten. Saving logs no longer passes the device serial through a shell. Shortcut and macro imports are limited to 1 MB.
 - Internal: `AppStore` logic moved into `LogcatController`, `PerfController`, `FolderPullController`, `FileExplorerController`, `ShellController`, `MacroRecorder` and `MacroPlayer`. `Terminal` emulator and device settings commands moved into `EmulatorTerminal` and `DeviceSettingsTerminal`. `Macro.kt` and `MacrosPage.kt` are split by feature.
 
 ## 1.2.0 (2026-12-05)

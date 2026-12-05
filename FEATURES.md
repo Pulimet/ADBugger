@@ -77,7 +77,7 @@ Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**, **Intent
 - Record taps, swipes, keys and text with the timing between them, add manual delays, then save, edit, play and delete macros on the selected targets (all connected devices when none is selected, resolved once per run). Each step runs on all targets in parallel, so timing matches on every device. The "Independent timelines" switch lets each device replay the macro at its own pace instead.
 - After each run, see per-device results: passed, failed or stopped, the first failing step, duration and error output. "Stop on error" makes a failing device skip the rest of the macro while the others continue.
 - Taps and swipes are recorded as screen percentages and scaled to each device's resolution at playback, so the same macro works on different screen sizes.
-- Step types: adb shell command, wait, tap, swipe, host adb command (`adb -s <serial> ...`), computer command (runs once on this machine), launch app, stop app and screenshot (saved to the Desktop as `<name>_<serial>_<time>.png`).
+- Step types: adb shell command, wait, tap, swipe, host adb command (`adb -s <serial> ...`), computer command (runs once on this machine), launch app, stop app and screenshot (saved to `~/Desktop` as `<name>_<serial>_<time>.png`).
 - Wait conditions: wait for an activity, a UI element (text, resource id or content description) or a logcat line (regex), with a per-step timeout (10 s by default, `@20s` to change). A timeout fails the step.
 - Checks (assertions): the screen shows a UI element, an activity is shown, or no logcat line matched a regex since the run started. A failed check fails that device's run, so macros work as lightweight UI tests.
 - Repeat a macro a set number of times or until stopped, and play it at 0.5x, 1x or 2x speed.
@@ -115,7 +115,7 @@ Start/Stop a monitor on the first selected device: CPU (total and selected packa
 - Start and stop logcat streaming with buffer, format, level, tag and search filters.
 - Copy all, clear view, clear device logcat.
 - Crash detector: crashes (`FATAL EXCEPTION`) and ANRs are highlighted, copying one copies the whole stack trace, and a tray notice shows the app name.
-- Save logs and save bugreport to file.
+- Save logs and save bugreport to file (Desktop, or the home folder when there is none; existing files are kept and a number is added).
 - Listen to or stop listening to activity changes.
 
 ### ADB Logs
@@ -137,7 +137,7 @@ Tabs: **Properties**, **Features**.
 - Hotspot and network status: `cmd wifi start-softap|stop-softap` (passphrase 8 to 63 characters validated), plus Wi-Fi, mobile data, IP and SIM state with a raw output view. Parsing is best effort.
 - Telephony tab: call and end call, add a contact, compose an SMS (the device still sends it), clear messages or contacts after confirmation. Numbers are validated and text is shell quoted.
 - Car mode (`cmd uimode car yes|no`), sensor privacy for microphone and camera (`cmd sensor_privacy`, Android 12+) and a sensor list from `dumpsys sensorservice`.
-- Bug report bundle: zips a screenshot, the last 2000 logcat lines, `getprop` and the selected app version (`dumpsys package`) to `~/Desktop/bugreport_<serial>_<time>.zip`, one per target, with an optional 10 second recording. Also a built-in shortcut action.
+- Bug report bundle: zips a screenshot, the last 2000 logcat lines, `getprop` and the selected app version (`dumpsys package`) to the Desktop (or the home folder when there is none) as `bugreport_<serial>_<time>.zip`, one per target, with an optional 10 second recording. Also a built-in shortcut action.
 
 ### Settings
 - Platform tools (ADB) path with check, emulator path, refresh.
