@@ -248,4 +248,15 @@ class CommandsTest {
         assertTrue(model.DefaultRole.isComponent("a.b/.Main"))
         assertEquals(listOf("a.b"), model.DefaultRole.parseHolders(listOf("", " a.b ", "[error]")))
     }
+
+    @Test
+    fun `mock location validates ranges and builds commands`() {
+        assertEquals(40.5, model.MockLocations.parseLat(" 40.5 "))
+        assertNull(model.MockLocations.parseLat("91"))
+        assertNull(model.MockLocations.parseLon("-180.1"))
+        assertNull(model.MockLocations.parseLon("abc"))
+        assertEquals("emu geo fix 34.7 32.0", SettingsCommands.getEmuGeoFix(32.0, 34.7))
+        assertEquals("appops set a.b android:mock_location allow", SettingsCommands.getAllowMockLocation("a.b"))
+        assertEquals("am broadcast -a send.mock -e lon 2.0 -e lat 1.0", SettingsCommands.getMockBroadcast(1.0, 2.0))
+    }
 }

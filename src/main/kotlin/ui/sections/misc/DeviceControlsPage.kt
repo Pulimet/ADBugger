@@ -129,6 +129,7 @@ private fun ConnectivityTab(model: AppStore = koinInject()) {
         }
 
         NetworkSimulationCard(model)
+        MockLocationCard(model)
     }
 }
 

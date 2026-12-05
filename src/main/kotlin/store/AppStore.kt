@@ -86,6 +86,10 @@ import model.ScreenSize
 import model.TouchRecorder
 import pref.CustomButtonStore
 import pref.DeepLinkStore
+import pref.MockLocationStore
+import model.MockLocation
+import model.MockLocations
+import terminal.commands.SettingsCommands
 import pref.IntentStore
 import pref.ProfileStore
 import pref.MacroStore
@@ -127,6 +131,7 @@ class AppStore(
     private val macroStore by lazy { MacroStore() }
     private val customButtonStore by lazy { CustomButtonStore() }
     private val deepLinkStore by lazy { DeepLinkStore() }
+    private val mockLocationStore by lazy { MockLocationStore() }
     private val intentStore by lazy { IntentStore() }
     private val profileStore by lazy { ProfileStore() }
     private val shortcutStore by lazy { ShortcutStore() }
@@ -162,7 +167,7 @@ class AppStore(
         migrateLegacyShortcuts()
         reloadMacros()
         reloadCustomButtons()
-        setState { copy(savedDeepLinks = deepLinkStore.loadAll(), savedIntents = intentStore.loadAll(), profiles = profileStore.loadAll()) }
+        setState { copy(savedMockLocations = mockLocationStore.loadAll(), savedDeepLinks = deepLinkStore.loadAll(), savedIntents = intentStore.loadAll(), profiles = profileStore.loadAll()) }
     }
 
     fun onAppExit() = hotkeys.stop()
@@ -185,6 +190,7 @@ class AppStore(
         val menuItemSelected: MenuItemId = MenuItemId.DEVICES,
         val targetsList: List<TargetInfo> = emptyList(),
         val packageList: List<Package> = emptyList(),
+        val savedMockLocations: List<MockLocation> = emptyList(),
         val selectedTargetsList: List<String> = emptyList(),
         val favoritePackages: List<Package> = emptyList(),
         val emulatorsList: List<String> = emptyList(),
@@ -1792,6 +1798,53 @@ class AppStore(
             CmdCommands.addRoleHolder(role.roleId, target)
         }
         runShellShowing(command)
+    }
+
+    /** Sets the position on emulators with the console, and on real devices with the mock location broadcast. */
+    fun setMockLocation(latText: String, lonText: String, action: String) {
+        val lat = MockLocations.parseLat(latText)
+        val lon = MockLocations.parseLon(lonText)
+        if (lat == null || lon == null) {
+            log("Invalid coordinates, latitude must be -90 to 90 and longitude -180 to 180")
+            return
+        }
+        launch {
+            val serials = terminal.resolveTargets(state.selectedTargetsList)
+            val (emulators, devices) = serials.partition(EmulatorCommands::isEmulatorSerial)
+            if (emulators.isNotEmpty()) terminal.runAdbParallel(emulators, SettingsCommands.getEmuGeoFix(lat, lon))
+            if (devices.isNotEmpty()) {
+                terminal.runShellWithOutput(devices, SettingsCommands.getMockBroadcast(lat, lon, action.trim().ifEmpty { SettingsCommands.DEFAULT_MOCK_ACTION }))
+            }
+        }
+    }
+
+    fun allowMockLocationForSelectedPackage() {
+        val pkg = selectedPackageOrNull() ?: run {
+            log("Select a package first")
+            return
+        }
+        launch {
+            listOf(
+                SettingsCommands.getAllowMockLocation(pkg),
+                SettingsCommands.getGrantFineLocation(pkg),
+                SettingsCommands.getGrantCoarseLocation(pkg),
+            ).forEach { terminal.runShellWithOutput(state.selectedTargetsList, it) }
+        }
+    }
+
+    fun saveMockLocation(name: String, latText: String, lonText: String) {
+        val lat = MockLocations.parseLat(latText)
+        val lon = MockLocations.parseLon(lonText)
+        if (lat == null || lon == null || !mockLocationStore.save(MockLocation(name.trim(), lat, lon))) {
+            log("Could not save the spot, give it a name and valid coordinates")
+            return
+        }
+        setState { copy(savedMockLocations = mockLocationStore.loadAll()) }
+    }
+
+    fun deleteMockLocation(name: String) {
+        mockLocationStore.delete(name)
+        setState { copy(savedMockLocations = mockLocationStore.loadAll()) }
     }
 
     private fun runOnSelected(commands: List<String>) {
