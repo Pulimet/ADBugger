@@ -41,11 +41,6 @@ private const val RECORDING_TIMEOUT_SECONDS = 200L
 private val logger = System.getLogger("Terminal")
 
 class Terminal(private val launcher: CommandLauncher) {
-    private var emulatorPath: String by preference(
-        "emulatorPath",
-        DefaultPath.getEmulatorDefaultPath()
-    )
-
     // Empty means scrcpy is found on the PATH
     private var scrcpyPath: String by preference("scrcpyPath", "")
 
@@ -235,49 +230,25 @@ class Terminal(private val launcher: CommandLauncher) {
 
 
     // ========>>> launcher.run
-    suspend fun emulators() =
-        launcher.run(EmulatorCommands.getEmulatorList(), emulatorPath)
-            .filter { !it.contains("crashdata", ignoreCase = true) }
+    private val emulator = EmulatorTerminal(launcher)
 
-    suspend fun launchEmulator(emulatorName: String, params: RunEmulatorParams) {
-        launcher.runDetached(EmulatorCommands.getLaunchEmulator(emulatorName, params), emulatorPath)
-    }
+    suspend fun emulators() = emulator.emulators()
 
-    suspend fun wipeAndLaunchEmulator(emulatorName: String) {
-        launcher.runDetached(EmulatorCommands.getWipeDataEmulatorByName(emulatorName), emulatorPath)
-    }
+    suspend fun launchEmulator(emulatorName: String, params: RunEmulatorParams) = emulator.launchEmulator(emulatorName, params)
 
-    fun systemImages() = DefaultPath.getInstalledSystemImages(emulatorPath)
+    suspend fun wipeAndLaunchEmulator(emulatorName: String) = emulator.wipeAndLaunchEmulator(emulatorName)
 
-    suspend fun installSystemImage(image: String, onLine: (String) -> Unit): Int =
-        launcher.stream(
-            EmulatorCommands.getInstallSystemImage(DefaultPath.getAvdManagerPath(emulatorPath), image),
-            null,
-            onLine
-        )
+    fun systemImages() = emulator.systemImages()
 
-    suspend fun avdDevices() =
-        launcher.run(
-            EmulatorCommands.getListDevices(),
-            DefaultPath.getAvdManagerPath(emulatorPath),
-            timeoutSeconds = ProcessCreation.NETWORK_TIMEOUT_SECONDS
-        ).map { it.trim() }.filter { it.isNotEmpty() && !it.contains(' ') }
+    suspend fun installSystemImage(image: String, onLine: (String) -> Unit): Int = emulator.installSystemImage(image, onLine)
 
-    suspend fun createAvd(name: String, image: String, device: String) =
-        launcher.run(
-            EmulatorCommands.getCreateAvd(DefaultPath.getAvdManagerPath(emulatorPath), name, image, device),
-            path = "",
-            printResults = true,
-            timeoutSeconds = ProcessCreation.INSTALL_TIMEOUT_SECONDS
-        )
+    suspend fun avdDevices() = emulator.avdDevices()
 
-    suspend fun deleteAvd(name: String) =
-        launcher.run(
-            EmulatorCommands.getDeleteAvd(name),
-            DefaultPath.getAvdManagerPath(emulatorPath),
-            printResults = true,
-            timeoutSeconds = ProcessCreation.NETWORK_TIMEOUT_SECONDS
-        )
+    suspend fun createAvd(name: String, image: String, device: String) = emulator.createAvd(name, image, device)
+
+    suspend fun deleteAvd(name: String) = emulator.deleteAvd(name)
+
+    suspend fun checkEmulators() = emulator.checkEmulators()
 
     suspend fun checkPlatformTools() =
         launcher.run("adb version | grep \"Android Debug Bridge version\"", printResults = true)
@@ -295,12 +266,6 @@ class Terminal(private val launcher: CommandLauncher) {
     suspend fun mirrorScreens(serials: List<String>) {
         serials.forEach { launcher.runDetached(ScrcpyCommands.mirror(it), scrcpyPath) }
     }
-
-    suspend fun checkEmulators() = launcher.run(
-        "emulator -version | grep \"Android emulator version\"",
-        path = emulatorPath,
-        printResults = true
-    )
 
     // ========>>> launcher.runAdb
     suspend fun uninstall(selectedPackage: String, selectedTargetsList: List<String>) {
