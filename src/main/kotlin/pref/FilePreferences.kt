@@ -1,0 +1,99 @@
+package pref
+
+import utils.SafeFiles
+import java.io.File
+import java.util.Properties
+import java.util.prefs.AbstractPreferences
+import java.util.prefs.Preferences
+
+/**
+ * Preferences kept in one owner-only file (~/.adbugger/preferences.properties) instead of the OS store
+ * (plist, registry, ~/.java), so macros, buttons and links are not spread into shared system locations.
+ */
+class FilePreferences private constructor(
+    parent: FilePreferences?,
+    name: String,
+    private val shared: Storage,
+) : AbstractPreferences(parent, name) {
+
+    /** All values of every node, keyed by node path and key. */
+    class Storage(private val file: File) {
+        private val values = LinkedHashMap<String, String>()
+
+        init {
+            if (file.isFile) {
+                val props = Properties().apply { file.reader(Charsets.UTF_8).use { load(it) } }
+                props.stringPropertyNames().forEach { values[it] = props.getProperty(it) }
+            }
+        }
+
+        @Synchronized
+        fun get(path: String, key: String): String? = values[id(path, key)]
+
+        @Synchronized
+        fun put(path: String, key: String, value: String) {
+            values[id(path, key)] = value
+            save()
+        }
+
+        @Synchronized
+        fun remove(path: String, key: String) {
+            if (values.remove(id(path, key)) != null) save()
+        }
+
+        @Synchronized
+        fun removeNode(path: String) {
+            val prefix = path.trimEnd('/') + "/"
+            if (values.keys.removeIf { it.substringBefore(SEPARATOR) == path || it.startsWith(prefix) }) save()
+        }
+
+        @Synchronized
+        fun keys(path: String): List<String> =
+            values.keys.filter { it.substringBefore(SEPARATOR) == path }.map { it.substringAfter(SEPARATOR) }
+
+        @Synchronized
+        fun children(path: String): List<String> {
+            val prefix = path.trimEnd('/') + "/"
+            return values.keys.map { it.substringBefore(SEPARATOR) }
+                .filter { it.startsWith(prefix) }
+                .map { it.removePrefix(prefix).substringBefore('/') }
+                .distinct()
+        }
+
+        val isEmpty @Synchronized get() = values.isEmpty()
+
+        private fun id(path: String, key: String) = path + SEPARATOR + key
+
+        private fun save() {
+            val props = Properties()
+            for ((k, v) in values.entries) props.setProperty(k, v)
+            val text = java.io.StringWriter().also { props.store(it, null) }.toString()
+            SafeFiles.privateDir(file.parentFile)
+            SafeFiles.writeTextAtomic(file, text, ownerOnly = true)
+        }
+    }
+
+    override fun putSpi(key: String, value: String) = shared.put(absolutePath(), key, value)
+    override fun getSpi(key: String): String? = shared.get(absolutePath(), key)
+    override fun removeSpi(key: String) = shared.remove(absolutePath(), key)
+    override fun removeNodeSpi() = shared.removeNode(absolutePath())
+    override fun keysSpi(): Array<String> = shared.keys(absolutePath()).toTypedArray()
+    override fun childrenNamesSpi(): Array<String> = shared.children(absolutePath()).toTypedArray()
+    override fun childSpi(name: String): AbstractPreferences = FilePreferences(this, name, shared)
+    override fun syncSpi() {}
+    override fun flushSpi() {}
+
+    companion object {
+        private const val SEPARATOR = '\u0001'
+
+        fun open(file: File): FilePreferences = FilePreferences(null, "", Storage(file))
+
+        /** Copies every value of [from] into [to], including child nodes. Returns how many values were copied. */
+        fun copy(from: Preferences, to: Preferences): Int {
+            var count = 0
+            from.keys().forEach { key -> from.get(key, null)?.let { to.put(key, it); count++ } }
+            from.childrenNames().forEach { count += copy(from.node(it), to.node(it)) }
+            return count
+        }
+    }
+}

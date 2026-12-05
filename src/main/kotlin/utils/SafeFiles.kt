@@ -21,10 +21,11 @@ object SafeFiles {
     }
 
     /** Writes to a temp file next to [file] and moves it into place, so a crash never leaves a half written file. */
-    fun writeTextAtomic(file: File, text: String) {
+    fun writeTextAtomic(file: File, text: String, ownerOnly: Boolean = false) {
         val target = file.absoluteFile
         val temp = File(target.parentFile, ".${target.name}.tmp")
         temp.writeText(text)
+        if (ownerOnly) runCatching { Files.setPosixFilePermissions(temp.toPath(), PosixFilePermissions.fromString("rw-------")) }
         try {
             Files.move(temp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
         } catch (e: java.nio.file.AtomicMoveNotSupportedException) {
