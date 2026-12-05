@@ -8,7 +8,7 @@ class ProfileStore(private val node: Preferences = Pref.prefs.node("profiles")) 
 
     fun save(profile: DeviceProfile): Boolean {
         val encoded = profile.encode()
-        if (profile.name.length > Preferences.MAX_KEY_LENGTH || encoded.length > Preferences.MAX_VALUE_LENGTH) return false
+        if (profile.name.length > Preferences.MAX_KEY_LENGTH || encoded.length > node.maxValueLength()) return false
         node.put(profile.name, encoded)
         return true
     }

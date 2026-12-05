@@ -73,6 +73,16 @@ class FilePreferences private constructor(
         }
     }
 
+    // AbstractPreferences.put rejects values over 8 KB, which is too small for long macros
+    override fun put(key: String, value: String) {
+        require(key.length <= Preferences.MAX_KEY_LENGTH) { "Key too long" }
+        require(value.length <= MAX_VALUE_LENGTH) { "Value too long" }
+        synchronized(lock) {
+            check(!isRemoved) { "Node has been removed." }
+            putSpi(key, value)
+        }
+    }
+
     override fun putSpi(key: String, value: String) = shared.put(absolutePath(), key, value)
     override fun getSpi(key: String): String? = shared.get(absolutePath(), key)
     override fun removeSpi(key: String) = shared.remove(absolutePath(), key)
@@ -85,6 +95,7 @@ class FilePreferences private constructor(
 
     companion object {
         private const val SEPARATOR = '\u0001'
+        const val MAX_VALUE_LENGTH = 1_000_000
 
         fun open(file: File): FilePreferences = FilePreferences(null, "", Storage(file))
 
@@ -97,3 +108,7 @@ class FilePreferences private constructor(
         }
     }
 }
+
+/** The longest value [this] node accepts: the app's file store allows far more than the JDK default. */
+fun Preferences.maxValueLength(): Int =
+    if (this is FilePreferences) FilePreferences.MAX_VALUE_LENGTH else Preferences.MAX_VALUE_LENGTH

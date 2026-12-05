@@ -5,10 +5,9 @@ import java.util.prefs.Preferences
 
 class MacroStore(private val node: Preferences = Pref.prefs.node("macros")) {
 
-    // Preferences values are limited to Preferences.MAX_VALUE_LENGTH characters.
     fun save(macro: Macro): Boolean {
         val encoded = macro.encodeSteps()
-        if (macro.name.length > Preferences.MAX_KEY_LENGTH || encoded.length > Preferences.MAX_VALUE_LENGTH) {
+        if (macro.name.length > Preferences.MAX_KEY_LENGTH || encoded.length > node.maxValueLength()) {
             return false
         }
         node.put(macro.name, encoded)

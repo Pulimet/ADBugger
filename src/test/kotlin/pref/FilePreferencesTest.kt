@@ -21,6 +21,16 @@ class FilePreferencesTest {
     }
 
     @Test
+    fun `values above the 8 KB JDK limit are stored`() {
+        val file = File(dir, "p.properties")
+        val big = "y".repeat(50_000)
+        val node = FilePreferences.open(file).node("macros")
+        assertEquals(1_000_000, node.maxValueLength())
+        node.put("long", big)
+        assertEquals(big, FilePreferences.open(file).node("macros").get("long", null))
+    }
+
+    @Test
     fun `removing a node drops its values`() {
         val prefs = FilePreferences.open(File(dir, "p.properties"))
         prefs.node("n").put("k", "v")

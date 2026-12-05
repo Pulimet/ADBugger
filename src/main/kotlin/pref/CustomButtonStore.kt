@@ -7,7 +7,7 @@ class CustomButtonStore(private val node: Preferences = Pref.prefs.node("customB
 
     fun save(button: CustomButton): Boolean {
         val encoded = button.encode()
-        if (button.name.length > Preferences.MAX_KEY_LENGTH || encoded.length > Preferences.MAX_VALUE_LENGTH) {
+        if (button.name.length > Preferences.MAX_KEY_LENGTH || encoded.length > node.maxValueLength()) {
             return false
         }
         node.put(button.name, encoded)

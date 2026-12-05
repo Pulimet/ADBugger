@@ -9,7 +9,7 @@ class IntentStore(private val node: Preferences = Pref.prefs.node("intents")) {
 
     fun save(intent: SavedIntent): Boolean {
         val encoded = intent.spec.encode()
-        if (intent.title.length > Preferences.MAX_KEY_LENGTH || encoded.length > Preferences.MAX_VALUE_LENGTH) return false
+        if (intent.title.length > Preferences.MAX_KEY_LENGTH || encoded.length > node.maxValueLength()) return false
         node.put(intent.title, encoded)
         return true
     }

@@ -7,7 +7,7 @@ import java.util.prefs.Preferences
 class DeepLinkStore(private val node: Preferences = Pref.prefs.node("deepLinks")) {
 
     fun save(link: DeepLink): Boolean {
-        if (link.title.length > Preferences.MAX_KEY_LENGTH || link.url.length > Preferences.MAX_VALUE_LENGTH) {
+        if (link.title.length > Preferences.MAX_KEY_LENGTH || link.url.length > node.maxValueLength()) {
             return false
         }
         node.put(link.title, link.url)
