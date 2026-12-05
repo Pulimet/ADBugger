@@ -15,6 +15,8 @@ import kotlin.concurrent.thread
 import java.io.InputStreamReader
 import java.util.concurrent.TimeUnit
 
+private val logger = System.getLogger("ProcessCreation")
+
 class ProcessCreation {
     companion object {
         const val DEFAULT_TIMEOUT_SECONDS = 5L
@@ -99,9 +101,8 @@ class ProcessCreation {
                 yield() // Check for cancellation and give up control
             }
         } catch (e: Exception) {
-            println("Error executing command: $pathAndCommand")
+            logger.log(System.Logger.Level.ERROR, "Error executing command: $pathAndCommand", e)
             callback.invoke("Error executing command: $pathAndCommand")
-            e.printStackTrace()
         } finally {
             process.destroy()
         }

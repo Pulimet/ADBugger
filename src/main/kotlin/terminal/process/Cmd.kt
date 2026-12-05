@@ -10,6 +10,8 @@ import java.util.stream.Collectors
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
 
+private val logger = System.getLogger("Cmd")
+
 class Cmd(private val processCreation: ProcessCreation) {
     suspend fun execute(
         command: String,
@@ -56,7 +58,7 @@ class Cmd(private val processCreation: ProcessCreation) {
     ) =
         suspendCoroutine { continuation ->
             val result = try {
-                println("Invoking command: $command")
+                logger.log(System.Logger.Level.DEBUG, "Invoking command: $command")
                 log?.invoke(command)
 
                 val process = processCreation.createProcessAndWaitForResult(path, command, log, timeoutSeconds)
@@ -86,9 +88,8 @@ class Cmd(private val processCreation: ProcessCreation) {
         log: ((String) -> Unit)?,
         e: Exception
     ): List<String> {
-        println(msg)
+        logger.log(System.Logger.Level.ERROR, msg, e)
         log?.invoke(msg)
-        e.printStackTrace()
         return emptyList()
     }
 
