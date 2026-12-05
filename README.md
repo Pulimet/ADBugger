@@ -1,4 +1,4 @@
-[![Stable version](https://img.shields.io/badge/Stable_Version-1.0.13-blue)](https://github.com/Pulimet/ADBugger/releases/latest)
+[![Stable version](https://img.shields.io/badge/Stable_Version-1.2.0-blue)](https://github.com/Pulimet/ADBugger/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-brightgreen.svg)](https://github.com/Pulimet/ADBugger/blob/master/LICENSE)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-green.svg)](https://kotlinlang.org/docs/releases.html)
 [![Compose](https://img.shields.io/badge/Compose-1.12.2-green.svg)](https://github.com/JetBrains/compose-multiplatform/releases/latest)
@@ -90,7 +90,7 @@ Typical flow: a page in `ui/sections` calls an `AppStore` method, which builds a
 ./gradlew packageDeb  # Linux (Ubuntu/Debian) package
 ```
 
-macOS (Homebrew): `brew install --cask Pulimet/tap/adbugger`
+macOS (Homebrew): `brew install --cask Pulimet/tap/adbugger` (picks the Apple silicon or Intel build automatically). Release DMGs are `ADBugger-<version>-arm64.dmg` and `ADBugger-<version>-x64.dmg`.
 
 Linux: install the release `.deb` with `sudo apt install ./ADBugger-<version>.deb`, and make sure `adb` is on your PATH.
 

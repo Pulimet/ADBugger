@@ -32,6 +32,8 @@ import net.alexandroid.adbugger.adbugger.generated.resources.welcome_v1_0_8_desc
 import net.alexandroid.adbugger.adbugger.generated.resources.welcome_v1_0_10
 import net.alexandroid.adbugger.adbugger.generated.resources.welcome_v1_0_11
 import net.alexandroid.adbugger.adbugger.generated.resources.welcome_v1_0_11_desc
+import net.alexandroid.adbugger.adbugger.generated.resources.welcome_v1_2_0
+import net.alexandroid.adbugger.adbugger.generated.resources.welcome_v1_2_0_desc
 import net.alexandroid.adbugger.adbugger.generated.resources.welcome_v1_0_13
 import net.alexandroid.adbugger.adbugger.generated.resources.welcome_v1_0_13_desc
 import net.alexandroid.adbugger.adbugger.generated.resources.welcome_v1_0_12
@@ -51,6 +53,7 @@ fun WelcomeReleaseNotes() {
         color = MyColors.textSecondary,
         modifier = Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 8.dp)
     )
+    WelcomeVersion(Res.string.welcome_v1_2_0, Res.string.welcome_v1_2_0_desc)
     WelcomeVersion(Res.string.welcome_v1_0_13, Res.string.welcome_v1_0_13_desc)
     WelcomeVersion(Res.string.welcome_v1_0_12, Res.string.welcome_v1_0_12_desc)
     WelcomeVersion(Res.string.welcome_v1_0_11, Res.string.welcome_v1_0_11_desc)

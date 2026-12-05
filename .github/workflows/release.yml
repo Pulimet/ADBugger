@@ -23,7 +23,17 @@ on:
 # A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
   build_macos:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-latest  # Apple silicon
+            java_arch: aarch64
+          - arch: x64
+            runner: macos-15-intel  # Intel
+            java_arch: x64
+    runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout sources
         # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
@@ -47,7 +57,7 @@ jobs:
         uses: actions/setup-java@v6  # Uses the setup-java action to set up JDK 18
         with:
           java-version: 18  # Specifies the version of Java to set up
-          architecture: x64  # Specifies the architecture of Java to set up
+          architecture: ${{ matrix.java_arch }}  # Native JDK for the runner so the bundled runtime matches the target architecture
           distribution: 'temurin'  # Specifies the distribution of Java to set up (e.g., adopt, zulu, temurin)
 
       - run: echo "JAVA_18=$JAVA_HOME" >> $GITHUB_ENV  # Sets the JAVA_HOME environment variable
@@ -88,12 +98,21 @@ jobs:
           MACOS_NOTARIZATION_TEAM_ID: ${{ secrets.MACOS_NOTARIZATION_TEAM_ID }}
         run: ./gradlew --stacktrace --scan packageReleaseDmg
 
+      - name: Verify app architecture
+        run: |
+          APP_BIN=$(find build/output -path '*ADBugger.app/Contents/MacOS/ADBugger' | head -n 1)
+          EXPECTED=${{ matrix.arch == 'arm64' && 'arm64' || 'x86_64' }}
+          file "$APP_BIN" | tee /dev/stderr | grep -q "$EXPECTED"
+
+      - name: Rename DMG
+        run: mv build/output/main-release/dmg/ADBugger-${{ env.VERSION }}.dmg build/output/main-release/dmg/ADBugger-${{ env.VERSION }}-${{ matrix.arch }}.dmg
+
 
       - name: Upload DMG Artifact
         uses: actions/upload-artifact@v7  # Uses the upload-artifact action to upload the DMG file
         with:
-          name: ADBugger-dmg  # Name of the artifact
-          path: build/output/main-release/dmg/ADBugger-${{ env.VERSION }}.dmg  # Path to the DMG file, using the version input
+          name: ADBugger-dmg-${{ matrix.arch }}  # Name of the artifact
+          path: build/output/main-release/dmg/ADBugger-${{ env.VERSION }}-${{ matrix.arch }}.dmg
 
   build_win:
     runs-on: windows-latest
@@ -214,11 +233,17 @@ jobs:
       - name: Alpha version
         run: echo "Using version ${{ env.ALPHA_VERSION }}"
 
-      - name: Download Artifact DMG
-        uses: actions/download-artifact@v8  # Uses the download-artifact action to download the previously uploaded DMG file
+      - name: Download Artifact DMG (arm64)
+        uses: actions/download-artifact@v8
         with:
-          name: ADBugger-dmg  # Name of the artifact to download
-          path: ./  # Path to download the artifact to
+          name: ADBugger-dmg-arm64
+          path: ./
+
+      - name: Download Artifact DMG (x64)
+        uses: actions/download-artifact@v8
+        with:
+          name: ADBugger-dmg-x64
+          path: ./
 
       - name: Download Artifact MSI
         uses: actions/download-artifact@v8  # Uses the download-artifact action to download the previously uploaded MSI file
@@ -249,7 +274,9 @@ jobs:
         with:
           tag_name: v${{ env.VERSION }}${{ env.ALPHA_VERSION }}  # Tag name for the release, using the version input
           name: Release v${{ env.VERSION }}${{ env.ALPHA_VERSION }}  # Name of the release, using the version input
-          files: ./ADBugger-${{ env.VERSION }}.dmg  # Path to the DMG file
+          files: |
+            ./ADBugger-${{ env.VERSION }}-arm64.dmg
+            ./ADBugger-${{ env.VERSION }}-x64.dmg
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # Uses the GitHub token to authenticate
 
@@ -291,7 +318,7 @@ jobs:
       - name: Update Homebrew cask
         if: ${{ env.IS_PRE_RELEASE != 'true' }}
         run: |
-          src/scripts/update-cask.sh "${{ env.VERSION }}" "./ADBugger-${{ env.VERSION }}.dmg" homebrew-tap/Casks/adbugger.rb
+          src/scripts/update-cask.sh "${{ env.VERSION }}" "./ADBugger-${{ env.VERSION }}-arm64.dmg" "./ADBugger-${{ env.VERSION }}-x64.dmg" homebrew-tap/Casks/adbugger.rb
           cd homebrew-tap
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

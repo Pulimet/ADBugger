@@ -1,20 +1,27 @@
 #!/usr/bin/env bash
 # Writes the Homebrew cask for ADBugger.
-# Usage: scripts/update-cask.sh <version> <dmg-path> <output-file>
+# Usage: scripts/update-cask.sh <version> <arm64-dmg-path> <x64-dmg-path> <output-file>
 set -euo pipefail
 
 version="$1"
-dmg="$2"
-out="$3"
-sha=$(shasum -a 256 "$dmg" | awk '{print $1}')
+sha_arm=$(shasum -a 256 "$2" | awk '{print $1}')
+sha_intel=$(shasum -a 256 "$3" | awk '{print $1}')
+out="$4"
 
 mkdir -p "$(dirname "$out")"
 cat > "$out" <<EOF
 cask "adbugger" do
   version "${version}"
-  sha256 "${sha}"
 
-  url "https://github.com/Pulimet/ADBugger/releases/download/v#{version}/ADBugger-#{version}.dmg"
+  on_arm do
+    sha256 "${sha_arm}"
+    url "https://github.com/Pulimet/ADBugger/releases/download/v#{version}/ADBugger-#{version}-arm64.dmg"
+  end
+  on_intel do
+    sha256 "${sha_intel}"
+    url "https://github.com/Pulimet/ADBugger/releases/download/v#{version}/ADBugger-#{version}-x64.dmg"
+  end
+
   name "ADBugger"
   desc "Debugging tool for Android developers using real devices and emulators"
   homepage "https://pulimet.github.io/ADBugger/"
