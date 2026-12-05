@@ -9,10 +9,12 @@ import terminal.process.ProcessCreation
 import utils.PlatformX
 import utils.ShellQuote
 
+private val logger = System.getLogger("CommandLauncher")
+
 class CommandLauncher(private val cmd: Cmd) {
     private var adbPath: String by preference("adbPath", DefaultPath.getPlatformToolsDefaultPath())
 
-    private var log: (String) -> Unit = { println(it) }
+    private var log: (String) -> Unit = { logger.log(System.Logger.Level.INFO, it) }
     private var updateTargets: (List<TargetInfo>) -> Unit = {}
 
     fun setupCallBacks(logger: (String) -> Unit, updateTargetsList: (List<TargetInfo>) -> Unit) {

@@ -7,6 +7,20 @@ import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -93,6 +107,8 @@ fun LogPanel(
     status: @Composable RowScope.() -> Unit = {},
 ) {
     var query by remember { mutableStateOf("") }
+    val panelFocus = remember { FocusRequester() }
+    val searchFocus = remember { FocusRequester() }
     val filtered = remember(lines, query) {
         if (query.isEmpty()) lines else lines.filter { it.contains(query, ignoreCase = true) }
     }
@@ -115,6 +131,19 @@ fun LogPanel(
             .clip(shape)
             .background(MyColors.bgDeep)
             .border(1.dp, MyColors.border, shape)
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    panelFocus.requestFocus()
+                }
+            }
+            .focusRequester(panelFocus)
+            .onPreviewKeyEvent {
+                val isFind = it.type == KeyEventType.KeyDown && it.key == Key.F && (it.isCtrlPressed || it.isMetaPressed)
+                if (isFind) searchFocus.requestFocus()
+                isFind
+            }
+            .focusable()
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -139,7 +168,7 @@ fun LogPanel(
             )
             status()
             Spacer(Modifier.weight(1f))
-            SearchBox(query, onChange = { query = it }, modifier = Modifier.width(220.dp))
+            SearchBox(query, onChange = { query = it }, modifier = Modifier.width(220.dp), focusRequester = searchFocus)
             RowIconButton(
                 TablerIcons.Copy,
                 if (query.isEmpty()) "Copy all" else "Copy matching lines",
@@ -239,6 +268,7 @@ fun SearchBox(
     onChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     placeholder: String = "Search",
+    focusRequester: FocusRequester? = null,
 ) {
     val shape = RoundedCornerShape(Dimensions.controlCornerRadius)
     Row(
@@ -261,7 +291,7 @@ fun SearchBox(
                 singleLine = true,
                 textStyle = TextStyle(color = MyColors.textPrimary, fontSize = 12.sp),
                 cursorBrush = SolidColor(MyColors.accent),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             )
         }
         if (value.isNotEmpty()) {

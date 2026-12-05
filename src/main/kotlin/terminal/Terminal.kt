@@ -38,6 +38,8 @@ import java.io.File
 
 private const val RECORDING_TIMEOUT_SECONDS = 200L
 
+private val logger = System.getLogger("Terminal")
+
 class Terminal(private val launcher: CommandLauncher) {
     private var emulatorPath: String by preference(
         "emulatorPath",
@@ -47,7 +49,7 @@ class Terminal(private val launcher: CommandLauncher) {
     // Empty means scrcpy is found on the PATH
     private var scrcpyPath: String by preference("scrcpyPath", "")
 
-    private var log: (String) -> Unit = { println(it) }
+    private var log: (String) -> Unit = { logger.log(System.Logger.Level.INFO, it) }
 
     // Public
     fun setupCallBacks(logger: (String) -> Unit, updateTargetsList: (List<TargetInfo>) -> Unit) {
