@@ -148,49 +148,6 @@ fun MacrosPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
 }
 
 @Composable
-private fun MacroImportDialog(review: MacroImportReview, onAnswer: (Boolean) -> Unit) {
-    AlertDialog(
-        onDismissRequest = { onAnswer(false) },
-        title = { Text("Import macros that run on this computer?") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Only import files you trust. These steps will run with your user permissions:")
-                review.hostSteps.take(10).forEach { Text(it, maxLines = 2) }
-                if (review.hostSteps.size > 10) Text("... and ${review.hostSteps.size - 10} more")
-            }
-        },
-        confirmButton = { TextButton(onClick = { onAnswer(true) }) { Text("Import") } },
-        dismissButton = { TextButton(onClick = { onAnswer(false) }) { Text("Cancel") } },
-    )
-}
-
-@Composable
-private fun MacroPromptDialog(prompt: MacroPrompt, onAnswer: (Map<String, String>?) -> Unit) {
-    var values by remember(prompt) { mutableStateOf(prompt.labels.associateWith { TextFieldValue("") }) }
-    AlertDialog(
-        onDismissRequest = { onAnswer(null) },
-        title = { Text("Values for this run") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                prompt.labels.forEach { label ->
-                    TextFieldX(
-                        modifier = Modifier.fillMaxWidth(),
-                        value = values.getValue(label),
-                        label = label,
-                        singleLine = true,
-                        onValueChange = { values = values + (label to it) },
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onAnswer(values.mapValues { it.value.text }) }) { Text("Play") }
-        },
-        dismissButton = { TextButton(onClick = { onAnswer(null) }) { Text("Cancel") } },
-    )
-}
-
-@Composable
 private fun RecorderCard(
     nameInput: TextFieldValue,
     onNameChange: (TextFieldValue) -> Unit,
@@ -448,58 +405,6 @@ private fun OptionSwitch(
             HelpText(help)
         }
     }
-}
-
-@Composable
-private fun RunResults(results: List<MacroRunResult>) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp)) {
-        SubHeader("Last run")
-        Spacer(Modifier.width(8.dp))
-        val passed = results.count { it.status == MacroRunStatus.PASSED }
-        Pill("$passed/${results.size} passed", if (passed == results.size) MyColors.ok else MyColors.textSecondary)
-    }
-    LazyColumn(
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-        modifier = Modifier.fillMaxWidth().heightIn(max = 120.dp)
-    ) {
-        items(results, key = { it.serial }) { result ->
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Box(Modifier.width(64.dp)) { Pill(result.status.label, result.status.color()) }
-                Text(
-                    result.serial,
-                    color = MyColors.textPrimary,
-                    fontSize = 12.sp,
-                    fontFamily = FontFamily.Monospace,
-                    modifier = Modifier.width(150.dp),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                val details = buildList {
-                    result.failedStepIndex?.let { step ->
-                        add("failed at step ${step + 1}" + (result.failedRun?.takeIf { it > 1 }?.let { " in run $it" } ?: ""))
-                    }
-                    if (result.runs > 1) add("${result.runs} runs")
-                    if (result.status != MacroRunStatus.RUNNING) add("%.1f s".format(result.durationMs / 1000.0))
-                    result.lastOutput.lastOrNull()?.let { add(it) }
-                }.joinToString(" · ")
-                Text(
-                    details,
-                    color = MyColors.textSecondary,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-    }
-}
-
-private fun MacroRunStatus.color() = when (this) {
-    MacroRunStatus.RUNNING -> MyColors.accent
-    MacroRunStatus.PASSED -> MyColors.ok
-    MacroRunStatus.FAILED -> MyColors.fail
-    MacroRunStatus.STOPPED -> MyColors.warn
 }
 
 @Composable
