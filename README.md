@@ -26,7 +26,7 @@ ADBugger is a desktop tool for debugging and QA of Android devices and emulators
 - **Macros:** Record input with delays, add waits and checks (UI element, activity, logcat), replay on many devices in parallel, repeat, nest and copy as a one-line shell command.
 - **Device controls:** Toggle airplane mode, rotation, developer options, animation scales, network simulation, locale, time and battery, default apps, mock location, screen and power, hotspot, telephony, a settings browser, car mode and sensor privacy, plus display scaling and bug report bundles.
 - **Custom Buttons and Shortcuts:** Save commands as buttons and bind global shortcuts to buttons, macros and built-in actions.
-- **Command palette:** Press Ctrl+K (Cmd+K on a Mac) to search pages, actions, macros and buttons.
+- **Command palette:** Press Ctrl+K (Cmd+K on a Mac) to search pages, actions, macros and buttons. Ctrl+Plus, Ctrl+Minus and Ctrl+0 (Cmd on a Mac) zoom the interface.
 - **Shell:** Run commands on your computer or on devices (`adb shell`) with live output.
 - **Port Forwarding:** List, forward and reverse ports.
 - **One To All:** Execute commands simultaneously on multiple devices.

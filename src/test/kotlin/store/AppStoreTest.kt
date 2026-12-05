@@ -1352,4 +1352,16 @@ class AppStoreTest {
         coVerify(exactly = 0) { terminal.mirrorScreens(any()) }
         assertEquals(Status.FAIL, store.state.isScrcpyAccessOk)
     }
+
+    @Test
+    fun `ctrl plus and minus change the ui scale within limits and zero resets it`() {
+        val store = newStore()
+        val ctrl = { k: Key -> KeyEvent(key = k, type = KeyEventType.KeyDown, isCtrlPressed = true) }
+        assertTrue(store.onPreviewKeyEvent(ctrl(Key.Equals)))
+        assertEquals(1.1f, store.state.uiScale, 0.001f)
+        repeat(20) { store.onPreviewKeyEvent(ctrl(Key.Minus)) }
+        assertEquals(AppStore.MIN_UI_SCALE, store.state.uiScale, 0.001f)
+        store.onPreviewKeyEvent(ctrl(Key.Zero))
+        assertEquals(1f, store.state.uiScale, 0.001f)
+    }
 }

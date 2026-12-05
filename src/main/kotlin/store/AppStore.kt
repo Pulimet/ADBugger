@@ -123,6 +123,9 @@ class AppStore(
         const val MAX_SHELL_LINES = 5000
         const val MAX_SHELL_HISTORY = 100
         const val MAX_LOG_LINES = 20_000
+        const val UI_SCALE_STEP = 0.1f
+        const val MIN_UI_SCALE = 0.7f
+        const val MAX_UI_SCALE = 1.6f
         const val EXIT_TIMEOUT_MS = 2_000L
         const val BACKUP_RETENTION_DAYS = 30L
     }
@@ -134,6 +137,7 @@ class AppStore(
     private var macroIndependentTimelinesPref: Boolean by preference("macroIndependentTimelines", false)
     private var macroRecordTouchesPref: Boolean by preference("macroRecordTouches", false)
     private var macroRepeatPref: Int by preference("macroRepeat", 1)
+    private var uiScalePref: Float by preference("uiScale", 1f)
     private var macroSpeedPref: Float by preference("macroSpeed", 1f)
     private var macroStopOnErrorPref: Boolean by preference("macroStopOnError", false)
     var state: AppState by mutableStateOf(initialState())
@@ -194,6 +198,7 @@ class AppStore(
         isMacroIndependentTimelines = macroIndependentTimelinesPref,
         isMacroStopOnError = macroStopOnErrorPref,
         macroPlayOptions = MacroPlayOptions(macroRepeatPref, macroSpeedPref),
+        uiScale = uiScalePref,
         isMacroRecordTouches = macroRecordTouchesPref,
     )
 
@@ -206,6 +211,7 @@ class AppStore(
     )
 
     data class AppState(
+        val uiScale: Float = 1f,
         val updateInfo: UpdateInfo? = null,
         val menuItemSelected: MenuItemId = MenuItemId.DEVICES,
         val targetsList: List<TargetInfo> = emptyList(),
@@ -1518,6 +1524,20 @@ class AppStore(
 
     /** Ctrl+K, or Cmd+K on a Mac, opens the command palette from anywhere. */
     fun onPreviewKeyEvent(event: KeyEvent): Boolean {
+        if (event.type == KeyEventType.KeyDown && (event.isCtrlPressed || event.isMetaPressed)) {
+            val next = when (event.key) {
+                Key.Equals, Key.Plus, Key.NumPadAdd -> state.uiScale + UI_SCALE_STEP
+                Key.Minus, Key.NumPadSubtract -> state.uiScale - UI_SCALE_STEP
+                Key.Zero, Key.NumPad0 -> 1f
+                else -> null
+            }
+            if (next != null) {
+                val scale = next.coerceIn(MIN_UI_SCALE, MAX_UI_SCALE)
+                uiScalePref = scale
+                setState { copy(uiScale = scale) }
+                return true
+            }
+        }
         if (event.type != KeyEventType.KeyDown || event.key != Key.K || !(event.isCtrlPressed || event.isMetaPressed)) return false
         togglePalette()
         return true

@@ -8,6 +8,7 @@
 - Reliability: quitting no longer hangs when a device is slow to disconnect, and interrupted commands stop their process. Temp file names on the device are randomized.
 - macOS: removed the unneeded `allow-dyld-environment-variables` entitlement.
 - Shortcuts: global shortcut callbacks now run on the UI thread. The Macros page notes that macros are stored as plain text.
+- Window: Ctrl+Plus, Ctrl+Minus and Ctrl+0 (Cmd on a Mac) zoom the whole interface between 70% and 160% and reset it. The choice is remembered.
 - Internal: Logcat logic moved from `AppStore` into `LogcatController`.
 
 ## 1.2.0 (2026-12-05)
