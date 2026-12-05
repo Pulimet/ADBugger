@@ -53,7 +53,7 @@ fun ExpandableCard(
     var expanded by remember { mutableStateOf(state) }
     val rotation by animateFloatAsState(if (expanded) 180f else 0f, Motion.medium())
     val hover = rememberHoverState()
-    val headerBg by animateColorAsState(if (hover.isHovered) MyColors.bgHover else Color.Transparent, Motion.fast())
+    val headerBg by animateColorAsState(if (hover.isHovered) MyColors.bgHover else MyColors.bgHover.copy(alpha = 0f), Motion.fast())
 
     fun toggleState() {
         expanded = !expanded

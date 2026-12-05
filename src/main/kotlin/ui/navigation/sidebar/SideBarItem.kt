@@ -45,7 +45,7 @@ fun SideBarItem(
     if (!visible) return
     val hover = rememberHoverState()
     val hovered = enabled && hover.isHovered && !toggle
-    val bg by animateColorAsState(if (hovered) MyColors.bgHover else Color.Transparent, Motion.fast())
+    val bg by animateColorAsState(if (hovered) MyColors.bgHover else MyColors.bgHover.copy(alpha = 0f), Motion.fast())
     val tint by animateColorAsState(
         when {
             toggle -> MyColors.accent

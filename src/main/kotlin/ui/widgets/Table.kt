@@ -119,7 +119,7 @@ fun TableRow(
     onRowClick: ((List<String>) -> Unit)? = null,
 ) {
     val hover = rememberHoverState()
-    val bg by animateColorAsState(if (hover.isHovered) MyColors.bgHover else Color.Transparent, Motion.fast())
+    val bg by animateColorAsState(if (hover.isHovered) MyColors.bgHover else MyColors.bgHover.copy(alpha = 0f), Motion.fast())
     Row(
         Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))

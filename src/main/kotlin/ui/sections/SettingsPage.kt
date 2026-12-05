@@ -264,7 +264,7 @@ private fun EnvironmentCard(model: AppStore) {
 @Composable
 private fun EnvRow(key: String, value: String) {
     val hover = rememberHoverState()
-    val bg by animateColorAsState(if (hover.isHovered) MyColors.bgHover else Color.Transparent, Motion.fast())
+    val bg by animateColorAsState(if (hover.isHovered) MyColors.bgHover else MyColors.bgHover.copy(alpha = 0f), Motion.fast())
     val entries = if (key.endsWith("PATH") && value.contains(File.pathSeparator)) {
         value.split(File.pathSeparator).filter { it.isNotBlank() }
     } else {
