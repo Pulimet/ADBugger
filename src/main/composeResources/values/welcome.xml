@@ -4,6 +4,9 @@
     <string name="welcome_documentation_link">Documentation: https://pulimet.github.io/ADBugger/</string>
     <string name="welcome_release_notes">Release notes</string>
 
+    <string name="welcome_v1_2_4">Version 1.2.4 (6 December 2026)</string>
+    <string name="welcome_v1_2_4_desc">    - Fix: app showed version 1.2.2 and kept suggesting an update
+    - Includes all 1.2.3 macro improvements</string>
     <string name="welcome_v1_2_3">Version 1.2.3 (6 December 2026)</string>
     <string name="welcome_v1_2_3_desc">    - Fix: packaged app failed to start (VerifyError), fixed in 1.2.2
     - Macros: record Packages page actions, compact page with explain popovers

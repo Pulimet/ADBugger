@@ -76,7 +76,7 @@ class AppStore(
         const val BACKUP_RETENTION_DAYS = 30L
     }
 
-    override val version = "1.2.2"
+    override val version = "1.2.4"
 
     private var shellLoadZshPref: Boolean by preference("shellLoadZsh", true)
     var disconnectOnExit: Boolean by preference("disconnectOnExit", false)

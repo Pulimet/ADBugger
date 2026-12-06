@@ -1378,4 +1378,11 @@ class AppStoreTest {
         store.onPreviewKeyEvent(ctrl(Key.Zero))
         assertEquals(1f, store.state.uiScale, 0.001f)
     }
+
+    @Test
+    fun `app version matches the gradle packaging version`() {
+        val gradleVersion = Regex("""val appVersion = "([^"]+)"""")
+            .find(java.io.File("build.gradle.kts").readText())?.groupValues?.get(1)
+        assertEquals(gradleVersion, store.version)
+    }
 }

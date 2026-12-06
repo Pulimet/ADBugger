@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.4 (2026-12-06)
+
+- Fix: the app reported version 1.2.2 and kept offering an update, because the in-app version was not bumped in 1.2.3. A test now checks it matches the packaging version.
+
 ## 1.2.3 (2026-12-06)
 
 - Fix: Macro recording now captures Packages page actions (Open, Close, Restart, Clear data, Clear and restart) as launch, stop and `pm clear` steps.
