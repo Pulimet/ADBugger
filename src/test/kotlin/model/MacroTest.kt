@@ -275,6 +275,23 @@ class MacroTest {
         assertEquals("getevent -lt /dev/input/event3", TouchDevice.parse(lines)!!.streamCommand())
     }
 
+    @Test
+    fun `touch device prefers the direct screen and events may carry a device prefix`() {
+        val lines = listOf(
+            "add device 1: /dev/input/event2",
+            "    ABS (0003): ABS_MT_POSITION_X     : value 0, min 0, max 100, fuzz 0, flat 0, resolution 0",
+            "                ABS_MT_POSITION_Y     : value 0, min 0, max 100, fuzz 0, flat 0, resolution 0",
+            "add device 2: /dev/input/event5",
+            "    ABS (0003): ABS_MT_POSITION_X     : value 0, min 0, max 1079, fuzz 0, flat 0, resolution 0",
+            "                ABS_MT_POSITION_Y     : value 0, min 0, max 2399, fuzz 0, flat 0, resolution 0",
+            "    input props:",
+            "      INPUT_PROP_DIRECT",
+        )
+        assertEquals(TouchDevice("/dev/input/event5", 1079, 2399), TouchDevice.parse(lines))
+        val recorder = TouchRecorder(TouchDevice("/dev/input/event5", 1079, 2399))
+        assertEquals(null, recorder.feed("[  1.000000] /dev/input/event5: EV_ABS       ABS_MT_TRACKING_ID   00000001"))
+    }
+
     private fun touch(t: String, code: String, value: String, type: String = "EV_ABS") =
         "[   $t] $type       $code       $value"
 

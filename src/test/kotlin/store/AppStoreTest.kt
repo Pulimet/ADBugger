@@ -555,6 +555,20 @@ class AppStoreTest {
     }
 
     @Test
+    fun `macro records package actions`() = run {
+        selectTarget()
+        store.onPackageClick(model.Package("com.example.app"))
+        store.onMacroRecordToggle()
+        store.onOpenClick()
+        store.onCloseClick()
+        store.onMacroRecordToggle()
+        assertEquals(
+            listOf(model.MacroStep.LaunchApp("com.example.app"), model.MacroStep.StopApp("com.example.app")),
+            store.state.macroSteps
+        )
+    }
+
+    @Test
     fun `recorded taps are saved as screen fractions and replayed per device resolution`() = run {
         store.onMacroRecordToggle()
         store.onTapClick(540, 1200, model.ScreenSize(1080, 2400))

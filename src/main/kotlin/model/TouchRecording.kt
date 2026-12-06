@@ -8,29 +8,42 @@ data class TouchDevice(val path: String, val maxX: Int, val maxY: Int) {
         const val LIST_COMMAND = "getevent -lp"
 
         private val DEVICE = Regex("""^add device \d+:\s*(\S+)""")
+        private val DIRECT = "INPUT_PROP_DIRECT"
         private val AXIS = Regex("""(ABS_MT_POSITION_[XY])\s*:.*\bmax (\d+)""")
 
-        /** The first device in `getevent -lp` [lines] that reports multi-touch X and Y positions. */
+        /**
+         * The touchscreen in `getevent -lp` [lines]: the device with multi-touch X and Y positions,
+         * preferring one flagged as a direct input (a screen) over touchpads or styluses.
+         */
         fun parse(lines: List<String>): TouchDevice? {
+            val found = mutableListOf<Pair<TouchDevice, Boolean>>()
             var path: String? = null
             var maxX: Int? = null
             var maxY: Int? = null
+            var direct = false
+
+            fun finishDevice() {
+                val p = path
+                val x = maxX
+                val y = maxY
+                if (p != null && x != null && y != null && x > 0 && y > 0) found += TouchDevice(p, x, y) to direct
+            }
             for (line in lines) {
                 DEVICE.find(line.trim())?.let {
-                    if (path != null && maxX != null && maxY != null) return TouchDevice(path, maxX, maxY)
+                    finishDevice()
                     path = it.groupValues[1]
                     maxX = null
                     maxY = null
+                    direct = false
                 }
+                if (line.contains(DIRECT)) direct = true
                 AXIS.find(line)?.let {
                     val max = it.groupValues[2].toInt()
                     if (it.groupValues[1].endsWith("X")) maxX = max else maxY = max
                 }
             }
-            val p = path
-            val x = maxX
-            val y = maxY
-            return if (p != null && x != null && y != null && x > 0 && y > 0) TouchDevice(p, x, y) else null
+            finishDevice()
+            return (found.firstOrNull { it.second } ?: found.firstOrNull())?.first
         }
     }
 
@@ -106,6 +119,6 @@ class TouchRecorder(private val device: TouchDevice) {
         const val TAP_SLOP = 100
         const val LONG_PRESS_MS = 500L
 
-        private val EVENT = Regex("""^\[\s*(\d+)\.(\d+)]\s+(\S+)\s+(\S+)\s+(\S+)""")
+        private val EVENT = Regex("""^\[\s*(\d+)\.(\d+)]\s+(?:/\S+:\s+)?(\S+)\s+(\S+)\s+(\S+)""")
     }
 }

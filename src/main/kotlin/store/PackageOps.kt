@@ -2,6 +2,7 @@ package store
 
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import model.MacroStep
 import model.Package
 import model.TargetInfo
 import store.AppStore.Companion.ALL_DEVICES
@@ -88,6 +89,7 @@ interface PackageOps : StoreContext {
 
     fun onOpenClick() {
         if (state.selectedPackage == PACKAGE_NONE) return
+        recordMacroStep(MacroStep.LaunchApp(state.selectedPackage))
         launch { terminal.openPackage(state.selectedPackage, state.selectedTargetsList) }
     }
 
@@ -98,11 +100,14 @@ interface PackageOps : StoreContext {
 
     fun onCloseClick() {
         if (state.selectedPackage == PACKAGE_NONE) return
+        recordMacroStep(MacroStep.StopApp(state.selectedPackage))
         launch { terminal.closePackage(state.selectedPackage, state.selectedTargetsList) }
     }
 
     fun onRestartClick() {
         if (state.selectedPackage == PACKAGE_NONE) return
+        recordMacroStep(MacroStep.StopApp(state.selectedPackage))
+        recordMacroStep(MacroStep.LaunchApp(state.selectedPackage))
         launch {
             terminal.closePackage(state.selectedPackage, state.selectedTargetsList)
             delay(100)
@@ -112,11 +117,15 @@ interface PackageOps : StoreContext {
 
     fun onClearDataClick() {
         if (state.selectedPackage == PACKAGE_NONE) return
+        recordMacroCommand(PmCommands.getClearDataCommand(state.selectedPackage))
         launch { terminal.clearData(state.selectedPackage, state.selectedTargetsList) }
     }
 
     fun onClearAndRestartClick() {
         if (state.selectedPackage == PACKAGE_NONE) return
+        recordMacroStep(MacroStep.StopApp(state.selectedPackage))
+        recordMacroCommand(PmCommands.getClearDataCommand(state.selectedPackage))
+        recordMacroStep(MacroStep.LaunchApp(state.selectedPackage))
         launch {
             terminal.closePackage(state.selectedPackage, state.selectedTargetsList)
             terminal.clearData(state.selectedPackage, state.selectedTargetsList)
