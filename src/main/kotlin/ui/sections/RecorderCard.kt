@@ -28,6 +28,7 @@ import compose.icons.tablericons.ChevronUp
 import compose.icons.tablericons.Copy
 import compose.icons.tablericons.DeviceFloppy
 import compose.icons.tablericons.Eraser
+import compose.icons.tablericons.LayoutSidebarRight
 import compose.icons.tablericons.PlayerPlay
 import compose.icons.tablericons.PlayerRecord
 import compose.icons.tablericons.PlayerStop
@@ -56,6 +57,8 @@ internal fun RecorderCard(
     onNameChange: (TextFieldValue) -> Unit,
     modifier: Modifier,
     model: AppStore,
+    savedVisible: Boolean,
+    onToggleSaved: () -> Unit,
 ) {
     val state = model.state
     val idle = !state.isMacroRecording && !state.isMacroPlaying
@@ -73,7 +76,12 @@ internal fun RecorderCard(
                 state.isMacroPlaying -> Pill("Playing")
                 else -> {}
             }
-            ExplainLink(Modifier.padding(start = 8.dp)) { RecorderHelp() }
+            ExplainLink(Modifier.padding(horizontal = 8.dp)) { RecorderHelp() }
+            RowIconButton(
+                TablerIcons.LayoutSidebarRight,
+                if (savedVisible) "Hide saved macros" else "Show saved macros",
+                onToggleSaved,
+            )
         }
     ) {
         Row(
@@ -166,15 +174,15 @@ internal fun RecorderCard(
         }
 
         Row(
-            verticalAlignment = Alignment.Bottom,
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.padding(top = 6.dp)
         ) {
             Dropdown(
                 options = MacroStepType.entries.map { it.title },
-                title = "Step type",
                 initialSelection = stepType.title,
                 minWidth = 130.dp,
+                height = 34.dp,
                 onOptionSelected = { title ->
                     stepType = MacroStepType.entries.first { it.title == title }
                     stepInput = TextFieldValue(if (stepType == MacroStepType.DELAY) "1000" else "")

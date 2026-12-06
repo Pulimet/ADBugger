@@ -50,6 +50,7 @@ fun Dropdown(
     @Suppress("UNUSED_PARAMETER") titleBgColor: Color = MyColors.bg2,
     initialSelection: String? = null,
     showDetailsInSelection: Boolean = false,
+    height: Dp = 36.dp,
 ) {
     if (options.isEmpty()) return
 
@@ -64,7 +65,7 @@ fun Dropdown(
                 modifier = Modifier.padding(start = 4.dp, bottom = 3.dp)
             )
         }
-        DropdownContent(options, optionsDetails, onOptionSelected, minWidth, contentModifier, initialSelection, showDetailsInSelection)
+        DropdownContent(options, optionsDetails, onOptionSelected, minWidth, contentModifier, initialSelection, showDetailsInSelection, height)
     }
 }
 
@@ -78,6 +79,7 @@ private fun DropdownContent(
     modifier: Modifier = Modifier,
     initialSelection: String? = null,
     showDetailsInSelection: Boolean = false,
+    height: Dp = 36.dp,
 ) {
     var expanded by remember { mutableStateOf(false) }
     var selectedText by remember {
@@ -96,7 +98,7 @@ private fun DropdownContent(
         contentAlignment = Alignment.CenterStart,
         modifier = modifier
             .widthIn(minWidth)
-            .height(36.dp)
+            .height(height)
             .clip(shape)
             .background(MyColors.bg)
             .border(BorderStroke(1.dp, if (expanded) MyColors.accent else MyColors.border), shape)

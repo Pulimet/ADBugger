@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import model.MacroPlayOptions
 import model.MacroStep
 import org.koin.compose.koinInject
+import pref.preference
 import store.AppStore
 import ui.widgets.FileDialog
 import java.awt.Toolkit
@@ -26,6 +27,8 @@ import java.awt.FileDialog as AwtFileDialog
 fun MacrosPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
     var nameInput by remember { mutableStateOf(TextFieldValue("")) }
     var dialogMode by remember { mutableStateOf<Int?>(null) }
+    var savedVisiblePref: Boolean by preference("macroSavedVisible", true)
+    var savedVisible by remember { mutableStateOf(savedVisiblePref) }
     var selected by remember { mutableStateOf(setOf<String>()) }
 
     Row(
@@ -36,9 +39,14 @@ fun MacrosPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
             nameInput = nameInput,
             onNameChange = { nameInput = it },
             modifier = Modifier.weight(1.3f).fillMaxHeight(),
-            model = model
+            model = model,
+            savedVisible = savedVisible,
+            onToggleSaved = {
+                savedVisible = !savedVisible
+                savedVisiblePref = savedVisible
+            },
         )
-        SavedMacrosCard(
+        if (savedVisible) SavedMacrosCard(
             selected = selected,
             onToggle = { name -> selected = if (name in selected) selected - name else selected + name },
             onEdit = { macro ->

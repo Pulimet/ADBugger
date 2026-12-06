@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Macros: more compact page. The option switches are smaller and share one row with their descriptions on hover. The recorder instructions, saving notes and export notes moved behind small "explain" links with a hover popup, replacing the collapse arrow. New `ExplainLink` widget.
+- Macros: the step type dropdown matches the height of the other controls in its row, and the Saved macros card can be hidden or shown with the button in the Recorder header (remembered).
 
 ## 1.2.2 (2026-12-05)
 
