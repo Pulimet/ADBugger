@@ -4,6 +4,11 @@
     <string name="welcome_documentation_link">Documentation: https://pulimet.github.io/ADBugger/</string>
     <string name="welcome_release_notes">Release notes</string>
 
+    <string name="welcome_v1_2_3">Version 1.2.3 (6 December 2026)</string>
+    <string name="welcome_v1_2_3_desc">    - Fix: packaged app failed to start (VerifyError), fixed in 1.2.2
+    - Macros: record Packages page actions, compact page with explain popovers
+    - Macros: touch recording finds the real touchscreen on physical devices
+    - Macros: saved macros card can be hidden</string>
     <string name="welcome_v1_2_1">Version 1.2.1 (5 December 2026)</string>
     <string name="welcome_v1_2_1_desc">    - Security: macro imports ask for confirmation, shell input is validated and quoted
     - Local data moved to ~/.adbugger/preferences.properties
