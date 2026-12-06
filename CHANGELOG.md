@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix: Macro recording now captures Packages page actions (Open, Close, Restart, Clear data, Clear and restart) as launch, stop and `pm clear` steps.
+- Fix: "Record device touches" finds the real touchscreen on physical devices (prefers the direct input device) and accepts `getevent` lines that start with a device path.
 - Macros: more compact page. The option switches are smaller and share one row with their descriptions on hover. The recorder instructions, saving notes and export notes moved behind small "explain" links with a hover popup, replacing the collapse arrow. New `ExplainLink` widget.
 - Macros: the step type dropdown matches the height of the other controls in its row, and the Saved macros card can be hidden or shown with the button in the Recorder header (remembered).
 
