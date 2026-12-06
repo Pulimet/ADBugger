@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Macros: more compact page. The option switches are smaller and share one row with their descriptions on hover. The recorder instructions, saving notes and export notes moved behind small "explain" links with a hover popup, replacing the collapse arrow. New `ExplainLink` widget.
+
 ## 1.2.2 (2026-12-05)
 
 - Fix: the packaged 1.2.1 app failed to start (VerifyError in AppStore) because ProGuard rewrote the store interface hierarchy. The store classes are now kept as is.

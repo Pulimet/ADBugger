@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -36,6 +38,8 @@ import model.Macro
 import model.MacroStepType
 import store.AppStore
 import ui.widgets.ActionButton
+import ui.theme.MyColors
+import ui.widgets.ExplainLink
 import ui.widgets.HelpText
 import ui.widgets.ListRowCard
 import ui.widgets.RowIconButton
@@ -60,12 +64,17 @@ internal fun SavedMacrosCard(
         title = "Saved macros",
         icon = TablerIcons.Bookmarks,
         badge = if (state.macros.isEmpty()) "" else "${state.macros.size}",
-        description = "Play runs on the selected targets. Click a row to select it for export.",
+        trailing = {
+            ExplainLink {
+                HelpText("Play runs on the selected targets. Click a row to select it for export.", color = MyColors.textSecondary)
+                HelpText("Export writes a text file you can share. Import adds the macros from such a file. Macros are stored as plain text, so keep secrets out of them.", Modifier.padding(top = 4.dp), color = MyColors.textSecondary)
+            }
+        },
         modifier = modifier,
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(top = 12.dp)
+            modifier = Modifier.padding(top = 8.dp)
         ) {
             ActionButton(
                 text = if (selected.isEmpty()) "Export all" else "Export ${selected.size}",
@@ -75,15 +84,12 @@ internal fun SavedMacrosCard(
             )
             ActionButton("Import", TablerIcons.FileImport, onImport, enabled = idle)
         }
-        HelpText(
-            "Export writes a text file you can share. Import adds the macros from such a file. Macros are stored as plain text, so keep secrets out of them.",
-            Modifier.padding(top = 6.dp, bottom = 10.dp)
-        )
+        Spacer(Modifier.height(8.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (state.macros.isEmpty()) {
                 HelpText("No saved macros yet.", Modifier.align(Alignment.Center))
             }
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(state.macros, key = { it.name }) { macro ->
                     val isSelected = macro.name in selected
                     val shortcut = macro.shortcut?.let { " · $it" } ?: ""

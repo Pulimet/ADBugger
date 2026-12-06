@@ -3,7 +3,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
@@ -49,8 +52,10 @@ import model.MacroPlayOptions
 import model.MacroStep
 import ui.theme.MyColors
 import ui.widgets.Dropdown
+import ui.widgets.ExplainLink
 import ui.widgets.HelpText
 import ui.widgets.RowIconButton
+import ui.widgets.TooltipX
 import ui.widgets.TextFieldX
 
 
@@ -83,7 +88,9 @@ internal fun PlayOptionsRow(options: MacroPlayOptions, onChange: (MacroPlayOptio
                 },
             )
         }
-        HelpText("Speed changes the waits between steps. Waits for a condition keep their timeout.", Modifier.weight(1f).padding(bottom = 6.dp))
+        ExplainLink(Modifier.padding(bottom = 8.dp)) {
+            HelpText("Speed changes the waits between steps. Waits for a condition keep their timeout.", color = MyColors.textSecondary)
+        }
     }
 }
 
@@ -96,19 +103,22 @@ internal fun OptionSwitch(
     onChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
-        Switch(
-            checked = checked,
-            onCheckedChange = onChange,
-            enabled = enabled,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = MyColors.accent,
-                checkedTrackColor = MyColors.accent,
-            ),
-        )
-        Column(Modifier.padding(start = 4.dp, end = 8.dp)) {
-            Text(title, color = MyColors.textPrimary, fontSize = 13.sp)
-            HelpText(help)
+    TooltipX(help, enabled = true) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
+            // The Switch keeps its 34x24 layout size, so scale it down inside a smaller box
+            Box(Modifier.size(width = 26.dp, height = 16.dp), contentAlignment = Alignment.Center) {
+                Switch(
+                    checked = checked,
+                    onCheckedChange = onChange,
+                    enabled = enabled,
+                    modifier = Modifier.requiredSize(34.dp, 24.dp).scale(0.72f),
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = MyColors.accent,
+                        checkedTrackColor = MyColors.accent,
+                    ),
+                )
+            }
+            Text(title, color = MyColors.textPrimary, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp, end = 12.dp))
         }
     }
 }
