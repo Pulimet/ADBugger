@@ -12,6 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import model.Platform
 import org.koin.compose.koinInject
+import ui.sections.ios.IosAppsPage
+import ui.sections.ios.IosPermissionsPage
 import ui.sections.ios.IosPropsPage
 import ui.sections.ios.IosSimulatorsPage
 import store.AppStore
@@ -55,8 +57,8 @@ fun SelectedPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) 
             MenuItemId.WELCOME -> WelcomePage(pageModifier)
             MenuItemId.DEVICES -> TargetsPage(pageModifier)
             MenuItemId.EMULATORS -> if (isIos) IosSimulatorsPage(pageModifier) else EmulatorsPage(pageModifier)
-            MenuItemId.PACKAGES -> PackagesPage(pageModifier)
-            MenuItemId.PERMISSIONS -> PermissionsPage(pageModifier)
+            MenuItemId.PACKAGES -> if (isIos) IosAppsPage(pageModifier) else PackagesPage(pageModifier)
+            MenuItemId.PERMISSIONS -> if (isIos) IosPermissionsPage(pageModifier) else PermissionsPage(pageModifier)
             MenuItemId.KEYBOARD -> InputPage(pageModifier)
             MenuItemId.PORTS -> PortsPage(pageModifier)
             MenuItemId.LOGS -> LogsPage(pageModifier)

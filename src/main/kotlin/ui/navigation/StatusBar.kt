@@ -65,7 +65,7 @@ fun StatusBar(model: AppStore = koinInject()) {
         model.state.selectedTargetsList.joinToString().ifEmpty { AppStore.ALL_DEVICES }
     }
     val hasDevices = if (isIos) ios.targets.isNotEmpty() else model.state.targetsList.isNotEmpty()
-    val selectedPackage = model.state.selectedPackage.ifEmpty { stringResource(Res.string.status_none) }
+    val selectedPackage = (if (model.state.platform == model.Platform.IOS) model.state.ios.selectedApp else model.state.selectedPackage).ifEmpty { stringResource(Res.string.status_none) }
 
     Row(
         modifier = Modifier.fillMaxWidth().height(Dimensions.statusBarHeight).padding(horizontal = 10.dp),

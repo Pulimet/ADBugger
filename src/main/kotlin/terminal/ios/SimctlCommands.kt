@@ -48,4 +48,48 @@ object SimctlCommands {
 
     /** Brings the Simulator app to the front showing this device. */
     fun openInSimulator(udid: String) = "open -a Simulator --args -CurrentDeviceUDID ${ShellQuote.single(udid)}"
+
+    private val ENV_KEY = Regex("[A-Za-z_][A-Za-z0-9_]*")
+
+    fun isValidEnvKey(key: String) = ENV_KEY.matches(key)
+
+    /** Prints the installed apps as JSON. simctl prints an old style plist, plutil converts it. */
+    fun listApps(udid: String) = "xcrun simctl listapps ${ShellQuote.single(udid)} | plutil -convert json -o - -"
+
+    /** [env] is passed to the app with the SIMCTL_CHILD_ prefix that simctl strips. */
+    fun launch(udid: String, bundleId: String, args: List<String> = emptyList(), env: Map<String, String> = emptyMap()): String {
+        val prefix = env.entries.joinToString(" ") { "SIMCTL_CHILD_${it.key}=${ShellQuote.single(it.value)}" }
+        val tail = args.joinToString("") { " " + ShellQuote.single(it) }
+        return (if (prefix.isEmpty()) "" else "$prefix ") +
+            "xcrun simctl launch --terminate-running-process ${ShellQuote.single(udid)} ${ShellQuote.single(bundleId)}$tail"
+    }
+
+    fun terminate(udid: String, bundleId: String) = "xcrun simctl terminate ${ShellQuote.single(udid)} ${ShellQuote.single(bundleId)}"
+
+    fun uninstall(udid: String, bundleId: String) = "xcrun simctl uninstall ${ShellQuote.single(udid)} ${ShellQuote.single(bundleId)}"
+
+    fun install(udid: String, path: String) = "xcrun simctl install ${ShellQuote.single(udid)} ${ShellQuote.single(path)}"
+
+    fun openUrl(udid: String, url: String) = "xcrun simctl openurl ${ShellQuote.single(udid)} ${ShellQuote.single(url)}"
+
+    /** Prints the data container folder of an app. */
+    fun dataContainer(udid: String, bundleId: String) =
+        "xcrun simctl get_app_container ${ShellQuote.single(udid)} ${ShellQuote.single(bundleId)} data"
+
+    const val PRIVACY_HELP = "xcrun simctl privacy 2>&1"
+
+    /** [action] is grant, revoke or reset. A reset may omit the app. */
+    fun privacy(udid: String, action: String, service: String, bundleId: String?) =
+        "xcrun simctl privacy ${ShellQuote.single(udid)} $action ${ShellQuote.single(service)}" +
+            (bundleId?.let { " ${ShellQuote.single(it)}" } ?: "")
+
+    /** Prints the Info.plist platforms of a built .app, for example iPhoneSimulator. */
+    fun supportedPlatforms(appPath: String) =
+        "plutil -extract CFBundleSupportedPlatforms json -o - ${ShellQuote.single("$appPath/Info.plist")}"
+
+    /** Relative paths of the preference files and databases inside a data container. */
+    fun listDataFiles(container: String) =
+        "cd ${ShellQuote.single(container)} && find . -type f \\( -name '*.plist' -o -name '*.sqlite*' -o -name '*.db*' \\) | sed 's|^\\./||'"
+
+    fun plistToJson(path: String) = "plutil -convert json -o - ${ShellQuote.single(path)}"
 }

@@ -1413,10 +1413,10 @@ class AppStoreTest {
 
     @Test
     fun `switching to iOS redirects unsupported pages to Devices`() {
-        store.showPage(MenuItemId.PACKAGES)
+        store.showPage(MenuItemId.SHELL)
         store.setPlatform(model.Platform.IOS)
         assertEquals(MenuItemId.DEVICES, store.state.menuItemSelected)
-        store.showPage(MenuItemId.PERMISSIONS)
+        store.showPage(MenuItemId.MACROS)
         assertEquals(MenuItemId.DEVICES, store.state.menuItemSelected)
         store.showPage(MenuItemId.SETTINGS)
         assertEquals(MenuItemId.SETTINGS, store.state.menuItemSelected)

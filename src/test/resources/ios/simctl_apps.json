@@ -1,0 +1,5 @@
+{
+  "com.apple.Passbook": {"CFBundleName": "Wallet", "CFBundleIdentifier": "com.apple.Passbook", "ApplicationType": "System", "CFBundleVersion": "1"},
+  "com.example.app": {"CFBundleDisplayName": "Example", "CFBundleIdentifier": "com.example.app", "ApplicationType": "User", "CFBundleShortVersionString": "1.2", "CFBundleVersion": "5",
+    "Path": "/apps/Example.app", "DataContainer": "file:///data/Containers/Data/Application/AAA/"}
+}

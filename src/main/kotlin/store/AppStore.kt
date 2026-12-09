@@ -66,9 +66,10 @@ class AppStore(
     private val isMacHost: Boolean = PlatformX.isMac,
     override val iosTerminal: IosTerminal? = null,
     override val iosProfileStore: ProfileStore = ProfileStore(Pref.prefs.node("iosProfiles")),
+    override val iosDeepLinkStore: DeepLinkStore = DeepLinkStore(Pref.prefs.node("iosDeepLinks")),
     logBatchMs: Long = 100,
     hotkeysFactory: ((Shortcut) -> Unit) -> GlobalHotkeys = ::GlobalHotkeys,
-) : StoreContext, MacroOps, ShortcutOps, CustomButtonOps, PackageOps, EmulatorOps, InputOps, AdbMiscOps, LogcatOps, NetworkLocationOps, DeviceSettingsOps, DeviceTimeOps, ToolsOps, DeepLinkOps, FileOps, AppDataOps, PaletteOps, IosSimulatorOps {
+) : StoreContext, MacroOps, ShortcutOps, CustomButtonOps, PackageOps, EmulatorOps, InputOps, AdbMiscOps, LogcatOps, NetworkLocationOps, DeviceSettingsOps, DeviceTimeOps, ToolsOps, DeepLinkOps, FileOps, AppDataOps, PaletteOps, IosAppOps {
     override val coroutineContext: CoroutineContext = coroutineScope.coroutineContext
 
     companion object {
@@ -112,6 +113,8 @@ class AppStore(
     override var selectedTargetsPref: List<String> by preference("selectedTargets", emptyList())
     override var selectedPackagePref: String by preference("selectedPackage", "")
     override var iosSelectedTargetsPref: List<String> by preference("iosSelectedTargets", emptyList())
+    override var iosFavoriteAppsPref: List<String> by preference("iosFavoritePackages", emptyList())
+    override var iosSelectedAppPref: String by preference("iosSelectedPackage", "")
 
 
     // Callbacks
@@ -125,6 +128,7 @@ class AppStore(
 
         getDevicesList(true)
         if (state.platform == Platform.IOS) refreshIosTargets()
+        loadIosAppPrefs()
         launch { getEmulatorsListClick() }
         launch { getEnvironmentVariables() }
         setState { copy(favoritePackages = convertToPackageList(favoritePackagesPref)) }
@@ -182,6 +186,9 @@ class AppStore(
 
     override fun switchToNextProfile() =
         if (state.platform == Platform.IOS) switchToNextIosProfile() else super<DeepLinkOps>.switchToNextProfile()
+
+    override fun onOpenDeepLink(url: String) =
+        if (state.platform == Platform.IOS) openIosDeepLink(url) else super<DeepLinkOps>.onOpenDeepLink(url)
 
     override fun togglePlatform() =
         setPlatform(if (state.platform == Platform.IOS) Platform.ANDROID else Platform.IOS)

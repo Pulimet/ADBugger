@@ -1,0 +1,4 @@
+{"result": {"runningProcesses": [
+  {"executable": "file:///sbin/launchd", "processIdentifier": 1},
+  {"executable": "file:///private/var/containers/Bundle/Application/X/Example.app/Example", "processIdentifier": 42}
+]}}

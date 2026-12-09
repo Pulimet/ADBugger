@@ -1,0 +1,4 @@
+{"result": {"apps": [
+  {"bundleIdentifier": "com.example.app", "name": "Example", "version": "1.0", "bundleVersion": "3", "removable": true, "url": "file:///private/var/containers/Bundle/Application/X/Example.app/"},
+  {"bundleIdentifier": "com.apple.Maps", "name": "Maps", "removable": false, "url": "file:///Applications/Maps.app/"}
+]}}

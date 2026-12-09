@@ -1,5 +1,6 @@
 package model.ios
 
+import model.DeepLink
 import model.DeviceProfile
 import store.Status
 
@@ -72,4 +73,16 @@ data class IosState(
     val runtimeStatus: String = "",
     /** Keyed by UDID. */
     val info: Map<String, IosDeviceInfo> = emptyMap(),
+    val apps: List<IosApp> = emptyList(),
+    val isLoadingApps: Boolean = false,
+    val isAppBusy: Boolean = false,
+    val favoriteApps: List<String> = emptyList(),
+    /** Bundle id, empty when none. */
+    val selectedApp: String = "",
+    val savedDeepLinks: List<DeepLink> = emptyList(),
+    val privacyServices: List<Pair<String, String>> = emptyList(),
+    val appFiles: List<IosAppFiles.Entry> = emptyList(),
+    val appFilesNote: String = "",
+    val openFileName: String = "",
+    val openFileContent: String = "",
 )
