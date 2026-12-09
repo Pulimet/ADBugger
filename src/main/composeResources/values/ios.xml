@@ -3,4 +3,6 @@
     <string name="platform_android">Android</string>
     <string name="platform_ios">iOS</string>
     <string name="platform_switch_hint">Switch to %1$s mode</string>
+    <string name="side_simulators">Simulators</string>
+    <string name="side_apps">Apps</string>
 </resources>

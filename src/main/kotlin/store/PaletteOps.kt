@@ -10,7 +10,7 @@ interface PaletteOps : ShortcutOps {
 
     /** Pages, built-in actions, macros and custom buttons, in that order. */
     fun paletteItems(): List<PaletteItem> =
-        PaletteItem.pages() + PaletteItem.builtIns() +
+        PaletteItem.pages().filter { it.page?.supportedOn(state.platform) != false } + PaletteItem.builtIns() +
                 state.macros.map { PaletteItem("Play macro ${it.name}", "Macros", action = ShortcutAction.Macro(it.name)) } +
                 state.customButtons.map { PaletteItem("Run ${it.name}", "Custom buttons", action = ShortcutAction.CustomButton(it.name)) }
 

@@ -164,8 +164,10 @@ interface StoreContext : CoroutineScope {
 
     fun togglePlatform()
 
+    /** Opens [menuItemId], or the Devices page when the current platform has no such page. */
     fun showPage(menuItemId: MenuItemId) {
-        setState { copy(menuItemSelected = menuItemId) }
+        val page = if (menuItemId.supportedOn(state.platform)) menuItemId else MenuItemId.DEVICES
+        setState { copy(menuItemSelected = page) }
     }
 
     fun togglePalette() {

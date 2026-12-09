@@ -1410,4 +1410,27 @@ class AppStoreTest {
         store.runBuiltInAction(model.BuiltInAction.SWITCH_PLATFORM)
         assertEquals(model.Platform.IOS, store.state.platform)
     }
+
+    @Test
+    fun `switching to iOS redirects unsupported pages to Devices`() {
+        store.showPage(MenuItemId.PACKAGES)
+        store.setPlatform(model.Platform.IOS)
+        assertEquals(MenuItemId.DEVICES, store.state.menuItemSelected)
+        store.showPage(MenuItemId.PERMISSIONS)
+        assertEquals(MenuItemId.DEVICES, store.state.menuItemSelected)
+        store.showPage(MenuItemId.SETTINGS)
+        assertEquals(MenuItemId.SETTINGS, store.state.menuItemSelected)
+        store.setPlatform(model.Platform.ANDROID)
+        assertEquals(MenuItemId.SETTINGS, store.state.menuItemSelected)
+        store.showPage(MenuItemId.PACKAGES)
+        assertEquals(MenuItemId.PACKAGES, store.state.menuItemSelected)
+    }
+
+    @Test
+    fun `palette lists only pages of the current platform`() {
+        fun pages() = store.paletteItems().mapNotNull { it.page }.toSet()
+        assertEquals(MenuItemId.entries.toSet(), pages())
+        store.setPlatform(model.Platform.IOS)
+        assertEquals(ui.navigation.sidebar.IosPages.enabled, pages())
+    }
 }

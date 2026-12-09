@@ -49,6 +49,8 @@ import compose.icons.octicons.Package24
 import compose.icons.tablericons.ArrowsRightLeft
 import compose.icons.tablericons.Braces
 import compose.icons.tablericons.BrandAndroid
+import compose.icons.tablericons.BrandApple
+import model.Platform
 import compose.icons.tablericons.ChevronsLeft
 import compose.icons.tablericons.ChevronsRight
 import compose.icons.tablericons.FileInfo
@@ -72,6 +74,8 @@ import net.alexandroid.adbugger.adbugger.generated.resources.side_device
 import net.alexandroid.adbugger.adbugger.generated.resources.side_device_controls
 import net.alexandroid.adbugger.adbugger.generated.resources.side_logs
 import net.alexandroid.adbugger.adbugger.generated.resources.side_ports
+import net.alexandroid.adbugger.adbugger.generated.resources.side_apps
+import net.alexandroid.adbugger.adbugger.generated.resources.side_simulators
 import net.alexandroid.adbugger.adbugger.generated.resources.side_section_apps
 import net.alexandroid.adbugger.adbugger.generated.resources.side_section_connect
 import net.alexandroid.adbugger.adbugger.generated.resources.side_section_diagnose
@@ -105,12 +109,23 @@ enum class MenuItemId {
     WELCOME, DEVICES, EMULATORS, PORTS, PACKAGES, PERMISSIONS, PROPS, DEVICE_CONTROLS,
     KEYBOARD, SHELL, MACROS, CUSTOM_BUTTONS, LOGS, PERFORMANCE, GALLERY, FILES, SETTINGS;
 
+    fun supportedOn(platform: Platform) = platform == Platform.ANDROID || this in IosPages.enabled
+
     companion object {
         fun fromName(name: String): MenuItemId = entries.firstOrNull { it.name == name } ?: WELCOME
     }
 }
 
-private data class NavItem(val id: MenuItemId, val icon: ImageVector, val title: StringResource)
+private data class NavItem(
+    val id: MenuItemId,
+    val icon: ImageVector,
+    val title: StringResource,
+    val iosIcon: ImageVector = icon,
+    val iosTitle: StringResource = title,
+) {
+    fun icon(platform: Platform) = if (platform == Platform.IOS) iosIcon else icon
+    fun title(platform: Platform) = if (platform == Platform.IOS) iosTitle else title
+}
 private data class NavSection(val title: StringResource?, val items: List<NavItem>)
 
 private val sections = listOf(
@@ -122,13 +137,16 @@ private val sections = listOf(
     NavSection(
         Res.string.side_section_connect, listOf(
             NavItem(MenuItemId.DEVICES, TablerIcons.SettingsAutomation, Res.string.side_targets),
-            NavItem(MenuItemId.EMULATORS, TablerIcons.BrandAndroid, Res.string.side_emulators),
+            NavItem(
+                MenuItemId.EMULATORS, TablerIcons.BrandAndroid, Res.string.side_emulators,
+                iosIcon = TablerIcons.BrandApple, iosTitle = Res.string.side_simulators,
+            ),
             NavItem(MenuItemId.PORTS, TablerIcons.ArrowsRightLeft, Res.string.side_ports),
         )
     ),
     NavSection(
         Res.string.side_section_apps, listOf(
-            NavItem(MenuItemId.PACKAGES, Octicons.Package24, Res.string.side_packages),
+            NavItem(MenuItemId.PACKAGES, Octicons.Package24, Res.string.side_packages, iosTitle = Res.string.side_apps),
             NavItem(MenuItemId.PERMISSIONS, TablerIcons.Lock, Res.string.side_permissions),
         )
     ),
@@ -198,6 +216,7 @@ fun SideBar(
         if (isBarClosedState) Dimensions.sideBarWidthCollapsed else Dimensions.sideBarWidth,
         Motion.medium()
     )
+    val platform = model.state.platform
     val itemOffsets = remember { mutableStateMapOf<MenuItemId, Dp>() }
     val density = LocalDensity.current
     val indicatorY by animateDpAsState(itemOffsets[selected] ?: 0.dp, Motion.bouncy())
@@ -209,16 +228,18 @@ fun SideBar(
             }
             Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
                 sections.forEach { section ->
+                    val items = section.items.filter { it.id.supportedOn(platform) }
+                    if (items.isEmpty()) return@forEach
                     if (section.title != null) {
                         SectionHeader(stringResource(section.title), isBarClosedState)
                     } else {
                         Spacer(Modifier.height(8.dp))
                     }
-                    section.items.forEach { item ->
+                    items.forEach { item ->
                         SideBarItem(
                             toggle = item.id == selected,
-                            icon = item.icon,
-                            title = stringResource(item.title),
+                            icon = item.icon(platform),
+                            title = stringResource(item.title(platform)),
                             onClick = { toggleState(item.id) },
                             collapsed = isBarClosedState,
                             modifier = Modifier.onPlaced {

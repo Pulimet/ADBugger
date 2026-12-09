@@ -159,6 +159,7 @@ class AppStore(
         }
         platformPref = platform.name
         setState { copy(platform = platform) }
+        showPage(state.menuItemSelected)
     }
 
     override fun togglePlatform() =
