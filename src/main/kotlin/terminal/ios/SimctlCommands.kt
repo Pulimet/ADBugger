@@ -46,8 +46,13 @@ object SimctlCommands {
     fun create(name: String, deviceType: String, runtime: String) =
         "xcrun simctl create ${ShellQuote.single(name)} ${ShellQuote.single(deviceType)} ${ShellQuote.single(runtime)}"
 
-    /** Brings the Simulator app to the front showing this device. */
-    fun openInSimulator(udid: String) = "open -a Simulator --args -CurrentDeviceUDID ${ShellQuote.single(udid)}"
+    /**
+     * Brings the Simulator app to the front showing this device. Newer Xcode versions no longer ship
+     * Simulator.app and host simulators in Device Hub, so fall back to that.
+     */
+    fun openInSimulator(udid: String) =
+        "open -a Simulator --args -CurrentDeviceUDID ${ShellQuote.single(udid)} 2>/dev/null || " +
+            "open \"\$(xcode-select -p)/../Applications/DeviceHub.app\""
 
     private val ENV_KEY = Regex("[A-Za-z_][A-Za-z0-9_]*")
 
