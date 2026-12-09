@@ -19,7 +19,7 @@ interface IosOps : StoreContext {
     val iosProfileStore: ProfileStore
     var iosSelectedTargetsPref: List<String>
 
-    private fun updateIos(update: IosState.() -> IosState) = setState { copy(ios = ios.update()) }
+    fun updateIos(update: IosState.() -> IosState) = setState { copy(ios = ios.update()) }
 
     /** Booted simulators and reachable real devices. */
     fun refreshIosTargets() {

@@ -25,6 +25,14 @@ class IosTerminal(
     suspend fun listDevices(): CommandResult =
         launcher.runWithStatus(DevicectlCommands.listDevices(), LIST_TIMEOUT_SECONDS)
 
+    /** Runs one prepared command, for example from [SimctlCommands]. */
+    suspend fun run(command: String, timeoutSeconds: Long): CommandResult = launcher.runWithStatus(command, timeoutSeconds)
+
+    suspend fun listCatalog(): CommandResult = launcher.runWithStatus(SimctlCommands.LIST_CATALOG, LIST_TIMEOUT_SECONDS)
+
+    /** Downloads the iOS simulator runtime, forwarding the progress lines. Returns the exit code. */
+    suspend fun downloadRuntime(onLine: (String) -> Unit): Int = launcher.stream(SimctlCommands.DOWNLOAD_RUNTIME, null, onLine)
+
     suspend fun deviceDetails(udid: String): CommandResult =
         launcher.runWithStatus(DevicectlCommands.deviceDetails(udid), LIST_TIMEOUT_SECONDS)
 
@@ -42,8 +50,9 @@ class IosTerminal(
     suspend fun detectTools(): List<IosToolStatus> =
         coroutineScope { IosTool.entries.map { async { detectTool(it) } }.awaitAll() }
 
-    private companion object {
+    companion object {
         const val TOOL_TIMEOUT_SECONDS = 10L
         const val LIST_TIMEOUT_SECONDS = 30L
+        const val ACTION_TIMEOUT_SECONDS = 120L
     }
 }

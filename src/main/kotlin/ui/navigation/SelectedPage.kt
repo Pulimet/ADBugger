@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import model.Platform
 import org.koin.compose.koinInject
 import ui.sections.ios.IosPropsPage
+import ui.sections.ios.IosSimulatorsPage
 import store.AppStore
 import ui.navigation.sidebar.MenuItemId
 import ui.sections.CustomButtonsPage
@@ -53,7 +54,7 @@ fun SelectedPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) 
         when (page) {
             MenuItemId.WELCOME -> WelcomePage(pageModifier)
             MenuItemId.DEVICES -> TargetsPage(pageModifier)
-            MenuItemId.EMULATORS -> EmulatorsPage(pageModifier)
+            MenuItemId.EMULATORS -> if (isIos) IosSimulatorsPage(pageModifier) else EmulatorsPage(pageModifier)
             MenuItemId.PACKAGES -> PackagesPage(pageModifier)
             MenuItemId.PERMISSIONS -> PermissionsPage(pageModifier)
             MenuItemId.KEYBOARD -> InputPage(pageModifier)

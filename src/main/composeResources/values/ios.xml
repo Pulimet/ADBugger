@@ -11,4 +11,39 @@
     <string name="ios_kind_device">iPhone</string>
     <string name="ios_wifi">Wi-Fi</string>
     <string name="ios_features_real_only">Capabilities are reported by real devices only</string>
+    <string-array name="ios_simulator_tabs">
+        <item>Simulators</item>
+        <item>Create</item>
+    </string-array>
+    <string name="ios_sim_title">Simulators</string>
+    <string name="ios_sim_description">iOS simulators installed with Xcode, grouped by runtime. Boot opens the Simulator app.</string>
+    <string name="ios_sim_none">No simulators found. Install Xcode or create one in the Create tab.</string>
+    <string name="ios_sim_refresh">Refresh</string>
+    <string name="ios_sim_shutdown_all">Shutdown all</string>
+    <string name="ios_sim_boot">Boot</string>
+    <string name="ios_sim_shutdown">Shutdown</string>
+    <string name="ios_sim_open">Open</string>
+    <string name="ios_sim_erase">Erase</string>
+    <string name="ios_sim_delete">Delete</string>
+    <string name="ios_sim_clone">Clone</string>
+    <string name="ios_sim_cancel">Cancel</string>
+    <string name="ios_sim_erase_title">Erase all content and settings?</string>
+    <string name="ios_sim_delete_title">Delete this simulator?</string>
+    <string name="ios_sim_state_booted">Booted</string>
+    <string name="ios_sim_state_shutdown">Shutdown</string>
+    <string name="ios_create_title">Create a simulator</string>
+    <string name="ios_create_description">Creates a new simulator with simctl. It then appears in the Simulators tab.</string>
+    <string name="ios_create_name">Name, for example iPhone 15 Test</string>
+    <string name="ios_create_name_invalid">Only letters, digits, spaces, dot, underscore, dash and parentheses are allowed.</string>
+    <string name="ios_create_device_type">Device type</string>
+    <string name="ios_create_runtime">Runtime</string>
+    <string name="ios_create_button">Create simulator</string>
+    <string name="ios_create_no_catalog">No device types or runtimes found. Press reload, or download a runtime below.</string>
+    <string name="ios_create_reload">Reload device types and runtimes</string>
+    <string name="ios_manage_title">Clone or delete</string>
+    <string name="ios_manage_description">Clone uses the name entered above. Both shut the simulator down first.</string>
+    <string name="ios_runtime_title">Need another iOS version?</string>
+    <string name="ios_runtime_description">Downloads the iOS simulator runtime with xcodebuild. It can be several gigabytes.</string>
+    <string name="ios_runtime_download">Download iOS runtime</string>
+    <string name="ios_reboot">Reboot device</string>
 </resources>

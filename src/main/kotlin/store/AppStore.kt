@@ -68,7 +68,7 @@ class AppStore(
     override val iosProfileStore: ProfileStore = ProfileStore(Pref.prefs.node("iosProfiles")),
     logBatchMs: Long = 100,
     hotkeysFactory: ((Shortcut) -> Unit) -> GlobalHotkeys = ::GlobalHotkeys,
-) : StoreContext, MacroOps, ShortcutOps, CustomButtonOps, PackageOps, EmulatorOps, InputOps, AdbMiscOps, LogcatOps, NetworkLocationOps, DeviceSettingsOps, DeviceTimeOps, ToolsOps, DeepLinkOps, FileOps, AppDataOps, PaletteOps, IosOps {
+) : StoreContext, MacroOps, ShortcutOps, CustomButtonOps, PackageOps, EmulatorOps, InputOps, AdbMiscOps, LogcatOps, NetworkLocationOps, DeviceSettingsOps, DeviceTimeOps, ToolsOps, DeepLinkOps, FileOps, AppDataOps, PaletteOps, IosSimulatorOps {
     override val coroutineContext: CoroutineContext = coroutineScope.coroutineContext
 
     companion object {

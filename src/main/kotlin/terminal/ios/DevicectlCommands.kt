@@ -8,4 +8,6 @@ object DevicectlCommands {
     fun listDevices() = "xcrun devicectl list devices -j -"
 
     fun deviceDetails(udid: String) = "xcrun devicectl device info details --device ${ShellQuote.single(udid)} -j -"
+
+    fun reboot(udid: String) = "xcrun devicectl device reboot --device ${ShellQuote.single(udid)}"
 }

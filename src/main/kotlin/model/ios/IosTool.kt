@@ -63,6 +63,13 @@ data class IosState(
     val selected: List<String> = emptyList(),
     val isLoadingTargets: Boolean = false,
     val profiles: List<DeviceProfile> = emptyList(),
+    /** Every available simulator, booted or not. */
+    val simulators: List<IosTarget> = emptyList(),
+    val isLoadingSimulators: Boolean = false,
+    val isSimulatorBusy: Boolean = false,
+    val catalog: IosCatalog = IosCatalog(),
+    val isDownloadingRuntime: Boolean = false,
+    val runtimeStatus: String = "",
     /** Keyed by UDID. */
     val info: Map<String, IosDeviceInfo> = emptyMap(),
 )
