@@ -1,0 +1,13 @@
+{
+  "devices": {
+    "com.apple.CoreSimulator.SimRuntime.iOS-17-5": [
+      {"name": "iPhone 15", "udid": "AAAAAAAA-0000-0000-0000-000000000001", "state": "Booted", "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-15"},
+      {"name": "iPhone 15 Pro", "udid": "AAAAAAAA-0000-0000-0000-000000000002", "state": "Shutdown", "isAvailable": true,
+       "deviceTypeIdentifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-15-Pro"}
+    ],
+    "com.apple.CoreSimulator.SimRuntime.iOS-16-0": [
+      {"name": "Old", "udid": "AAAAAAAA-0000-0000-0000-000000000003", "state": "Shutdown", "isAvailable": false}
+    ]
+  }
+}

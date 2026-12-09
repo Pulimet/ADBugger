@@ -43,6 +43,7 @@ import pref.DeepLinkStore
 import pref.IntentStore
 import pref.MacroStore
 import pref.MockLocationStore
+import pref.Pref
 import pref.ProfileStore
 import pref.ShortcutStore
 import pref.preference
@@ -63,10 +64,11 @@ class AppStore(
     override val shortcutStore: ShortcutStore = ShortcutStore(),
     /** The iOS mode needs Xcode tooling, so it is offered on macOS only. */
     private val isMacHost: Boolean = PlatformX.isMac,
-    private val iosTerminal: IosTerminal? = null,
+    override val iosTerminal: IosTerminal? = null,
+    override val iosProfileStore: ProfileStore = ProfileStore(Pref.prefs.node("iosProfiles")),
     logBatchMs: Long = 100,
     hotkeysFactory: ((Shortcut) -> Unit) -> GlobalHotkeys = ::GlobalHotkeys,
-) : StoreContext, MacroOps, ShortcutOps, CustomButtonOps, PackageOps, EmulatorOps, InputOps, AdbMiscOps, LogcatOps, NetworkLocationOps, DeviceSettingsOps, DeviceTimeOps, ToolsOps, DeepLinkOps, FileOps, AppDataOps, PaletteOps {
+) : StoreContext, MacroOps, ShortcutOps, CustomButtonOps, PackageOps, EmulatorOps, InputOps, AdbMiscOps, LogcatOps, NetworkLocationOps, DeviceSettingsOps, DeviceTimeOps, ToolsOps, DeepLinkOps, FileOps, AppDataOps, PaletteOps, IosOps {
     override val coroutineContext: CoroutineContext = coroutineScope.coroutineContext
 
     companion object {
@@ -109,6 +111,7 @@ class AppStore(
     override var favoritePackagesPref: List<String> by preference("favoritePackages", emptyList())
     override var selectedTargetsPref: List<String> by preference("selectedTargets", emptyList())
     override var selectedPackagePref: String by preference("selectedPackage", "")
+    override var iosSelectedTargetsPref: List<String> by preference("iosSelectedTargets", emptyList())
 
 
     // Callbacks
@@ -121,6 +124,7 @@ class AppStore(
         terminal.setupCallBacks(::log, ::updateTargetsList)
 
         getDevicesList(true)
+        if (state.platform == Platform.IOS) refreshIosTargets()
         launch { getEmulatorsListClick() }
         launch { getEnvironmentVariables() }
         setState { copy(favoritePackages = convertToPackageList(favoritePackagesPref)) }
@@ -161,7 +165,7 @@ class AppStore(
         setState { copy(ios = ios.copy(isCheckingTools = true)) }
         launch {
             val found = terminal.detectTools()
-            setState { copy(ios = IosState(tools = found.associateBy { it.tool })) }
+            setState { copy(ios = ios.copy(tools = found.associateBy { it.tool }, isCheckingTools = false)) }
         }
     }
 
@@ -173,7 +177,11 @@ class AppStore(
         platformPref = platform.name
         setState { copy(platform = platform) }
         showPage(state.menuItemSelected)
+        if (platform == Platform.IOS) refreshIosTargets()
     }
+
+    override fun switchToNextProfile() =
+        if (state.platform == Platform.IOS) switchToNextIosProfile() else super<DeepLinkOps>.switchToNextProfile()
 
     override fun togglePlatform() =
         setPlatform(if (state.platform == Platform.IOS) Platform.ANDROID else Platform.IOS)

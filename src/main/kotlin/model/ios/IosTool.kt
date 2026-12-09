@@ -1,5 +1,6 @@
 package model.ios
 
+import model.DeviceProfile
 import store.Status
 
 /** An external program the iOS mode can use. Only the Xcode ones are required, the rest are optional and never bundled. */
@@ -57,4 +58,9 @@ object IosToolDetector {
 data class IosState(
     val tools: Map<IosTool, IosToolStatus> = IosTool.entries.associateWith { IosToolStatus(it) },
     val isCheckingTools: Boolean = false,
+    val targets: List<IosTarget> = emptyList(),
+    /** UDIDs. Empty means every connected target. */
+    val selected: List<String> = emptyList(),
+    val isLoadingTargets: Boolean = false,
+    val profiles: List<DeviceProfile> = emptyList(),
 )

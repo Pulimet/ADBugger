@@ -46,7 +46,10 @@ import net.alexandroid.adbugger.adbugger.generated.resources.status_package
 import net.alexandroid.adbugger.adbugger.generated.resources.status_target
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import model.Platform
 import model.WirelessTargets
+import model.ios.IosConnection
+import net.alexandroid.adbugger.adbugger.generated.resources.ios_all_targets
 import store.AppStore
 import ui.theme.Dimensions
 import ui.theme.Motion
@@ -54,8 +57,14 @@ import ui.theme.MyColors
 
 @Composable
 fun StatusBar(model: AppStore = koinInject()) {
-    val selectedTarget = model.state.selectedTargetsList.joinToString().ifEmpty { AppStore.ALL_DEVICES }
-    val hasDevices = model.state.targetsList.isNotEmpty()
+    val isIos = model.state.platform == Platform.IOS
+    val ios = model.state.ios
+    val selectedTarget = if (isIos) {
+        ios.targets.filter { it.udid in ios.selected }.joinToString { it.name }.ifEmpty { stringResource(Res.string.ios_all_targets) }
+    } else {
+        model.state.selectedTargetsList.joinToString().ifEmpty { AppStore.ALL_DEVICES }
+    }
+    val hasDevices = if (isIos) ios.targets.isNotEmpty() else model.state.targetsList.isNotEmpty()
     val selectedPackage = model.state.selectedPackage.ifEmpty { stringResource(Res.string.status_none) }
 
     Row(
@@ -65,7 +74,7 @@ fun StatusBar(model: AppStore = koinInject()) {
     ) {
         PulseDot(active = hasDevices)
         StatusItem(TablerIcons.DeviceMobile, stringResource(Res.string.status_target), selectedTarget)
-        val wireless = WirelessTargets.count(model.state.targetsList.map { it.serial })
+        val wireless = if (isIos) ios.targets.count { it.connection == IosConnection.NETWORK } else WirelessTargets.count(model.state.targetsList.map { it.serial })
         if (wireless > 0) StatusItem(TablerIcons.Wifi, "Wi-Fi", "$wireless device${if (wireless == 1) "" else "s"} over network")
         StatusItem(TablerIcons.Package, stringResource(Res.string.status_package), selectedPackage)
     }
