@@ -4,6 +4,8 @@ import androidx.compose.ui.input.key.type
 import java.io.File
 import model.Macro
 import model.MacroCli
+import model.Platform
+import model.ios.IosMacroCli
 import model.MacroFile
 import model.MacroImportReview
 import model.MacroPlayOptions
@@ -13,7 +15,7 @@ import model.Shortcut
 import model.ShortcutAction
 import model.moved
 
-interface MacroOps : StoreContext {
+interface MacroOps : IosOps {
 
 
 
@@ -53,6 +55,7 @@ interface MacroOps : StoreContext {
             is MacroStep.Delay -> step.ms > 0
             is MacroStep.Adb -> step.args.isNotBlank()
             is MacroStep.Local -> step.command.isNotBlank()
+            is MacroStep.OpenUrl -> step.url.isNotBlank()
             is MacroStep.LaunchApp -> step.packageName.isNotBlank()
             is MacroStep.StopApp -> step.packageName.isNotBlank()
             is MacroStep.Tap, is MacroStep.Swipe, is MacroStep.Screenshot -> true
@@ -67,6 +70,9 @@ interface MacroOps : StoreContext {
     /** The CLI one-liner for [steps], or null when a nested macro is missing or calls itself. */
     fun macroCliCommand(steps: List<MacroStep>): String? {
         val expanded = expandMacro(steps) ?: return null
+        if (state.platform == Platform.IOS) {
+            return IosMacroCli.oneLiner(expanded.steps, resolveIosTargets().filter { it.isSimulator }.map { it.udid }, state.macroPlayOptions)
+        }
         return MacroCli.oneLiner(expanded.steps, state.selectedTargetsList, selectedPackageOrNull(), state.macroPlayOptions)
     }
 
@@ -87,7 +93,7 @@ interface MacroOps : StoreContext {
             log("Macro needs a name and at least one step")
             return
         }
-        if (!macroStore.save(Macro(trimmed, state.macroSteps))) {
+        if (!macroStore.save(Macro(trimmed, state.macroSteps, platform = state.platform))) {
             log("Macro is too long or its name is invalid")
             return
         }

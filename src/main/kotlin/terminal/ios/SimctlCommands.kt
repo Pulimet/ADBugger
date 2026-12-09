@@ -72,6 +72,10 @@ object SimctlCommands {
 
     fun openUrl(udid: String, url: String) = "xcrun simctl openurl ${ShellQuote.single(udid)} ${ShellQuote.single(url)}"
 
+    /** Runs [command] with /bin/sh inside the simulator, which is the iOS shell mode. */
+    fun spawn(udid: String, command: String) =
+        "xcrun simctl spawn ${ShellQuote.single(udid)} /bin/sh -c ${ShellQuote.single(command)} 2>&1"
+
     /** Prints the data container folder of an app. */
     fun dataContainer(udid: String, bundleId: String) =
         "xcrun simctl get_app_container ${ShellQuote.single(udid)} ${ShellQuote.single(bundleId)} data"

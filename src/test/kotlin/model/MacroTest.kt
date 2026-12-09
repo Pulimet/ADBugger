@@ -408,6 +408,7 @@ class MacroTest {
         MacroStep.Assert(MacroStep.Condition.LOG, "FATAL"),
         MacroStep.Assert(MacroStep.Condition.UI, "Home"),
         MacroStep.RunMacro("other"),
+        MacroStep.OpenUrl("https://example.com"),
     )
 
     @Test
@@ -434,7 +435,7 @@ class MacroTest {
     @Test
     fun `map text and texts cover free text steps`() {
         assertEquals(
-            listOf("input keyevent 4", "install a.apk", "ls", "com.example.app", "com.example.app", "shot", ".Main", "ok", "Login", ".Main", "FATAL", "Home"),
+            listOf("input keyevent 4", "install a.apk", "ls", "com.example.app", "com.example.app", "shot", ".Main", "ok", "Login", ".Main", "FATAL", "Home", "https://example.com"),
             allSteps.flatMap { it.texts },
         )
         val upper = allSteps.map { it.mapText(String::uppercase) }

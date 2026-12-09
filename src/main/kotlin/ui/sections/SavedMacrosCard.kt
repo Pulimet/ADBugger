@@ -58,12 +58,13 @@ internal fun SavedMacrosCard(
 ) {
     val state = model.state
     val idle = !state.isMacroRecording && !state.isMacroPlaying
+    val macros = state.macros.filter { it.platform == state.platform }
     var shortcutFor by remember { mutableStateOf<String?>(null) }
 
     SectionCard(
         title = "Saved macros",
         icon = TablerIcons.Bookmarks,
-        badge = if (state.macros.isEmpty()) "" else "${state.macros.size}",
+        badge = if (macros.isEmpty()) "" else "${macros.size}",
         trailing = {
             ExplainLink {
                 HelpText("Play runs on the selected targets. Click a row to select it for export.", color = MyColors.textSecondary)
@@ -86,11 +87,11 @@ internal fun SavedMacrosCard(
         }
         Spacer(Modifier.height(8.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (state.macros.isEmpty()) {
+            if (macros.isEmpty()) {
                 HelpText("No saved macros yet.", Modifier.align(Alignment.Center))
             }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                items(state.macros, key = { it.name }) { macro ->
+                items(macros, key = { it.name }) { macro ->
                     val isSelected = macro.name in selected
                     val shortcut = macro.shortcut?.let { " · $it" } ?: ""
                     Column {

@@ -1,4 +1,5 @@
 import androidx.compose.runtime.Composable
+import model.Platform
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.window.Notification
 import androidx.compose.ui.window.ApplicationScope
@@ -70,17 +71,20 @@ fun ApplicationScope.ApplicationTray(state: WindowState, model: AppStore = koinI
 
 @Composable
 private fun MenuScope.BasicControls(model: AppStore) {
+    val isIos = model.state.platform == Platform.IOS
     Menu(stringResource(Res.string.tray_basic_controls)) {
         Item(stringResource(Res.string.home), onClick = { model.onHomeClick() })
-        Item(stringResource(Res.string.settings), onClick = { model.onSettingsClick() })
-        Item(stringResource(Res.string.back), onClick = { model.onBackClick() })
-        Item(stringResource(Res.string.recent), onClick = { model.onRecentClick() })
-        Item(stringResource(Res.string.tab), onClick = { model.onTabClick() })
-        Item(stringResource(Res.string.enter), onClick = { model.onEnterClick() })
-        Item(stringResource(Res.string.power), onClick = { model.onPowerClick() })
+        if (!isIos) {
+            Item(stringResource(Res.string.settings), onClick = { model.onSettingsClick() })
+            Item(stringResource(Res.string.back), onClick = { model.onBackClick() })
+            Item(stringResource(Res.string.recent), onClick = { model.onRecentClick() })
+            Item(stringResource(Res.string.tab), onClick = { model.onTabClick() })
+            Item(stringResource(Res.string.enter), onClick = { model.onEnterClick() })
+            Item(stringResource(Res.string.power), onClick = { model.onPowerClick() })
+        }
         Item(stringResource(Res.string.day_mode), onClick = { model.onDayClick() })
         Item(stringResource(Res.string.night_mode), onClick = { model.onNightClick() })
-        Item("Stop all third-party apps", onClick = { model.stopThirdPartyApps() })
+        if (!isIos) Item("Stop all third-party apps", onClick = { model.stopThirdPartyApps() })
         Item(stringResource(Res.string.snapshot), onClick = { model.onSnapClick() })
         Item(
             stringResource(if (model.state.isRecording) Res.string.stop_recording else Res.string.record),
@@ -110,8 +114,9 @@ private fun MenuScope.Macros(model: AppStore) {
             Item(stringResource(Res.string.tray_stop_macro), onClick = { model.stopMacro() })
             Separator()
         }
-        if (state.macros.isEmpty()) Item(stringResource(Res.string.tray_no_macros), enabled = false, onClick = {})
-        state.macros.forEach { macro ->
+        val macros = state.macros.filter { it.platform == state.platform }
+        if (macros.isEmpty()) Item(stringResource(Res.string.tray_no_macros), enabled = false, onClick = {})
+        macros.forEach { macro ->
             Item(
                 text = macro.shortcut?.let { "${macro.name}  ($it)" } ?: macro.name,
                 enabled = !state.isMacroPlaying && !state.isMacroRecording,

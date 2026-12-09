@@ -62,7 +62,9 @@ internal fun RecorderCard(
 ) {
     val state = model.state
     val idle = !state.isMacroRecording && !state.isMacroPlaying
-    var stepType by remember { mutableStateOf(MacroStepType.SHELL) }
+    val platform = state.platform
+    val stepTypes = MacroStepType.entries.filter { it.supportedOn(platform) }
+    var stepType by remember(platform) { mutableStateOf(MacroStepType.SHELL) }
     var stepInput by remember { mutableStateOf(TextFieldValue("")) }
     val newStep = stepType.create(stepInput.text)
 
@@ -179,19 +181,19 @@ internal fun RecorderCard(
             modifier = Modifier.padding(top = 6.dp)
         ) {
             Dropdown(
-                options = MacroStepType.entries.map { it.title },
-                initialSelection = stepType.title,
+                options = stepTypes.map { it.titleOn(platform) },
+                initialSelection = stepType.titleOn(platform),
                 minWidth = 130.dp,
                 height = 34.dp,
                 onOptionSelected = { title ->
-                    stepType = MacroStepType.entries.first { it.title == title }
+                    stepType = stepTypes.first { it.titleOn(platform) == title }
                     stepInput = TextFieldValue(if (stepType == MacroStepType.DELAY) "1000" else "")
                 },
             )
             TextFieldX(
                 modifier = Modifier.weight(1f),
                 value = stepInput,
-                label = stepType.hint,
+                label = stepType.hintOn(platform),
                 singleLine = true,
                 enabled = !state.isMacroPlaying,
                 isError = stepInput.text.isNotBlank() && newStep == null,

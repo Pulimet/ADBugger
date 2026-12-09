@@ -4,7 +4,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import model.Platform
+import model.ios.IosTarget
 import terminal.Terminal
+import terminal.ios.IosTerminal
+import terminal.ios.SimctlCommands
 import java.io.File
 
 /** The on-device and local shell page, split out of [AppStore]. */
@@ -14,6 +18,8 @@ class ShellController(
     private val state: () -> AppStore.AppState,
     private val update: (AppStore.AppState.() -> AppStore.AppState) -> Unit,
     private val setLoadZshPref: (Boolean) -> Unit,
+    private val iosTerminal: IosTerminal? = null,
+    private val iosTargets: () -> List<IosTarget> = { emptyList() },
 ) {
     private var shellJob: Job? = null
 
@@ -42,6 +48,10 @@ class ShellController(
         appendShellLines(listOf("$ $command"))
 
         val onDevice = state().isShellOnDevice
+        if (onDevice && state().platform == Platform.IOS) {
+            runIosShell(command)
+            return
+        }
         val serials = state().selectedTargetsList
         if (onDevice && serials.isEmpty()) {
             appendShellLines(listOf("Error: select a target first (Devices page)"))
@@ -82,6 +92,37 @@ class ShellController(
                 throw e
             } catch (e: Exception) {
                 appendShellLines(listOf("Error: ${e.message}"), onDevice)
+            } finally {
+                update { copy(isShellRunning = false) }
+            }
+        }
+    }
+
+    /** Runs [command] inside every selected simulator (simctl spawn). A real device has no shell. */
+    private fun runIosShell(command: String) {
+        val terminal = iosTerminal
+        val targets = iosTargets()
+        if (terminal == null || targets.isEmpty()) {
+            appendShellLines(listOf("Error: select a target first (Devices page)"))
+            return
+        }
+        update { copy(isShellRunning = true) }
+        shellJob = scope.launch {
+            try {
+                targets.forEach { target ->
+                    val prefix = if (targets.size > 1) "${target.name}: " else ""
+                    if (!target.isSimulator) {
+                        appendShellLines(listOf("${prefix}A real device has no shell, run the command on a simulator"), true)
+                        return@forEach
+                    }
+                    val code = terminal.stream(SimctlCommands.spawn(target.udid, command)) { appendShellLines(listOf(prefix + it), true) }
+                    if (code != 0) appendShellLines(listOf("$prefix[exit code $code]"), true)
+                }
+            } catch (e: CancellationException) {
+                appendShellLines(listOf("[stopped]"), true)
+                throw e
+            } catch (e: Exception) {
+                appendShellLines(listOf("Error: ${e.message}"), true)
             } finally {
                 update { copy(isShellRunning = false) }
             }

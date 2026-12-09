@@ -3,9 +3,16 @@ package model
 enum class CustomButtonType(val label: String) {
     ADB_SHELL("ADB shell"),
     LOCAL_SHELL("Local shell"),
-    TERMINAL("Terminal window");
+    TERMINAL("Terminal window"),
+    IOS_COMMAND("iOS command");
 
     fun next() = entries[(ordinal + 1) % entries.size]
+
+    fun supportedOn(platform: Platform) = when (this) {
+        ADB_SHELL -> platform == Platform.ANDROID
+        IOS_COMMAND -> platform == Platform.IOS
+        else -> true
+    }
 }
 
 data class Shortcut(
@@ -62,6 +69,13 @@ data class CustomButton(
             val type = CustomButtonType.entries.firstOrNull { it.name == parts[0] } ?: return null
             return CustomButton(name, type, parts[2], Shortcut.parse(parts[1]))
         }
+
+        /** Seeded separately from [samples] so users who already have the Android ones get them too. */
+        val iosSamples = listOf(
+            CustomButton("Open URL", CustomButtonType.IOS_COMMAND, "xcrun simctl openurl \${udid} https://example.com"),
+            CustomButton("Push notification", CustomButtonType.IOS_COMMAND, "echo '{\"aps\":{\"alert\":\"Hello\"}}' | xcrun simctl push \${udid} \${bundle} -"),
+            CustomButton("Screenshot to Desktop", CustomButtonType.IOS_COMMAND, "xcrun simctl io \${udid} screenshot ~/Desktop/ios-shot.png"),
+        )
 
         val samples = listOf(
             CustomButton("Device model", CustomButtonType.ADB_SHELL, "getprop ro.product.model"),

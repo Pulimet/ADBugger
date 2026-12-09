@@ -30,7 +30,15 @@ enum class BuiltInAction(val title: String, val group: String) {
 
     fun action() = ShortcutAction.BuiltIn(id)
 
+    /** Actions without an iOS counterpart are hidden and skipped while the iOS mode is active. */
+    fun supportedOn(platform: Platform) = platform == Platform.ANDROID || this !in ANDROID_ONLY
+
     companion object {
+        private val ANDROID_ONLY = setOf(
+            CLEAR_DATA_AND_RESTART, STOP_THIRD_PARTY_APPS, KILL_BACKGROUND_PROCESSES, BACK, RECENTS, POWER,
+            TOGGLE_ROTATION, TOGGLE_AIRPLANE_MODE, MIRROR_SCREEN, SWITCH_PROFILE,
+        )
+
         fun fromId(id: String) = entries.firstOrNull { it.id == id }
     }
 }

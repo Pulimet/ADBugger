@@ -28,7 +28,14 @@ class CustomButtonStore(private val node: Preferences = Pref.prefs.node("customB
         node.putBoolean(SEEDED_KEY, true)
     }
 
+    fun seedIosSamples() {
+        if (node.getBoolean(SEEDED_IOS_KEY, false)) return
+        CustomButton.iosSamples.forEach(::save)
+        node.putBoolean(SEEDED_IOS_KEY, true)
+    }
+
     private companion object {
         const val SEEDED_KEY = "_seeded"
+        const val SEEDED_IOS_KEY = "_seededIos"
     }
 }

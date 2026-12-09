@@ -61,7 +61,7 @@ import ui.widgets.TextFieldX
 
 private val CustomButtonType.icon
     get() = when (this) {
-        CustomButtonType.ADB_SHELL -> TablerIcons.DeviceMobile
+        CustomButtonType.ADB_SHELL, CustomButtonType.IOS_COMMAND -> TablerIcons.DeviceMobile
         CustomButtonType.LOCAL_SHELL -> TablerIcons.DeviceDesktop
         CustomButtonType.TERMINAL -> TablerIcons.Window
     }
@@ -72,6 +72,9 @@ private val CustomButtonType.explanation
             "Runs on the selected devices as \"adb shell <command>\". Example: getprop ro.product.model"
         CustomButtonType.LOCAL_SHELL ->
             "Runs on this computer and waits for it to finish. Example: adb devices -l"
+        CustomButtonType.IOS_COMMAND ->
+            "Runs on this computer for each selected iOS target. \${udid} is the target and \${bundle} the selected app. " +
+                "Example: xcrun simctl openurl \${udid} https://example.com"
         CustomButtonType.TERMINAL ->
             "Opens a new Terminal window and runs the command there. Use it for long or interactive commands."
     }
@@ -80,14 +83,18 @@ private val CustomButtonType.explanation
 fun CustomButtonsPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
     var name by remember { mutableStateOf(TextFieldValue("")) }
     var command by remember { mutableStateOf(TextFieldValue("")) }
-    var type by remember { mutableStateOf(CustomButtonType.ADB_SHELL) }
+    val platform = model.state.platform
+    val types = CustomButtonType.entries.filter { it.supportedOn(platform) }
+    var type by remember(platform) { mutableStateOf(types.first()) }
     var shortcut by remember { mutableStateOf<Shortcut?>(null) }
     var editing by remember { mutableStateOf<String?>(null) }
+
+    val buttons = model.state.customButtons.filter { it.type.supportedOn(platform) }
 
     fun resetEditor() {
         name = TextFieldValue("")
         command = TextFieldValue("")
-        type = CustomButtonType.ADB_SHELL
+        type = types.first()
         shortcut = null
         editing = null
     }
@@ -114,9 +121,9 @@ fun CustomButtonsPage(modifier: Modifier = Modifier, model: AppStore = koinInjec
                     )
                     SubHeader("Runs in")
                     SegmentedControl(
-                        options = CustomButtonType.entries.map { it.icon to it.label },
-                        selectedIndex = type.ordinal,
-                        onSelect = { type = CustomButtonType.entries[it] },
+                        options = types.map { it.icon to it.label },
+                        selectedIndex = types.indexOf(type).coerceAtLeast(0),
+                        onSelect = { type = types[it] },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     HelpText(type.explanation)
@@ -160,18 +167,18 @@ fun CustomButtonsPage(modifier: Modifier = Modifier, model: AppStore = koinInjec
         SectionCard(
             title = "Your buttons",
             icon = TablerIcons.Terminal,
-            badge = model.state.customButtons.size.toString(),
+            badge = buttons.size.toString(),
             description = "Press play to run. The result appears in Output on the left.",
             modifier = Modifier.weight(1f).fillMaxHeight(),
         ) {
-            if (model.state.customButtons.isEmpty()) {
+            if (buttons.isEmpty()) {
                 HelpText("No buttons yet. Create one on the left.")
             }
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                items(model.state.customButtons, key = { it.name }) { button ->
+                items(buttons, key = { it.name }) { button ->
                     ListRowCard(
                         title = button.name,
                         icon = button.type.icon,

@@ -15,6 +15,7 @@ class MacroRecorder(
     private val state: () -> AppStore.AppState,
     private val update: (AppStore.AppState.() -> AppStore.AppState) -> Unit,
     private val log: (String) -> Unit,
+    private val iosScreen: suspend () -> ScreenSize? = { null },
 ) {
     private var touchJob: Job? = null
     private var lastStepAt = 0L
@@ -47,6 +48,11 @@ class MacroRecorder(
         lastStepAt = System.currentTimeMillis()
         screen = null
         update { copy(isMacroRecording = true, macroSteps = emptyList()) }
+        if (state().platform == model.Platform.IOS) {
+            // Only in-app input is recorded on iOS, there is no device touch stream
+            scope.launch { screen = iosScreen() }
+            return
+        }
         // Taps typed in pixels are recorded as screen fractions of the first target
         scope.launch {
             val serial = terminal.resolveTargets(state().selectedTargetsList).firstOrNull() ?: return@launch

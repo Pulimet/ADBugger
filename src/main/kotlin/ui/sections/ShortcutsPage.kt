@@ -45,9 +45,9 @@ fun ShortcutsPage(modifier: Modifier = Modifier, model: AppStore = koinInject())
     var dialogMode by remember { mutableStateOf<Int?>(null) }
     var warnings by remember { mutableStateOf(mapOf<ShortcutAction, String>()) }
     val state = model.state
-    val rows = BuiltInAction.entries.map { ShortcutRow(it.action(), it.title, it.group) } +
-            state.macros.map { ShortcutRow(ShortcutAction.Macro(it.name), it.name, "Macros") } +
-            state.customButtons.map { ShortcutRow(ShortcutAction.CustomButton(it.name), it.name, "Custom buttons") }
+    val rows = BuiltInAction.entries.filter { it.supportedOn(state.platform) }.map { ShortcutRow(it.action(), it.title, it.group) } +
+            state.macros.filter { it.platform == state.platform }.map { ShortcutRow(ShortcutAction.Macro(it.name), it.name, "Macros") } +
+            state.customButtons.filter { it.type.supportedOn(state.platform) }.map { ShortcutRow(ShortcutAction.CustomButton(it.name), it.name, "Custom buttons") }
     val groups = rows.groupBy { it.group }
 
     fun change(row: ShortcutRow, shortcut: Shortcut?) {

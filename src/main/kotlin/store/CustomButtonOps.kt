@@ -6,10 +6,11 @@ import model.CustomButton
 import model.CustomButtonResult
 import model.CustomButtonType
 import model.Shortcut
+import model.ios.IosCommandVariables
 import model.ShortcutAction
 import terminal.Terminal
 
-interface CustomButtonOps : StoreContext {
+interface CustomButtonOps : IosOps {
 
     fun saveCustomButton(button: CustomButton, replacedName: String? = null) {
         if (button.name.isBlank() || button.command.isBlank()) {
@@ -46,6 +47,7 @@ interface CustomButtonOps : StoreContext {
             val lines = runCatching {
                 when (button.type) {
                     CustomButtonType.ADB_SHELL -> terminal.runShellWithOutput(state.selectedTargetsList, button.command)
+                    CustomButtonType.IOS_COMMAND -> runIosCommand(button.command)
                     CustomButtonType.LOCAL_SHELL -> terminal.runLocal(button.command)
                     CustomButtonType.TERMINAL -> {
                         terminal.openInTerminal(button.command)
@@ -57,6 +59,18 @@ interface CustomButtonOps : StoreContext {
                 .ifEmpty { listOf("Done, the command printed nothing") }
             setState { copy(customButtonResult = CustomButtonResult(button, lines, isRunning = false)) }
             onFinished?.invoke(lines.none { it.startsWith("Error:") }, lines.last())
+        }
+    }
+
+    private suspend fun runIosCommand(command: String): List<String> {
+        val targets = resolveIosTargets()
+        if (targets.isEmpty()) return listOf("Error: no iOS target, connect one on the Devices page")
+        val bundle = state.ios.selectedApp.takeIf { it.isNotBlank() }
+        return targets.flatMap { target ->
+            val expanded = IosCommandVariables.expand(command, target.udid, bundle)
+                ?: return@flatMap listOf("Error: ${target.name}: select an app first or the command is invalid")
+            val result = terminal.runLocal(expanded)
+            if (targets.size > 1) listOf("${target.name}:") + result else result
         }
     }
 

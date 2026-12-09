@@ -24,7 +24,7 @@ data class PaletteItem(
 
         fun pages(): List<PaletteItem> = MenuItemId.entries.map { PaletteItem("Go to ${pageTitle(it)}", PAGES, page = it) }
 
-        fun builtIns(): List<PaletteItem> = BuiltInAction.entries.map { PaletteItem(it.title, it.group, action = it.action()) }
+        fun builtIns(platform: Platform = Platform.ANDROID): List<PaletteItem> = BuiltInAction.entries.filter { it.supportedOn(platform) }.map { PaletteItem(it.title, it.group, action = it.action()) }
 
         /** Score of [query] against [text]: null when the letters do not appear in order, higher is a better match. */
         private fun score(text: String, query: String): Int? {

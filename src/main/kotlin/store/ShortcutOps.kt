@@ -19,7 +19,7 @@ interface ShortcutOps : MacroOps, CustomButtonOps, PackageOps, InputOps, DeepLin
         val logsBefore = state.adbLogs.size
         when (action) {
             is ShortcutAction.CustomButton ->
-                state.customButtons.firstOrNull { it.name == action.name }
+                state.customButtons.firstOrNull { it.name == action.name && it.type.supportedOn(state.platform) }
                     ?.let { runCustomButton(it) { ok, text -> notify(title, text, !ok) } }
                     ?: notify(title, "Button not found", true)
             is ShortcutAction.Macro -> {
@@ -53,12 +53,19 @@ interface ShortcutOps : MacroOps, CustomButtonOps, PackageOps, InputOps, DeepLin
         setState { copy(trayNotice = null) }
     }
 
+    /** Fires against the current mode: an action of the other platform is skipped with a log line. */
     fun runShortcutAction(action: ShortcutAction) {
+        val mode = state.platform
         when (action) {
-            is ShortcutAction.CustomButton -> state.customButtons.firstOrNull { it.name == action.name }?.let(::runCustomButton)
-            is ShortcutAction.Macro -> state.macros.firstOrNull { it.name == action.name }?.let { playMacro(it.steps) }
-            is ShortcutAction.BuiltIn -> BuiltInAction.fromId(action.id)?.let(::runBuiltInAction)
-                ?: log("Unknown action '${action.id}'")
+            is ShortcutAction.CustomButton -> state.customButtons.firstOrNull { it.name == action.name }?.let {
+                if (it.type.supportedOn(mode)) runCustomButton(it) else log("'${it.name}' is not available in ${mode.name} mode")
+            }
+            is ShortcutAction.Macro -> state.macros.firstOrNull { it.name == action.name }?.let {
+                if (it.platform == mode) playMacro(it.steps) else log("Macro '${it.name}' is for ${it.platform.name}, not ${mode.name} mode")
+            }
+            is ShortcutAction.BuiltIn -> BuiltInAction.fromId(action.id)?.let {
+                if (it.supportedOn(mode)) runBuiltInAction(it) else log("'${it.title}' is not available in ${mode.name} mode")
+            } ?: log("Unknown action '${action.id}'")
         }
     }
 

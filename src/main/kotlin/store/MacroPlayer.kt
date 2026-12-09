@@ -16,7 +16,11 @@ import model.MacroRunResult
 import model.MacroRunStatus
 import model.MacroStep
 import model.MacroVariables
+import model.Platform
 import model.ScreenSize
+import model.ios.IosMacroRouting
+import model.ios.IosStepRoute
+import model.ios.IosTarget
 import terminal.Terminal
 import terminal.process.CommandResult
 
@@ -30,7 +34,10 @@ class MacroPlayer(
     private val notify: (title: String, message: String, isError: Boolean) -> Unit,
     private val expand: (List<MacroStep>) -> MacroComposition.Expanded?,
     private val selectedPackage: () -> String?,
+    private val iosRunner: IosMacroRunner? = null,
+    private val iosTargets: () -> List<IosTarget> = { emptyList() },
 ) {
+    private val isIos get() = state().platform == Platform.IOS
     private var playJob: Job? = null
 
     /** When set, a tray notice with this title is posted once the current run ends. */
@@ -55,14 +62,15 @@ class MacroPlayer(
         update { copy(isMacroPlaying = true, macroRunResults = emptyList()) }
         playJob = scope.launch {
             try {
-                val serials = terminal.resolveTargets(state().selectedTargetsList)
+                val serials = if (isIos) iosTargets().map { it.udid } else terminal.resolveTargets(state().selectedTargetsList)
                 if (serials.isEmpty()) {
-                    log("Macro not played: no device connected")
+                    log("Macro not played: no ${if (isIos) "iOS target" else "device"} connected")
                     return@launch
                 }
                 val startedAt = System.currentTimeMillis()
                 update { copy(macroRunResults = serials.map { MacroRunResult(it) }) }
-                if (MacroChecks.needsStartMark(resolved)) {
+                iosRunner?.markStart()
+                if (!isIos && MacroChecks.needsStartMark(resolved)) {
                     terminal.runScriptPerDevice(serials.associateWith { MacroChecks.MARK_START }, 30)
                 }
                 if (state().isMacroIndependentTimelines) {
@@ -125,7 +133,7 @@ class MacroPlayer(
                 is MacroStep.Delay -> delay(options.delayMs(step.ms))
                 is MacroStep.RunMacro -> error("Macro steps are expanded before playback")
                 is MacroStep.Command, is MacroStep.Tap, is MacroStep.Swipe, is MacroStep.Adb, is MacroStep.Local,
-                is MacroStep.LaunchApp, is MacroStep.StopApp, is MacroStep.Screenshot, is MacroStep.Wait,
+                is MacroStep.LaunchApp, is MacroStep.StopApp, is MacroStep.OpenUrl, is MacroStep.Screenshot, is MacroStep.Wait,
                 is MacroStep.Assert -> {
                     val results = runMacroStep(step, active, screens)
                     val failed = results.filterValues { !it.isSuccess }.keys
@@ -166,6 +174,10 @@ class MacroPlayer(
                 }.awaitAll().fold(emptyMap()) { all, one -> all + one }
             }
         }
+        // A computer command without ${serial} runs once for every platform
+        if (isIos && iosRunner != null && !(step is MacroStep.Local && IosMacroRouting.route(step) == IosStepRoute.BOTH)) {
+            return iosRunner.run(step, serials, screens)
+        }
         when (step) {
             is MacroStep.Adb -> return terminal.runAdbParallel(serials, step.args)
             is MacroStep.Local -> {
@@ -179,7 +191,7 @@ class MacroPlayer(
                 return terminal.screenshots(serials) { step.fileName(it, stamp) }
             }
 
-            is MacroStep.Command, is MacroStep.LaunchApp, is MacroStep.StopApp ->
+            is MacroStep.Command, is MacroStep.LaunchApp, is MacroStep.StopApp, is MacroStep.OpenUrl ->
                 return terminal.runShellParallel(serials, step.shellCommand(null)!!)
 
             is MacroStep.Wait, is MacroStep.Assert -> {

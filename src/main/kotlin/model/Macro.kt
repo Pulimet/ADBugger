@@ -1,5 +1,7 @@
 package model
 
+import model.ios.IosMacroCli
+
 sealed interface MacroStep {
     data class Command(val command: String) : MacroStep
     data class Delay(val ms: Long) : MacroStep
@@ -15,6 +17,9 @@ sealed interface MacroStep {
 
     /** A command run on the computer, not on the device. */
     data class Local(val command: String) : MacroStep
+
+    /** Opens a URL or deep link on each target, on Android and on iOS. */
+    data class OpenUrl(val url: String) : MacroStep
 
     data class LaunchApp(val packageName: String) : MacroStep
     data class StopApp(val packageName: String) : MacroStep
@@ -48,6 +53,7 @@ sealed interface MacroStep {
             is Swipe -> MacroStepType.SWIPE
             is Adb -> MacroStepType.ADB
             is Local -> MacroStepType.LOCAL
+            is OpenUrl -> MacroStepType.OPEN_URL
             is LaunchApp -> MacroStepType.LAUNCH_APP
             is StopApp -> MacroStepType.STOP_APP
             is Screenshot -> MacroStepType.SCREENSHOT
@@ -73,6 +79,7 @@ sealed interface MacroStep {
         is Swipe -> "Swipe ${percent(x1)}%, ${percent(y1)}% to ${percent(x2)}%, ${percent(y2)}% in $ms ms"
         is Adb -> "adb $args"
         is Local -> "Computer: $command"
+        is OpenUrl -> "Open $url"
         is LaunchApp -> "Launch $packageName"
         is StopApp -> "Stop $packageName"
         is Screenshot -> if (name.isBlank()) "Screenshot" else "Screenshot $name"
@@ -99,6 +106,7 @@ sealed interface MacroStep {
         is Swipe -> "${percent(x1)},${percent(y1)},${percent(x2)},${percent(y2)},$ms"
         is Adb -> args
         is Local -> command
+        is OpenUrl -> url
         is LaunchApp -> packageName
         is StopApp -> packageName
         is Screenshot -> name
@@ -114,6 +122,7 @@ sealed interface MacroStep {
         is Command -> Command(change(command))
         is Adb -> Adb(change(args))
         is Local -> Local(change(command))
+        is OpenUrl -> OpenUrl(change(url))
         is LaunchApp -> LaunchApp(change(packageName))
         is StopApp -> StopApp(change(packageName))
         is Screenshot -> Screenshot(change(name))
@@ -131,6 +140,7 @@ sealed interface MacroStep {
         is Delay, is Adb, is Local, is Screenshot, is Wait, is Assert, is RunMacro -> null
         is Tap -> screen?.let { "input tap ${it.xPx(x)} ${it.yPx(y)}" }
         is Swipe -> screen?.let { "input swipe ${it.xPx(x1)} ${it.yPx(y1)} ${it.xPx(x2)} ${it.yPx(y2)} $ms" }
+        is OpenUrl -> "am start -a android.intent.action.VIEW -d ${utils.ShellQuote.single(url)}"
         is LaunchApp -> "monkey -p $packageName -c android.intent.category.LAUNCHER 1"
         is StopApp -> "am force-stop $packageName"
     }
@@ -161,6 +171,7 @@ sealed interface MacroStep {
 
                 MacroStepType.ADB -> value.trim().takeIf { it.isNotEmpty() }?.let(::Adb)
                 MacroStepType.LOCAL -> value.trim().takeIf { it.isNotEmpty() }?.let(::Local)
+                MacroStepType.OPEN_URL -> value.trim().takeIf { it.isNotEmpty() }?.let(::OpenUrl)
                 MacroStepType.LAUNCH_APP -> value.trim().takeIf { it.isNotEmpty() }?.let(::LaunchApp)
                 MacroStepType.STOP_APP -> value.trim().takeIf { it.isNotEmpty() }?.let(::StopApp)
                 MacroStepType.SCREENSHOT -> Screenshot(value.trim())
@@ -211,8 +222,9 @@ enum class MacroStepType(val prefix: String, val title: String, val hint: String
     SWIPE("swipe:", "Swipe", "x1 %, y1 %, x2 %, y2 %, ms, e.g. 50,80,50,20,300"),
     ADB("adb:", "adb", "adb arguments per device, e.g. install /path/app.apk"),
     LOCAL("local:", "Computer", "Command on this computer, e.g. ./gradlew installDebug"),
-    LAUNCH_APP("launchApp:", "Launch app", "Package, e.g. com.example.app"),
-    STOP_APP("stopApp:", "Stop app", "Package, e.g. com.example.app"),
+    OPEN_URL("openUrl:", "Open URL", "URL or deep link, e.g. https://example.com"),
+    LAUNCH_APP("launchApp:", "Launch app", "Package or bundle id, e.g. com.example.app"),
+    STOP_APP("stopApp:", "Stop app", "Package or bundle id, e.g. com.example.app"),
     SCREENSHOT("screenshot:", "Screenshot", "File name prefix (optional), saved to the Desktop"),
     WAIT_ACTIVITY("waitActivity:", "Wait for activity", "Activity, e.g. .MainActivity; add @20s for a longer timeout"),
     WAIT_LOG("waitLog:", "Wait for log", "Logcat regex, e.g. Login (ok|done); add @20s for a longer timeout"),
@@ -222,6 +234,15 @@ enum class MacroStepType(val prefix: String, val title: String, val hint: String
     ASSERT_LOG_ABSENT("assertLogAbsent:", "Check no log", "Logcat regex that must not appear since the start, e.g. FATAL EXCEPTION"),
     RUN_MACRO("macro:", "Run macro", "Name of a saved macro to play here");
 
+    /** The steps that make sense on [platform]: iOS has no adb, activities or Android shell. */
+    fun supportedOn(platform: Platform) = platform == Platform.ANDROID || this !in ANDROID_ONLY
+
+    /** The title shown on [platform]; the shell step runs through simctl spawn on iOS. */
+    fun titleOn(platform: Platform) = if (platform == Platform.IOS && this == SHELL) "Simulator shell" else title
+
+    fun hintOn(platform: Platform) =
+        if (platform == Platform.IOS && this == SHELL) "Command run inside the simulator, e.g. ls /" else hint
+
     /** Builds a step of this type from editor text, or null when the text is not valid for it. */
     fun create(text: String): MacroStep? {
         val trimmed = text.trim()
@@ -229,6 +250,10 @@ enum class MacroStepType(val prefix: String, val title: String, val hint: String
         return MacroStep.decode(prefix + value)?.takeIf { it !is MacroStep.Delay || it.ms > 0 }
     }
 }
+
+private val ANDROID_ONLY = setOf(
+    MacroStepType.ADB, MacroStepType.WAIT_ACTIVITY, MacroStepType.ASSERT_ACTIVITY,
+)
 
 /** A device screen in pixels, as reported by `wm size` (the override size when one is set). */
 data class ScreenSize(val width: Int, val height: Int) {
@@ -245,14 +270,32 @@ data class ScreenSize(val width: Int, val height: Int) {
     }
 }
 
-data class Macro(val name: String, val steps: List<MacroStep>, val shortcut: Shortcut? = null) {
-    fun encodeSteps(): String = steps.joinToString("\n") { it.encode() }
+data class Macro(
+    val name: String,
+    val steps: List<MacroStep>,
+    val shortcut: Shortcut? = null,
+    val platform: Platform = Platform.ANDROID,
+) {
+    /** An iOS macro starts with a platform line; older saved macros have none and stay Android. */
+    fun encodeSteps(): String =
+        (listOfNotNull(platformLine(platform)) + steps.map { it.encode() }).joinToString("\n")
 
-    fun toCliCommand(serials: List<String> = emptyList()): String = MacroCli.oneLiner(steps, serials)
+    fun toCliCommand(serials: List<String> = emptyList()): String =
+        if (platform == Platform.IOS) IosMacroCli.oneLiner(steps, serials) else MacroCli.oneLiner(steps, serials)
 
     companion object {
-        fun decodeSteps(name: String, raw: String) =
-            Macro(name, raw.lines().mapNotNull { MacroStep.decode(it) })
+        const val PLATFORM_PREFIX = "@platform "
+
+        fun platformLine(platform: Platform): String? = if (platform == Platform.ANDROID) null else "$PLATFORM_PREFIX${platform.name}"
+
+        fun parsePlatform(line: String): Platform? =
+            if (line.startsWith(PLATFORM_PREFIX)) Platform.fromName(line.removePrefix(PLATFORM_PREFIX).trim()) else null
+
+        fun decodeSteps(name: String, raw: String): Macro {
+            val lines = raw.lines()
+            val platform = lines.firstNotNullOfOrNull(::parsePlatform) ?: Platform.ANDROID
+            return Macro(name, lines.mapNotNull { MacroStep.decode(it) }, platform = platform)
+        }
     }
 }
 

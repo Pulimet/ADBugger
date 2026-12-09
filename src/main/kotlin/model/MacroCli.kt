@@ -36,7 +36,7 @@ object MacroCli {
                     if (MacroVariables.usesSerial(step)) onDevices(serials) { MacroVariables.withSerial(step, it).texts[0] }
                     else step.command
 
-                is MacroStep.Command, is MacroStep.LaunchApp, is MacroStep.StopApp -> onDevices(serials) {
+                is MacroStep.Command, is MacroStep.LaunchApp, is MacroStep.StopApp, is MacroStep.OpenUrl -> onDevices(serials) {
                     "adb -s $it shell ${MacroVariables.withSerial(step, it).shellCommand(null)}"
                 }
 

@@ -89,6 +89,12 @@ Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**, **Intent
 - Copy a macro as a one-line shell command (`adb -s <serial> shell ...; sleep ...`) that supports every step type for the selected targets, or for every connected device when none is selected. Commands run on several devices in parallel.
 - Export macros (checked ones or all) to a text file and import them back.
 
+### iOS automation (macOS, iOS mode)
+- Shell page: Device mode runs commands inside the selected simulators with `xcrun simctl spawn` (real devices have no shell).
+- Custom buttons: the "iOS command" type runs on this computer per selected target, with `${udid}` and `${bundle}` (the selected app) as variables. Seeded with samples (open URL, push notification, screenshot). Android only types are hidden in iOS mode.
+- Macros are per platform (saved with an `@platform IOS` line). iOS steps: simulator shell, open URL, launch and stop app, screenshot, wait and check UI or log, plus tap, swipe and keys through AXe on simulators. Steps that need a simulator are skipped on real devices. Recording captures the iOS input page (keys, text, taps, swipes). "Copy as command" emits `xcrun simctl` and `axe` one-liners.
+- Shortcuts, the palette and the tray hide Android only actions in iOS mode.
+
 ### Ports
 - `adb reverse` (device port to machine port) and `adb forward` (machine port to device port): add, list, clear all. Presets such as 8081 and 9090.
 

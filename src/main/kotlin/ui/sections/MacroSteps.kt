@@ -33,6 +33,7 @@ import compose.icons.TablerIcons
 import compose.icons.tablericons.ArrowDown
 import compose.icons.tablericons.ArrowUp
 import compose.icons.tablericons.Ban
+import compose.icons.tablericons.Link
 import compose.icons.tablericons.Camera
 import compose.icons.tablericons.Check
 import compose.icons.tablericons.Click
@@ -159,6 +160,7 @@ internal fun StepItem(
                 is MacroStep.Local -> TablerIcons.DeviceDesktop
                 is MacroStep.LaunchApp -> TablerIcons.Rocket
                 is MacroStep.StopApp -> TablerIcons.Ban
+                is MacroStep.OpenUrl -> TablerIcons.Link
                 is MacroStep.Screenshot -> TablerIcons.Camera
                 is MacroStep.RunMacro -> TablerIcons.Stack
                 is MacroStep.Wait -> TablerIcons.Eye

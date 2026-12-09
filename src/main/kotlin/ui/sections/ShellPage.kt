@@ -1,5 +1,6 @@
 package ui.sections
 
+import model.Platform
 import ui.navigation.sidebar.MenuItemId
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -94,7 +95,8 @@ fun ShellPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
     val history = model.state.shellHistory
     val output = model.state.shellOutput
     val isRunning = model.state.isShellRunning
-    val targets = model.state.selectedTargetsList
+    val isIos = model.state.platform == Platform.IOS
+    val targets = if (isIos) model.resolveIosTargets().map { it.name } else model.state.selectedTargetsList
     val promptPath = if (onDevice) model.state.shellDeviceDir else shortPath(model.state.shellWorkDir)
     val focus = remember { FocusRequester() }
     val listState = rememberLazyListState()
@@ -156,7 +158,7 @@ fun ShellPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
                 .border(1.dp, MyColors.border, shape)
         ) {
             TitleBar(
-                title = if (onDevice) "adb shell: ${targets.joinToString().ifEmpty { "no target" }}" else "shell: $promptPath",
+                title = if (onDevice) "${if (isIos) "simctl spawn" else "adb shell"}: ${targets.joinToString().ifEmpty { "no target" }}" else "shell: $promptPath",
                 isRunning = isRunning,
                 onCopy = { Clipboard.copyAllLogsToClipboard(Toolkit.getDefaultToolkit().systemClipboard, output) },
                 onClear = model::clearShellOutput,
@@ -252,7 +254,7 @@ fun ShellPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
             }
         }
         HelpText(
-            "Computer mode runs on this computer, Device mode runs adb shell on the selected targets. Enter runs, Up and Down walk the history, " +
+            "Computer mode runs on this computer, Device mode runs adb shell on the selected targets (simctl spawn on a simulator in iOS mode, real devices have no shell). Enter runs, Up and Down walk the history, " +
                     "Ctrl+C stops the running command, Ctrl+L or clear clears the screen."
         )
     }

@@ -16,6 +16,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import model.BugReport
 import model.Gallery
+import model.MacroStep
+import model.MacroVariables
 import model.ScreenSize
 import model.ios.IosKeys
 import model.ios.IosScreen
@@ -62,18 +64,36 @@ interface IosInputOps : IosAppOps {
         }
     }
 
-    fun onIosButton(button: AxeCommands.Button) = runAxe("Button ${button.arg}") { AxeCommands.button(it, button) }
-
-    fun onIosKey(hidCode: Int) = runAxe("Key") { AxeCommands.key(it, hidCode) }
-
-    fun onIosSendText(text: String) {
-        if (text.isNotEmpty()) runAxe("Typing") { AxeCommands.type(it, text) }
+    // Buttons, keys and text are recorded as AXe commands; ${serial} becomes the UDID of each target when the macro plays
+    fun onIosButton(button: AxeCommands.Button) {
+        recordMacroStep(MacroStep.Local(AxeCommands.button(MacroVariables.SERIAL, button)))
+        runAxe("Button ${button.arg}") { AxeCommands.button(it, button) }
     }
 
-    fun onIosTap(x: Int, y: Int) = runAxe("Tap") { AxeCommands.tap(it, x, y) }
+    fun onIosKey(hidCode: Int) {
+        recordMacroStep(MacroStep.Local(AxeCommands.key(MacroVariables.SERIAL, hidCode)))
+        runAxe("Key") { AxeCommands.key(it, hidCode) }
+    }
 
-    fun onIosSwipe(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Int) =
+    fun onIosSendText(text: String) {
+        if (text.isEmpty()) return
+        recordMacroStep(MacroStep.Local(AxeCommands.type(MacroVariables.SERIAL, text)))
+        runAxe("Typing") { AxeCommands.type(it, text) }
+    }
+
+    fun onIosTap(x: Int, y: Int) {
+        macroRecorder.screen?.let { recordMacroStep(MacroStep.Tap(MacroStep.fraction(x, it.width), MacroStep.fraction(y, it.height))) }
+        runAxe("Tap") { AxeCommands.tap(it, x, y) }
+    }
+
+    fun onIosSwipe(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Int) {
+        macroRecorder.screen?.let {
+            fun fx(px: Int) = MacroStep.fraction(px, it.width)
+            fun fy(px: Int) = MacroStep.fraction(px, it.height)
+            recordMacroStep(MacroStep.Swipe(fx(x1), fy(y1), fx(x2), fy(y2), durationMs))
+        }
         runAxe("Swipe") { AxeCommands.swipe(it, x1, y1, x2, y2, durationMs) }
+    }
 
     /** Forwards the computer keyboard to the simulators while the Input toggle is on. */
     fun onIosKeyEvent(event: KeyEvent): Boolean {

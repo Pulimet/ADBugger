@@ -141,6 +141,7 @@ class AppStore(
         setState { copy(favoritePackages = convertToPackageList(favoritePackagesPref)) }
         setState { copy(selectedPackage = selectedPackagePref) }
         customButtonStore.seedSamples()
+        customButtonStore.seedIosSamples()
         migrateLegacyShortcuts()
         reloadMacros()
         reloadCustomButtons()
@@ -280,7 +281,7 @@ class AppStore(
 
     override val folderPull = FolderPullController(terminal, this, { state }, { setState(it) }, { log(it) })
 
-    override val macroRecorder = MacroRecorder(terminal, this, { state }, { setState(it) }, { log(it) })
+    override val macroRecorder = MacroRecorder(terminal, this, { state }, { setState(it) }, { log(it) }) { iosScreenPoints() }
 
     override val logcat = LogcatController(
         terminal, this, { state }, { setState(it) }, { log(it) }, { t, m, e -> notify(t, m, e) },
@@ -396,10 +397,11 @@ class AppStore(
     override val macroPlayer = MacroPlayer(
         terminal, this, { state }, { setState(it) }, { log(it) }, { t, m, e -> notify(t, m, e) },
         { expandMacro(it) }, { selectedPackageOrNull() },
+        iosTerminal?.let { term -> IosMacroRunner(term) { state.ios.targets } }, { resolveIosTargets() },
     )
 
     // Shell
-    private val shell = ShellController(terminal, this, { state }, { setState(it) }) { shellLoadZshPref = it }
+    private val shell = ShellController(terminal, this, { state }, { setState(it) }, { shellLoadZshPref = it }, iosTerminal) { resolveIosTargets() }
 
     fun clearShellOutput() = shell.clearShellOutput()
 
