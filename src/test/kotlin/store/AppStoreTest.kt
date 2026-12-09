@@ -44,7 +44,8 @@ class AppStoreTest {
     private var onHotkey: (model.Shortcut) -> Unit = {}
 
     // Never registers a real native keyboard hook
-    private fun newStore() = AppStore(terminal, scope, logBatchMs = 0) { onHotkey = it; hotkeys }
+    private fun newStore(isMac: Boolean = true) =
+        AppStore(terminal, scope, isMacHost = isMac, logBatchMs = 0) { onHotkey = it; hotkeys }
 
     @BeforeTest
     fun setup() {
@@ -1384,5 +1385,29 @@ class AppStoreTest {
         val gradleVersion = Regex("""val appVersion = "([^"]+)"""")
             .find(java.io.File("build.gradle.kts").readText())?.groupValues?.get(1)
         assertEquals(gradleVersion, store.version)
+    }
+
+    @Test
+    fun `platform mode persists and is restored on the next start`() {
+        store.setPlatform(model.Platform.IOS)
+        assertEquals(model.Platform.IOS, store.state.platform)
+        assertEquals(model.Platform.IOS, newStore().state.platform)
+        store.togglePlatform()
+        assertEquals(model.Platform.ANDROID, store.state.platform)
+        assertEquals(model.Platform.ANDROID, newStore().state.platform)
+    }
+
+    @Test
+    fun `iOS mode is refused when the host is not a Mac`() {
+        store = newStore(isMac = false)
+        assertFalse(store.isPlatformSwitchAvailable)
+        store.setPlatform(model.Platform.IOS)
+        assertEquals(model.Platform.ANDROID, store.state.platform)
+    }
+
+    @Test
+    fun `switch platform built-in action toggles the mode`() {
+        store.runBuiltInAction(model.BuiltInAction.SWITCH_PLATFORM)
+        assertEquals(model.Platform.IOS, store.state.platform)
     }
 }

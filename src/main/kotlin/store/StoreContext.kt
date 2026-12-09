@@ -160,6 +160,10 @@ interface StoreContext : CoroutineScope {
     fun CustomButton.withShortcut(all: Map<Shortcut, ShortcutAction>) =
         copy(shortcut = all.entries.firstOrNull { it.value == ShortcutAction.CustomButton(name) }?.key)
 
+    val isPlatformSwitchAvailable: Boolean
+
+    fun togglePlatform()
+
     fun showPage(menuItemId: MenuItemId) {
         setState { copy(menuItemSelected = menuItemId) }
     }

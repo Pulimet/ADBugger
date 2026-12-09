@@ -97,6 +97,7 @@ interface ShortcutOps : MacroOps, CustomButtonOps, PackageOps, InputOps, DeepLin
                 if (airplaneModeOn) onAirplaneOn() else onAirplaneOff()
             }
             BuiltInAction.BUG_REPORT_BUNDLE -> createBugReport()
+            BuiltInAction.SWITCH_PLATFORM -> togglePlatform()
             BuiltInAction.TOGGLE_WINDOW -> setState { copy(windowToggleCount = windowToggleCount + 1) }
         }
     }

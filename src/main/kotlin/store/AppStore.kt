@@ -28,6 +28,7 @@ import model.MacroRunResult
 import model.MacroStep
 import model.MockLocation
 import model.Package
+import model.Platform
 import model.PerfSample
 import model.SavedIntent
 import model.Shortcut
@@ -46,6 +47,7 @@ import pref.preference
 import terminal.Terminal
 import ui.navigation.sidebar.MenuItemId
 import utils.GlobalHotkeys
+import utils.PlatformX
 
 class AppStore(
     override val terminal: Terminal,
@@ -57,6 +59,8 @@ class AppStore(
     override val intentStore: IntentStore = IntentStore(),
     override val profileStore: ProfileStore = ProfileStore(),
     override val shortcutStore: ShortcutStore = ShortcutStore(),
+    /** The iOS mode needs Xcode tooling, so it is offered on macOS only. */
+    private val isMacHost: Boolean = PlatformX.isMac,
     logBatchMs: Long = 100,
     hotkeysFactory: ((Shortcut) -> Unit) -> GlobalHotkeys = ::GlobalHotkeys,
 ) : StoreContext, MacroOps, ShortcutOps, CustomButtonOps, PackageOps, EmulatorOps, InputOps, AdbMiscOps, LogcatOps, NetworkLocationOps, DeviceSettingsOps, DeviceTimeOps, ToolsOps, DeepLinkOps, FileOps, AppDataOps, PaletteOps {
@@ -87,6 +91,8 @@ class AppStore(
     override var macroSpeedPref: Float by preference("macroSpeed", 1f)
     override var macroStopOnErrorPref: Boolean by preference("macroStopOnError", false)
     private val stateLock = Any()
+
+    private var platformPref: String by preference("platformMode", Platform.ANDROID.name)
 
     override val adbBatcher = LineBatcher(this, logBatchMs) { lines ->
         setState { copy(adbLogs = adbLogs.appendCapped(lines, MAX_LOG_LINES)) }
@@ -141,7 +147,22 @@ class AppStore(
         macroPlayOptions = MacroPlayOptions(macroRepeatPref, macroSpeedPref),
         uiScale = uiScalePref,
         isMacroRecordTouches = macroRecordTouchesPref,
+        platform = if (isMacHost) Platform.fromName(platformPref) else Platform.ANDROID,
     )
+
+    override val isPlatformSwitchAvailable get() = isMacHost
+
+    fun setPlatform(platform: Platform) {
+        if (platform == Platform.IOS && !isMacHost) {
+            log("iOS mode is available on macOS only")
+            return
+        }
+        platformPref = platform.name
+        setState { copy(platform = platform) }
+    }
+
+    override fun togglePlatform() =
+        setPlatform(if (state.platform == Platform.IOS) Platform.ANDROID else Platform.IOS)
 
     // Writers run on several threads (logcat, perf, polling), so the read-modify-write must be atomic
     override fun setState(update: AppState.() -> AppState) {
@@ -161,6 +182,7 @@ class AppStore(
         val isExiting: Boolean = false,
         val updateInfo: UpdateInfo? = null,
         val menuItemSelected: MenuItemId = MenuItemId.DEVICES,
+        val platform: Platform = Platform.ANDROID,
         val targetsList: List<TargetInfo> = emptyList(),
         val packageList: List<Package> = emptyList(),
         val stopKeepList: List<String> = emptyList(),

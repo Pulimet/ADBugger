@@ -15,6 +15,7 @@ fun TopBar() {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Logo()
+        PlatformToggle()
         TopBarIcons()
     }
 }

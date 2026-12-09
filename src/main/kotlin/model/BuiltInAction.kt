@@ -22,6 +22,7 @@ enum class BuiltInAction(val title: String, val group: String) {
     BUG_REPORT_BUNDLE("Create a bug report bundle", "Capture"),
     MIRROR_SCREEN("Mirror the screen with scrcpy", "Capture"),
     SWITCH_PROFILE("Switch to the next device profile", "Device"),
+    SWITCH_PLATFORM("Switch between Android and iOS mode", "App"),
     TOGGLE_WINDOW("Show or hide the app window", "App window");
 
     // The ids are saved, so they must not change when the labels do
