@@ -63,6 +63,7 @@ import compose.icons.tablericons.DeviceMobile
 import ui.widgets.TextFieldX
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import model.Platform
 import model.ScreenSize
 
 private const val TAP_SLOP_PX = 10f
@@ -71,8 +72,11 @@ private const val REFRESH_DELAY_MS = 800L
 
 @Composable
 fun InputPhone(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
-    var deviceW by remember { mutableStateOf(TextFieldValue("1080")) }
-    var deviceH by remember { mutableStateOf(TextFieldValue("2400")) }
+    val isIos = model.state.platform == Platform.IOS
+    // iOS touches use points, not pixels
+    var deviceW by remember { mutableStateOf(TextFieldValue(if (isIos) "393" else "1080")) }
+    var deviceH by remember { mutableStateOf(TextFieldValue(if (isIos) "852" else "2400")) }
+    val viewOnly = isIos && model.isIosInputViewOnly
     var screenSize by remember { mutableStateOf(IntSize.Zero) }
     var start by remember { mutableStateOf<Offset?>(null) }
     var current by remember { mutableStateOf<Offset?>(null) }
@@ -91,8 +95,9 @@ fun InputPhone(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
             file?.delete()
             if (bitmap != null) {
                 preview = bitmap
-                deviceW = TextFieldValue("${bitmap.width}")
-                deviceH = TextFieldValue("${bitmap.height}")
+                val points = if (isIos) model.iosScreenPoints() else null
+                deviceW = TextFieldValue("${points?.width ?: bitmap.width}")
+                deviceH = TextFieldValue("${points?.height ?: bitmap.height}")
             }
             capturing = false
         }
@@ -113,8 +118,12 @@ fun InputPhone(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
     SectionCard(
         title = "Touch pad",
         icon = TablerIcons.DeviceMobile,
-        description = "Click to tap, drag to swipe. Press Capture to see the device screen here; " +
-            "it refreshes after each touch. Positions are scaled to the resolution below.",
+        description = if (viewOnly) {
+            "Press Capture to see the device screen here. Touch input needs a simulator and AXe, so a real device is view only."
+        } else {
+            "Click to tap, drag to swipe. Press Capture to see the device screen here; " +
+                "it refreshes after each touch. Positions are scaled to the " + (if (isIos) "size in points" else "resolution") + " below."
+        },
         modifier = modifier
     ) {
         Column(
@@ -146,7 +155,7 @@ fun InputPhone(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
                                 drawCircle(MyColors.accent2, 8f, c, style = Stroke(3f))
                             }
                         }
-                        .pointerInput(w, h) {
+                        .pointerInput(w, h, viewOnly) {
                             awaitEachGesture {
                                 val down = awaitFirstDown()
                                 val startPos = down.position
@@ -167,7 +176,7 @@ fun InputPhone(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
                                 start = null
                                 current = null
                                 val size = screenSize
-                                if (w != null && h != null && size.width > 0 && size.height > 0) {
+                                if (!viewOnly && w != null && h != null && size.width > 0 && size.height > 0) {
                                     fun mx(p: Offset) = (p.x / size.width * w).roundToInt().coerceIn(0, w - 1)
                                     fun my(p: Offset) = (p.y / size.height * h).roundToInt().coerceIn(0, h - 1)
                                     val moved = hypot(last.x - startPos.x, last.y - startPos.y)

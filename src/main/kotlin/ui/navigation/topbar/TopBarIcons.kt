@@ -62,11 +62,13 @@ import net.alexandroid.adbugger.adbugger.generated.resources.home
 import net.alexandroid.adbugger.adbugger.generated.resources.input
 import net.alexandroid.adbugger.adbugger.generated.resources.logs
 import net.alexandroid.adbugger.adbugger.generated.resources.night_mode
+import net.alexandroid.adbugger.adbugger.generated.resources.lock
 import net.alexandroid.adbugger.adbugger.generated.resources.power
 import net.alexandroid.adbugger.adbugger.generated.resources.recent
 import net.alexandroid.adbugger.adbugger.generated.resources.settings
 import net.alexandroid.adbugger.adbugger.generated.resources.snapshot
 import net.alexandroid.adbugger.adbugger.generated.resources.tab
+import model.Platform
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import pref.preference
@@ -107,18 +109,23 @@ fun TopBarIcons(model: AppStore = koinInject()) {
                 )
             }
         }
+        val isIos = model.state.platform == Platform.IOS
         ActionGroup {
             BarBtn(Icons.Rounded.Home, stringResource(Res.string.home)) { model.onHomeClick() }
-            BarBtn(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, stringResource(Res.string.back)) { model.onBackClick() }
-            BarBtn(TablerIcons.LayersSubtract, stringResource(Res.string.recent)) { model.onRecentClick() }
-            BarBtn(Octicons.ArrowSwitch24, stringResource(Res.string.tab)) { model.onTabClick() }
-            BarBtn(TablerIcons.ArrowBack, stringResource(Res.string.enter)) { model.onEnterClick() }
+            if (!isIos) {
+                BarBtn(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, stringResource(Res.string.back)) { model.onBackClick() }
+                BarBtn(TablerIcons.LayersSubtract, stringResource(Res.string.recent)) { model.onRecentClick() }
+                BarBtn(Octicons.ArrowSwitch24, stringResource(Res.string.tab)) { model.onTabClick() }
+                BarBtn(TablerIcons.ArrowBack, stringResource(Res.string.enter)) { model.onEnterClick() }
+            }
         }
         ActionGroup {
-            BarBtn(Icons.Rounded.Settings, stringResource(Res.string.settings)) { model.onSettingsClick() }
-            BarBtn(TablerIcons.Power, stringResource(Res.string.power)) { model.onPowerClick() }
-            BarBtn(WeatherIcons.DaySunny, stringResource(Res.string.day_mode)) { model.onDayClick() }
-            BarBtn(WeatherIcons.NightClear, stringResource(Res.string.night_mode)) { model.onNightClick() }
+            if (!isIos) BarBtn(Icons.Rounded.Settings, stringResource(Res.string.settings)) { model.onSettingsClick() }
+            BarBtn(TablerIcons.Power, stringResource(if (isIos) Res.string.lock else Res.string.power)) { model.onPowerClick() }
+            if (!isIos) {
+                BarBtn(WeatherIcons.DaySunny, stringResource(Res.string.day_mode)) { model.onDayClick() }
+                BarBtn(WeatherIcons.NightClear, stringResource(Res.string.night_mode)) { model.onNightClick() }
+            }
             BarBtn(LineaIcons.Basic.Photo, stringResource(Res.string.snapshot)) { model.onSnapClick() }
             BarBtn(TablerIcons.DeviceDesktop, "Mirror") { model.mirrorScreen() }
             BtnWithText(

@@ -92,4 +92,18 @@ object SimctlCommands {
         "cd ${ShellQuote.single(container)} && find . -type f \\( -name '*.plist' -o -name '*.sqlite*' -o -name '*.db*' \\) | sed 's|^\\./||'"
 
     fun plistToJson(path: String) = "plutil -convert json -o - ${ShellQuote.single(path)}"
+
+    fun screenshot(udid: String, file: String) = "xcrun simctl io ${ShellQuote.single(udid)} screenshot ${ShellQuote.single(file)}"
+
+    /** Runs until it is interrupted, see [stopRecording]. */
+    fun recordVideo(udid: String, file: String) =
+        "xcrun simctl io ${ShellQuote.single(udid)} recordVideo --codec h264 --force ${ShellQuote.single(file)}"
+
+    /** SIGINT makes simctl finish the movie file. The bracket keeps pkill from matching its own shell. */
+    fun stopRecording(udid: String) = "pkill -INT -f ${ShellQuote.single("[s]imctl io $udid recordVideo")}"
+
+    fun pasteboardCopy(udid: String, text: String) =
+        "printf %s ${ShellQuote.single(text)} | xcrun simctl pbcopy ${ShellQuote.single(udid)}"
+
+    fun pasteboardPaste(udid: String) = "xcrun simctl pbpaste ${ShellQuote.single(udid)}"
 }

@@ -18,6 +18,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import compose.icons.TablerIcons
+import model.Platform
 import compose.icons.tablericons.ArrowsRight
 import compose.icons.tablericons.Click
 import compose.icons.tablericons.HandFinger
@@ -40,13 +41,20 @@ fun InputTouch(model: AppStore = koinInject()) {
     var toY by remember { mutableStateOf(TextFieldValue("")) }
     var duration by remember { mutableStateOf(TextFieldValue("300")) }
 
+    val isIos = model.state.platform == Platform.IOS
+
     fun TextFieldValue.int() = text.trim().toIntOrNull()?.takeIf { it >= 0 }
 
     SectionCard(
         title = "Tap and swipe by coordinates",
         icon = TablerIcons.HandFinger,
-        description = "Coordinates are screen pixels. 0,0 is the top-left corner, X grows to the right and Y grows down. " +
-            "To find a point, turn on Developer options > Pointer location on the device, or use the touch pad on the right.",
+        description = if (isIos) {
+            "Coordinates are screen points, not pixels. 0,0 is the top-left corner, X grows to the right and Y grows down. " +
+                "To find a point, use the touch pad on the right. Simulators only."
+        } else {
+            "Coordinates are screen pixels. 0,0 is the top-left corner, X grows to the right and Y grows down. " +
+                "To find a point, turn on Developer options > Pointer location on the device, or use the touch pad on the right."
+        },
         modifier = Modifier.fillMaxWidth()
     ) {
         SubHeader("Tap (click)", TablerIcons.Click, Modifier.padding(top = 12.dp, bottom = 2.dp))

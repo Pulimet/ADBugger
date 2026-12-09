@@ -85,4 +85,6 @@ data class IosState(
     val appFilesNote: String = "",
     val openFileName: String = "",
     val openFileContent: String = "",
+    /** The last text read from a target's pasteboard. */
+    val deviceClipboard: String = "",
 )

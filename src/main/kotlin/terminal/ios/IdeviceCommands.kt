@@ -13,4 +13,8 @@ object IdeviceCommands {
 
     const val BATTERY_DOMAIN = "com.apple.mobile.battery"
     const val DISK_DOMAIN = "com.apple.disk_usage"
+
+    /** Fallback for when devicectl cannot capture the screen. */
+    fun screenshot(udid: String, file: String) =
+        PATH_EXPORT + "idevicescreenshot -u ${ShellQuote.single(udid)} ${ShellQuote.single(file)}"
 }

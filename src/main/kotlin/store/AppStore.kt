@@ -29,7 +29,11 @@ import model.MacroStep
 import model.MockLocation
 import model.Package
 import model.Platform
+import androidx.compose.ui.input.key.KeyEvent
+import model.ScreenSize
+import model.ios.IosKeys
 import model.ios.IosState
+import terminal.ios.AxeCommands
 import terminal.ios.IosTerminal
 import model.PerfSample
 import model.SavedIntent
@@ -69,7 +73,7 @@ class AppStore(
     override val iosDeepLinkStore: DeepLinkStore = DeepLinkStore(Pref.prefs.node("iosDeepLinks")),
     logBatchMs: Long = 100,
     hotkeysFactory: ((Shortcut) -> Unit) -> GlobalHotkeys = ::GlobalHotkeys,
-) : StoreContext, MacroOps, ShortcutOps, CustomButtonOps, PackageOps, EmulatorOps, InputOps, AdbMiscOps, LogcatOps, NetworkLocationOps, DeviceSettingsOps, DeviceTimeOps, ToolsOps, DeepLinkOps, FileOps, AppDataOps, PaletteOps, IosAppOps {
+) : StoreContext, MacroOps, ShortcutOps, CustomButtonOps, PackageOps, EmulatorOps, InputOps, AdbMiscOps, LogcatOps, NetworkLocationOps, DeviceSettingsOps, DeviceTimeOps, ToolsOps, DeepLinkOps, FileOps, AppDataOps, PaletteOps, IosInputOps {
     override val coroutineContext: CoroutineContext = coroutineScope.coroutineContext
 
     companion object {
@@ -189,6 +193,51 @@ class AppStore(
 
     override fun onOpenDeepLink(url: String) =
         if (state.platform == Platform.IOS) openIosDeepLink(url) else super<DeepLinkOps>.onOpenDeepLink(url)
+
+    private val isIos get() = state.platform == Platform.IOS
+
+    private fun notOnIos(what: String) = log("$what is not available in iOS mode")
+
+    override fun onHomeClick() = if (isIos) onIosButton(AxeCommands.Button.HOME) else super<InputOps>.onHomeClick()
+
+    // The power button locks the device on iOS
+    override fun onPowerClick() = if (isIos) onIosButton(AxeCommands.Button.LOCK) else super<InputOps>.onPowerClick()
+
+    override fun onBackClick() = if (isIos) notOnIos("Back") else super<InputOps>.onBackClick()
+
+    override fun onRecentClick() = if (isIos) notOnIos("Recent apps") else super<InputOps>.onRecentClick()
+
+    override fun onTabClick() = if (isIos) onIosKey(IosKeys.TAB) else super<InputOps>.onTabClick()
+
+    override fun onEnterClick() = if (isIos) onIosKey(IosKeys.ENTER) else super<InputOps>.onEnterClick()
+
+    override fun onBackSpaceClick() = if (isIos) onIosKey(IosKeys.BACKSPACE) else super<InputOps>.onBackSpaceClick()
+
+    override fun onUpClick() = if (isIos) onIosKey(IosKeys.UP) else super<InputOps>.onUpClick()
+
+    override fun onDownClick() = if (isIos) onIosKey(IosKeys.DOWN) else super<InputOps>.onDownClick()
+
+    override fun onLeftClick() = if (isIos) onIosKey(IosKeys.LEFT) else super<InputOps>.onLeftClick()
+
+    override fun onRightClick() = if (isIos) onIosKey(IosKeys.RIGHT) else super<InputOps>.onRightClick()
+
+    override fun onSendTextClick(value: String) = if (isIos) onIosSendText(value) else super<InputOps>.onSendTextClick(value)
+
+    override fun onTapClick(x: Int, y: Int, screen: ScreenSize?) =
+        if (isIos) onIosTap(x, y) else super<InputOps>.onTapClick(x, y, screen)
+
+    override fun onSwipeClick(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Int, screen: ScreenSize?) =
+        if (isIos) onIosSwipe(x1, y1, x2, y2, durationMs) else super<InputOps>.onSwipeClick(x1, y1, x2, y2, durationMs, screen)
+
+    override fun onSnapClick() = if (isIos) onIosSnapshot() else super<InputOps>.onSnapClick()
+
+    override fun onRecordClick() = if (isIos) onIosRecord() else super<InputOps>.onRecordClick()
+
+    override fun mirrorScreen() = if (isIos) onIosMirror() else super<ToolsOps>.mirrorScreen()
+
+    override suspend fun capturePreview(): File? = if (isIos) capturePreviewIos() else super<ToolsOps>.capturePreview()
+
+    override fun onKeyEvent(event: KeyEvent) = if (isIos) onIosKeyEvent(event) else super<InputOps>.onKeyEvent(event)
 
     override fun togglePlatform() =
         setPlatform(if (state.platform == Platform.IOS) Platform.ANDROID else Platform.IOS)

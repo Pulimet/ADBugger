@@ -28,6 +28,9 @@ class IosTerminal(
     /** Runs one prepared command, for example from [SimctlCommands]. */
     suspend fun run(command: String, timeoutSeconds: Long): CommandResult = launcher.runWithStatus(command, timeoutSeconds)
 
+    /** Runs a long-lived command, forwarding its output lines until it exits. Returns the exit code. */
+    suspend fun stream(command: String, onLine: (String) -> Unit): Int = launcher.stream(command, null, onLine)
+
     suspend fun listCatalog(): CommandResult = launcher.runWithStatus(SimctlCommands.LIST_CATALOG, LIST_TIMEOUT_SECONDS)
 
     /** Downloads the iOS simulator runtime, forwarding the progress lines. Returns the exit code. */

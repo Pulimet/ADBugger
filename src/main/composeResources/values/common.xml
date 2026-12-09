@@ -7,6 +7,7 @@
     <string name="tab">Tab</string>
     <string name="enter">Enter</string>
     <string name="power">Power</string>
+    <string name="lock">Lock</string>
     <string name="day_mode">Day</string>
     <string name="night_mode">Night</string>
     <string name="snapshot">Snapshot</string>

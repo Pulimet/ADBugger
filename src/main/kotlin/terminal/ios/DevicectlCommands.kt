@@ -46,4 +46,15 @@ object DevicectlCommands {
         "xcrun devicectl device copy from --device ${dev(udid)} --domain-type appDataContainer " +
             "--domain-identifier ${ShellQuote.single(bundleId)} --source ${ShellQuote.single(source)} " +
             "--destination ${ShellQuote.single(destination)}"
+
+    fun screenshot(udid: String, file: String) =
+        "xcrun devicectl device capture screenshot --device ${dev(udid)} --destination ${ShellQuote.single(file)}"
+
+    /** The text goes through a temporary file because devicectl copies files to the pasteboard. */
+    fun pasteboardCopy(udid: String, text: String) =
+        "f=\$(mktemp) && printf %s ${ShellQuote.single(text)} > \"\$f\" && " +
+            "xcrun devicectl device pasteboard copy --device ${dev(udid)} --type public.utf8-plain-text --file \"\$f\"; " +
+            "rc=\$?; rm -f \"\$f\"; exit \$rc"
+
+    fun pasteboardPaste(udid: String) = "xcrun devicectl device pasteboard paste --device ${dev(udid)} --quiet"
 }
