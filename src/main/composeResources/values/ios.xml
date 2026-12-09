@@ -10,4 +10,5 @@
     <string name="ios_kind_simulator">Simulator</string>
     <string name="ios_kind_device">iPhone</string>
     <string name="ios_wifi">Wi-Fi</string>
+    <string name="ios_features_real_only">Capabilities are reported by real devices only</string>
 </resources>

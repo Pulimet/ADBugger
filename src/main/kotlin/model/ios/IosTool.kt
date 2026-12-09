@@ -63,4 +63,6 @@ data class IosState(
     val selected: List<String> = emptyList(),
     val isLoadingTargets: Boolean = false,
     val profiles: List<DeviceProfile> = emptyList(),
+    /** Keyed by UDID. */
+    val info: Map<String, IosDeviceInfo> = emptyMap(),
 )

@@ -14,7 +14,6 @@ import androidx.compose.ui.unit.sp
 import compose.icons.TablerIcons
 import compose.icons.tablericons.DeviceMobile
 import compose.icons.tablericons.Refresh
-import model.DeviceInfo
 import ui.theme.Dimensions
 import ui.theme.MyColors
 import ui.widgets.HelpText
@@ -25,11 +24,12 @@ import ui.widgets.SectionCard
 @Composable
 fun DeviceInfoCard(
     serial: String,
-    info: DeviceInfo?,
+    /** Label and value pairs, or null while they are being read. */
+    rows: List<Pair<String, String>>?,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LaunchedEffect(serial) { if (info == null) onRefresh() }
+    LaunchedEffect(serial) { if (rows == null) onRefresh() }
     SectionCard(
         title = "Device info",
         icon = TablerIcons.DeviceMobile,
@@ -37,9 +37,8 @@ fun DeviceInfoCard(
         modifier = modifier,
         trailing = { RowIconButton(TablerIcons.Refresh, "Refresh device info", onRefresh) },
     ) {
-        val rows = info?.rows().orEmpty()
-        if (rows.isEmpty()) {
-            HelpText(if (info == null) "Reading the device..." else "The device did not report any details.")
+        if (rows.isNullOrEmpty()) {
+            HelpText(if (rows == null) "Reading the device..." else "The device did not report any details.")
         } else {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Dimensions.cardPadding),

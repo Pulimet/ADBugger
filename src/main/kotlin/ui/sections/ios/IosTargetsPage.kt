@@ -39,6 +39,7 @@ import net.alexandroid.adbugger.adbugger.generated.resources.target_btn_refresh_
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import store.AppStore
+import ui.sections.target.DeviceInfoCard
 import ui.sections.target.ProfilesCard
 import ui.theme.Dimensions
 import ui.theme.MyColors
@@ -110,6 +111,14 @@ fun IosTargetsPage(modifier: Modifier = Modifier, model: AppStore = koinInject()
                 onDelete = model::deleteIosProfile,
                 modifier = Modifier.padding(top = Dimensions.cardPadding),
             )
+            model.infoIosTarget?.let { target ->
+                DeviceInfoCard(
+                    serial = target.udid,
+                    rows = ios.info[target.udid]?.summary,
+                    onRefresh = { model.loadIosInfo(target) },
+                    modifier = Modifier.padding(top = Dimensions.cardPadding),
+                )
+            }
         }
     }
 }

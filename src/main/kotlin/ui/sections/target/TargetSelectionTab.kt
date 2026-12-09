@@ -33,7 +33,7 @@ fun TargetSelectionTab(model: AppStore = koinInject()) {
             if (serial != null) {
                 DeviceInfoCard(
                     serial = serial,
-                    info = state.deviceInfo[serial],
+                    rows = state.deviceInfo[serial]?.rows(),
                     onRefresh = { model.loadDeviceInfo(serial) },
                     modifier = Modifier.padding(top = Dimensions.cardPadding),
                 )

@@ -25,6 +25,15 @@ class IosTerminal(
     suspend fun listDevices(): CommandResult =
         launcher.runWithStatus(DevicectlCommands.listDevices(), LIST_TIMEOUT_SECONDS)
 
+    suspend fun deviceDetails(udid: String): CommandResult =
+        launcher.runWithStatus(DevicectlCommands.deviceDetails(udid), LIST_TIMEOUT_SECONDS)
+
+    suspend fun simulatorEnv(udid: String): CommandResult =
+        launcher.runWithStatus(SimctlCommands.getenvAll(udid), TOOL_TIMEOUT_SECONDS)
+
+    suspend fun ideviceInfo(udid: String, domain: String? = null): CommandResult =
+        launcher.runWithStatus(IdeviceCommands.info(udid, domain), TOOL_TIMEOUT_SECONDS)
+
     suspend fun detectTool(tool: IosTool): IosToolStatus {
         val result = launcher.runWithStatus(IosToolDetector.command(tool), TOOL_TIMEOUT_SECONDS)
         return IosToolDetector.parse(tool, result.exitCode, result.output)

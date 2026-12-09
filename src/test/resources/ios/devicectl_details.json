@@ -1,0 +1,5 @@
+{"result": {
+  "capabilities": [{"name": "Install Application", "featureIdentifier": "a"}, {"name": "Capture Screenshot", "featureIdentifier": "b"}],
+  "deviceProperties": {"name": "Example iPhone", "osVersionNumber": "17.5.1", "ddiServicesAvailable": true},
+  "hardwareProperties": {"marketingName": "iPhone 14", "udid": "00000000-0000000000000001", "ecid": null}
+}}

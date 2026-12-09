@@ -10,7 +10,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import model.Platform
 import org.koin.compose.koinInject
+import ui.sections.ios.IosPropsPage
 import store.AppStore
 import ui.navigation.sidebar.MenuItemId
 import ui.sections.CustomButtonsPage
@@ -47,6 +49,7 @@ fun SelectedPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) 
         label = "page",
     ) { page ->
         val pageModifier = Modifier.fillMaxSize()
+        val isIos = model.state.platform == Platform.IOS
         when (page) {
             MenuItemId.WELCOME -> WelcomePage(pageModifier)
             MenuItemId.DEVICES -> TargetsPage(pageModifier)
@@ -56,7 +59,7 @@ fun SelectedPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) 
             MenuItemId.KEYBOARD -> InputPage(pageModifier)
             MenuItemId.PORTS -> PortsPage(pageModifier)
             MenuItemId.LOGS -> LogsPage(pageModifier)
-            MenuItemId.PROPS -> DevicePropsPage(pageModifier)
+            MenuItemId.PROPS -> if (isIos) IosPropsPage(pageModifier) else DevicePropsPage(pageModifier)
             MenuItemId.DEVICE_CONTROLS -> DeviceControlsPage(pageModifier)
             MenuItemId.MACROS -> MacrosPage(pageModifier)
             MenuItemId.CUSTOM_BUTTONS -> CustomButtonsPage(pageModifier)
