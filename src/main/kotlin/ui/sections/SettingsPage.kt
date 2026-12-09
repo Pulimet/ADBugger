@@ -57,6 +57,9 @@ import pref.preference
 import store.AppStore
 import store.Status
 import terminal.DefaultPath
+import compose.icons.tablericons.BrandApple
+import model.Platform
+import model.ios.IosTool
 import ui.theme.Dimensions
 import ui.theme.Motion
 import ui.theme.MyColors
@@ -87,7 +90,7 @@ fun SettingsPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) 
             ) {
                 when (it) {
                     0 -> SettingsTab {
-                        SdkPathsCard(model)
+                        if (model.state.platform == Platform.IOS) IosToolsCard(model) else SdkPathsCard(model)
                         AppearanceCard()
                     }
                     1 -> SettingsTab { EnvironmentCard(model) }
@@ -153,6 +156,49 @@ private fun SdkPathsCard(model: AppStore) {
                 detail = model.state.scrcpyResolvedPath.takeIf { scrcpyPath.isEmpty() }
                     ?.let { "Using $it" }.orEmpty(),
             )
+        }
+    }
+}
+
+@Composable
+private fun IosToolsCard(model: AppStore) {
+    LaunchedEffect(Unit) {
+        if (model.state.ios.tools.values.all { it.status == Status.UNKNOWN }) model.checkIosTools()
+    }
+    SectionCard(
+        title = "iOS tools",
+        icon = TablerIcons.BrandApple,
+        description = "Xcode tools are required. The others are optional and install with the commands shown.",
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 14.dp)) {
+            IosTool.entries.forEach { tool ->
+                val item = model.state.ios.tools.getValue(tool)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.width(160.dp)) {
+                        Text(tool.label, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MyColors.textPrimary)
+                        HelpText(tool.purpose)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        when (item.status) {
+                            Status.OK -> HelpText(listOf(item.version, item.path).filter { it.isNotEmpty() }.joinToString("  "))
+                            Status.FAIL -> {
+                                HelpText(tool.installHint)
+                                if (tool.note.isNotEmpty()) HelpText(tool.note)
+                            }
+                            Status.UNKNOWN -> {}
+                        }
+                    }
+                    Box(Modifier.width(78.dp)) {
+                        when (item.status) {
+                            Status.OK -> Pill("Found", MyColors.ok)
+                            Status.FAIL -> Pill("Not found", MyColors.fail)
+                            Status.UNKNOWN -> Pill("Not checked", MyColors.textMuted)
+                        }
+                    }
+                }
+            }
+            ActionButton(stringResource(Res.string.settings_desc_check), TablerIcons.Check, model::checkIosTools)
         }
     }
 }

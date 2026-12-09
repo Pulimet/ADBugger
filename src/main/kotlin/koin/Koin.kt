@@ -20,6 +20,7 @@ import terminal.ios.IosTerminal
 import terminal.process.Cmd
 import terminal.process.ProcessCreation
 import utils.GlobalHotkeys
+import utils.PlatformX
 
 val mainKoinModule = module {
     singleOf(::ProcessCreation)
@@ -41,7 +42,7 @@ val mainKoinModule = module {
     // Native hook callbacks arrive on the hook thread; hand them to the UI thread
     single {
         val scope = get<CoroutineScope>()
-        AppStore(get(), scope, get(), get(), get(), get(), get(), get(), get()) { onTriggered ->
+        AppStore(get(), scope, get(), get(), get(), get(), get(), get(), get(), PlatformX.isMac, get()) { onTriggered ->
             GlobalHotkeys { shortcut -> scope.launch(Dispatchers.Main) { onTriggered(shortcut) } }
         }
     }

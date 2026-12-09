@@ -29,6 +29,8 @@ import model.MacroStep
 import model.MockLocation
 import model.Package
 import model.Platform
+import model.ios.IosState
+import terminal.ios.IosTerminal
 import model.PerfSample
 import model.SavedIntent
 import model.Shortcut
@@ -61,6 +63,7 @@ class AppStore(
     override val shortcutStore: ShortcutStore = ShortcutStore(),
     /** The iOS mode needs Xcode tooling, so it is offered on macOS only. */
     private val isMacHost: Boolean = PlatformX.isMac,
+    private val iosTerminal: IosTerminal? = null,
     logBatchMs: Long = 100,
     hotkeysFactory: ((Shortcut) -> Unit) -> GlobalHotkeys = ::GlobalHotkeys,
 ) : StoreContext, MacroOps, ShortcutOps, CustomButtonOps, PackageOps, EmulatorOps, InputOps, AdbMiscOps, LogcatOps, NetworkLocationOps, DeviceSettingsOps, DeviceTimeOps, ToolsOps, DeepLinkOps, FileOps, AppDataOps, PaletteOps {
@@ -152,6 +155,16 @@ class AppStore(
 
     override val isPlatformSwitchAvailable get() = isMacHost
 
+    fun checkIosTools() {
+        val terminal = iosTerminal ?: return
+        if (state.ios.isCheckingTools) return
+        setState { copy(ios = ios.copy(isCheckingTools = true)) }
+        launch {
+            val found = terminal.detectTools()
+            setState { copy(ios = IosState(tools = found.associateBy { it.tool })) }
+        }
+    }
+
     fun setPlatform(platform: Platform) {
         if (platform == Platform.IOS && !isMacHost) {
             log("iOS mode is available on macOS only")
@@ -184,6 +197,7 @@ class AppStore(
         val updateInfo: UpdateInfo? = null,
         val menuItemSelected: MenuItemId = MenuItemId.DEVICES,
         val platform: Platform = Platform.ANDROID,
+        val ios: IosState = IosState(),
         val targetsList: List<TargetInfo> = emptyList(),
         val packageList: List<Package> = emptyList(),
         val stopKeepList: List<String> = emptyList(),

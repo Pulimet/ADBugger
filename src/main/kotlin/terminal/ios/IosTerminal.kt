@@ -1,5 +1,11 @@
 package terminal.ios
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import model.ios.IosTool
+import model.ios.IosToolDetector
+import model.ios.IosToolStatus
 import terminal.CommandLauncher
 import terminal.process.CommandResult
 import utils.PlatformX
@@ -18,6 +24,14 @@ class IosTerminal(
 
     suspend fun listDevices(): CommandResult =
         launcher.runWithStatus(DevicectlCommands.listDevices(), LIST_TIMEOUT_SECONDS)
+
+    suspend fun detectTool(tool: IosTool): IosToolStatus {
+        val result = launcher.runWithStatus(IosToolDetector.command(tool), TOOL_TIMEOUT_SECONDS)
+        return IosToolDetector.parse(tool, result.exitCode, result.output)
+    }
+
+    suspend fun detectTools(): List<IosToolStatus> =
+        coroutineScope { IosTool.entries.map { async { detectTool(it) } }.awaitAll() }
 
     private companion object {
         const val TOOL_TIMEOUT_SECONDS = 10L
