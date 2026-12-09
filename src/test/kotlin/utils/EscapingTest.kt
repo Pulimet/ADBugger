@@ -6,7 +6,7 @@ import kotlin.test.assertTrue
 
 class EscapingTest {
     @Test
-    fun `spaces become %s`() = assertEquals("a%sb", Escaping.escapeForAdbShellInputText("a b"))
+    fun `spaces become percent s`() = assertEquals("a%sb", Escaping.escapeForAdbShellInputText("a b"))
 
     @Test
     fun `plain text unchanged`() = assertEquals("abc123", Escaping.escapeForAdbShellInputText("abc123"))

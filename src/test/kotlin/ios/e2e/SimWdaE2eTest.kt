@@ -59,7 +59,7 @@ class SimWdaE2eTest {
         expect(state.window != null) { "no window size" }
         val status = URL("${state.baseUrl}/status").openConnection().let { (it as HttpURLConnection).inputStream.bufferedReader().readText() }
         expect(status.contains("ready")) { "status=$status" }
-        "ready, window ${state.window!!.width}x${state.window!!.height}"
+        "ready, window ${state.window!!.width}x${state.window.height}"
     }
 
     @Test @Order(3)
