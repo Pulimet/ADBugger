@@ -105,7 +105,7 @@ class WdaClient(
 
     suspend fun keys(text: String) { call("POST", session("/wda/keys"), WdaRequests.keys(text)) }
 
-    suspend fun tap(x: Int, y: Int) { call("POST", session("/wda/tap/0"), WdaRequests.tap(x, y)) }
+    suspend fun tap(x: Int, y: Int) { call("POST", session("/wda/tap"), WdaRequests.tap(x, y)) }
 
     suspend fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Int) {
         call("POST", session("/wda/dragfromtoforduration"), WdaRequests.drag(x1, y1, x2, y2, durationMs))

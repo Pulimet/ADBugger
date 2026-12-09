@@ -8,6 +8,9 @@ object WdaCommands {
     private const val PROJECT = "WebDriverAgent.xcodeproj"
     private const val PROFILE_RELATIVE = "Build/Products/Debug-iphoneos/WebDriverAgentRunner-Runner.app/embedded.mobileprovision"
 
+    /** WebDriverAgent still asks for iOS 12, which current Xcode versions reject. */
+    private const val MIN_DEPLOYMENT = "15.0"
+
     private fun q(value: String) = ShellQuote.single(value)
 
     /** Valid codesigning identities of this Mac. */
@@ -21,7 +24,7 @@ object WdaCommands {
     /** Builds the runner. A simulator needs no signing, a real device needs a team and a bundle id prefix. */
     fun build(projectDir: String, udid: String, derivedData: String, isSimulator: Boolean, teamId: String, bundlePrefix: String): String {
         val base = "cd ${q(projectDir)} && xcodebuild build-for-testing -project $PROJECT -scheme $SCHEME " +
-            "-destination ${q("id=$udid")} -derivedDataPath ${q(derivedData)}"
+            "-destination ${q("id=$udid")} -derivedDataPath ${q(derivedData)} IPHONEOS_DEPLOYMENT_TARGET=$MIN_DEPLOYMENT"
         if (isSimulator) return "$base CODE_SIGNING_ALLOWED=NO"
         return "$base -allowProvisioningUpdates DEVELOPMENT_TEAM=${q(teamId)} PRODUCT_BUNDLE_IDENTIFIER=${q("$bundlePrefix.WebDriverAgentRunner")}"
     }

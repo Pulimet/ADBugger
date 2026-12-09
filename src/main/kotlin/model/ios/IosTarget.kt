@@ -69,13 +69,15 @@ object IosTargetParser {
         }
     }
 
-    /** Parses `devicectl list devices -j -`. Devices that are not reachable are skipped. */
+    /** Parses `devicectl list devices -j -`. Devices that are not reachable and simulated devices are skipped. */
     fun parseDevices(lines: List<String>): List<IosTarget> {
         val devices = parseRoot(lines)?.obj("result")?.get("devices") as? JsonArray ?: return emptyList()
         return devices.mapNotNull { item ->
             val connection = item.obj("connectionProperties")
             if (connection.str("tunnelState") == "unavailable") return@mapNotNull null
             val hardware = item.obj("hardwareProperties")
+            // Newer devicectl also lists simulators, which are handled by simctl
+            if (hardware.str("reality") == "simulated") return@mapNotNull null
             val platform = hardware.str("platform")
             if (platform.isNotEmpty() && platform != "iOS" && platform != "iPadOS") return@mapNotNull null
             val udid = hardware.str("udid").ifEmpty { item.str("identifier") }

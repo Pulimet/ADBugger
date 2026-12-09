@@ -17,7 +17,11 @@
       {"identifier": "44444444-4444-4444-4444-444444444444",
        "connectionProperties": {"transportType": "wired", "tunnelState": "connected"},
        "deviceProperties": {"name": "Watch"},
-       "hardwareProperties": {"platform": "watchOS", "udid": "00000000-0000000000000004"}}
+       "hardwareProperties": {"platform": "watchOS", "udid": "00000000-0000000000000004"}},
+      {"identifier": "55555555-5555-5555-5555-555555555555",
+       "connectionProperties": {"transportType": "sameMachine", "tunnelState": "connected"},
+       "deviceProperties": {"name": "Simulated iPhone"},
+       "hardwareProperties": {"platform": "iOS", "reality": "simulated", "udid": "55555555-5555-5555-5555-555555555555"}}
     ]
   }
 }

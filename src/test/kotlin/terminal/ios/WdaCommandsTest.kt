@@ -11,7 +11,7 @@ class WdaCommandsTest {
         val command = WdaCommands.build("/w/WDA", "UDID-1", "/w/derived", false, "ABCDE12345", "com.example")
         assertEquals(
             "cd '/w/WDA' && xcodebuild build-for-testing -project WebDriverAgent.xcodeproj -scheme WebDriverAgentRunner " +
-                "-destination 'id=UDID-1' -derivedDataPath '/w/derived' -allowProvisioningUpdates " +
+                "-destination 'id=UDID-1' -derivedDataPath '/w/derived' IPHONEOS_DEPLOYMENT_TARGET=15.0 -allowProvisioningUpdates " +
                 "DEVELOPMENT_TEAM='ABCDE12345' PRODUCT_BUNDLE_IDENTIFIER='com.example.WebDriverAgentRunner'",
             command,
         )

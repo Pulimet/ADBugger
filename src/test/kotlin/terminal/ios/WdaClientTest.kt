@@ -51,9 +51,9 @@ class WdaClientTest {
         client.swipe(1, 2, 3, 4, 500)
         client.keys("a")
         assertEquals("hi", client.getPasteboard())
-        assertTrue(requests.contains("POST /session/S1/wda/tap/0 {\"x\":10,\"y\":20}"))
+        assertTrue(requests.contains("POST /session/S1/wda/tap {\"x\":10,\"y\":20}"))
         assertTrue(requests.any { it.startsWith("POST /session/S1/wda/dragfromtoforduration") && it.contains("\"duration\":0.5") })
-        assertTrue(echoed.contains("WDA POST /session/S1/wda/tap/0"))
+        assertTrue(echoed.contains("WDA POST /session/S1/wda/tap"))
     }
 
     @Test

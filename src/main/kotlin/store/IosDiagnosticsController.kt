@@ -134,8 +134,8 @@ class IosDiagnosticsController(
         if (known == null) return
         files.filter { it.name !in known }.forEach { file ->
             val text = file.readText()
-            if (!text.contains("/CoreSimulator/Devices/")) return@forEach
-            IosCrashParser.parse(file.name, text, file.absolutePath)?.let { onCrash(it.copy(isSimulator = true)) }
+            // The report text has escaped slashes, so the parsed process path decides
+            IosCrashParser.parse(file.name, text, file.absolutePath)?.takeIf { it.isSimulator }?.let { onCrash(it) }
         }
     }
 

@@ -52,11 +52,38 @@ dependencies {
 }
 
 tasks.test {
-    useJUnitPlatform()
+    useJUnitPlatform { excludeTags("ios-e2e") }
     // Keeps tests away from the real user preferences
     systemProperty("java.util.prefs.PreferencesFactory", "testsupport.InMemoryPreferencesFactory")
     filter { excludeTestsMatching("docs.*") }
     finalizedBy(tasks.jacocoTestReport)
+}
+
+// Simulator end-to-end tests: ./gradlew iosE2eSetup iosE2eTest, then ./gradlew iosE2eTeardown (macOS with Xcode only)
+tasks.register<Exec>("iosE2eSetup") {
+    group = "verification"
+    description = "Creates and boots the \"ADBugger E2E\" simulator and builds the fixture app"
+    commandLine("bash", "-c", "testing/ios-fixture/sim-setup.sh && testing/ios-fixture/build.sh")
+}
+
+tasks.register<Exec>("iosE2eTeardown") {
+    group = "verification"
+    description = "Deletes the \"ADBugger E2E\" simulator"
+    commandLine("testing/ios-fixture/sim-teardown.sh")
+}
+
+tasks.register<Test>("iosE2eTest") {
+    group = "verification"
+    description = "Runs the ios-e2e tests against the real Simulator, simctl and AXe. Skips when the tools are missing"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags("ios-e2e") }
+    systemProperty("java.util.prefs.PreferencesFactory", "testsupport.InMemoryPreferencesFactory")
+    systemProperty("ios.e2e.out", layout.buildDirectory.dir("ios-e2e").get().asFile.path)
+    // Rows run in order and share one simulator
+    maxParallelForks = 1
+    outputs.upToDateWhen { false }
+    testLogging { showStandardStreams = true; events("passed", "skipped", "failed") }
 }
 
 // Renders the documentation website screenshots: ./gradlew docsScreenshots
