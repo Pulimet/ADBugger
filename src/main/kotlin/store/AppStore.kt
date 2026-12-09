@@ -33,6 +33,11 @@ import androidx.compose.ui.input.key.KeyEvent
 import model.ScreenSize
 import model.ios.IosKeys
 import model.ios.IosState
+import model.ios.WdaConfig
+import model.ios.WdaDefaults
+import model.ios.WdaPhase
+import model.ios.WdaState
+import terminal.ios.WdaClient
 import terminal.ios.AxeCommands
 import terminal.ios.IosTerminal
 import model.PerfSample
@@ -119,6 +124,10 @@ class AppStore(
     override var iosSelectedTargetsPref: List<String> by preference("iosSelectedTargets", emptyList())
     override var iosFavoriteAppsPref: List<String> by preference("iosFavoritePackages", emptyList())
     override var iosSelectedAppPref: String by preference("iosSelectedPackage", "")
+    var wdaTeamId: String by preference("wdaTeamId", "")
+    var wdaBundlePrefix: String by preference("wdaBundlePrefix", "com.adbugger")
+    var wdaPath: String by preference("wdaPath", "")
+    var wdaTag: String by preference("wdaTag", WdaDefaults.TAG)
 
 
     // Callbacks
@@ -195,6 +204,7 @@ class AppStore(
         } else {
             stopIosCrashWatch()
             iosControls?.stopAllPortForwards()
+            iosWda?.stopAll()
         }
     }
 
@@ -270,6 +280,21 @@ class AppStore(
             { resolveIosTargets() }, { state.ios.apps.firstOrNull { it.bundleId == state.ios.selectedApp } },
             { target, file -> screenshot(term, target, file) }, { filesDir }, { folderOpener(it) },
         )
+    }
+
+    fun wdaConfig() = WdaConfig(wdaTeamId.trim(), wdaBundlePrefix.trim(), wdaPath.trim(), wdaTag.trim().ifEmpty { WdaDefaults.TAG })
+
+    override val iosWda: WdaManager? = iosTerminal?.let { term ->
+        WdaManager(
+            term, this, { wdaConfig() }, { udid -> state.ios.wda[udid] ?: WdaState() },
+            { udid, wda -> setState { copy(ios = ios.copy(wda = if (wda.phase == WdaPhase.STOPPED) ios.wda - udid else ios.wda + (udid to wda))) } },
+            { log(it) },
+            { url -> WdaClient(url, echo = { msg -> log(msg) }) },
+        )
+    }
+
+    override val iosWdaBuilder: WdaBuilder? = iosTerminal?.let { term ->
+        WdaBuilder(term, this, { wdaConfig() }, { u -> setState { copy(ios = ios.u()) } }, { log(it) })
     }
 
     override val iosControls: IosControlsController? = iosTerminal?.let { term ->
@@ -397,7 +422,9 @@ class AppStore(
     override val macroPlayer = MacroPlayer(
         terminal, this, { state }, { setState(it) }, { log(it) }, { t, m, e -> notify(t, m, e) },
         { expandMacro(it) }, { selectedPackageOrNull() },
-        iosTerminal?.let { term -> IosMacroRunner(term) { state.ios.targets } }, { resolveIosTargets() },
+        iosTerminal?.let { term ->
+            IosMacroRunner(term, { state.ios.targets }, { udid -> iosWda?.client(udid) }, { udid -> state.ios.wda[udid]?.takeIf { it.isReady }?.window })
+        }, { resolveIosTargets() },
     )
 
     // Shell

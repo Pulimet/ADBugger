@@ -90,7 +90,10 @@ fun SettingsPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) 
             ) {
                 when (it) {
                     0 -> SettingsTab {
-                        if (model.state.platform == Platform.IOS) IosToolsCard(model) else SdkPathsCard(model)
+                        if (model.state.platform == Platform.IOS) {
+                            IosToolsCard(model)
+                            ui.sections.ios.IosWdaSettingsCard(model)
+                        } else SdkPathsCard(model)
                         AppearanceCard()
                     }
                     1 -> SettingsTab { EnvironmentCard(model) }

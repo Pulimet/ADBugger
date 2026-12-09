@@ -1,0 +1,4 @@
+{"value":{"type":"XCUIElementTypeApplication","name":"Example","label":"Example","rect":{"x":0,"y":0,"width":393,"height":852},"children":[
+ {"type":"XCUIElementTypeButton","name":"login","label":"Log in","rect":{"x":20,"y":700,"width":353,"height":50},"children":[]},
+ {"type":"XCUIElementTypeTextField","name":"email","label":"Email","value":"me@example.com","rect":{"x":20,"y":100,"width":353,"height":40}}
+]},"sessionId":"S1"}

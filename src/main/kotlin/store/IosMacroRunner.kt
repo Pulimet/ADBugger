@@ -16,6 +16,12 @@ import model.ios.IosScreen
 import model.ios.IosStepRoute
 import model.ios.IosTarget
 import model.ios.IosUiTree
+import model.ios.UiNodeMatcher
+import model.ios.UiNodeParser
+import model.ios.WdaAction
+import model.ios.WdaKeys
+import terminal.ios.WdaClient
+import terminal.ios.WdaException
 import terminal.ios.AxeCommands
 import terminal.ios.DevicectlCommands
 import terminal.ios.IdeviceCommands
@@ -27,10 +33,14 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 
-/** Plays macro steps on iOS targets. Input and UI steps need a simulator, the rest also works on real devices. */
+/** Plays macro steps on iOS targets. Input and UI steps run through AXe on simulators and WebDriverAgent on real devices. */
 class IosMacroRunner(
     private val terminal: IosTerminal,
     private val targets: () -> List<IosTarget>,
+    /** The ready WebDriverAgent client of a real device, or null. */
+    private val wda: (String) -> WdaClient? = { null },
+    /** The screen size in points of a real device with a ready WebDriverAgent. */
+    private val window: (String) -> ScreenSize? = { null },
 ) {
     private var startedAt = System.currentTimeMillis()
 
@@ -47,7 +57,11 @@ class IosMacroRunner(
         val target = targets().firstOrNull { it.udid == udid } ?: return failure("Target $udid is not connected")
         when (IosMacroRouting.route(step)) {
             IosStepRoute.UNSUPPORTED -> return failure("${step.type.title}: ${IosMacroRouting.UNSUPPORTED_MESSAGE}")
-            IosStepRoute.SIMULATOR -> if (!target.isSimulator) return CommandResult(0, listOf(IosMacroRouting.DEVICE_SKIP_MESSAGE))
+            IosStepRoute.SIMULATOR -> if (!target.isSimulator) {
+                val client = wda(udid)
+                if (client == null || !wdaCapable(step)) return CommandResult(0, listOf(IosMacroRouting.DEVICE_SKIP_MESSAGE))
+                return runWda(step, client, udid)
+            }
             IosStepRoute.BOTH -> {}
         }
         return when (step) {
@@ -69,6 +83,60 @@ class IosMacroRunner(
             is MacroStep.Assert -> if (step.condition == MacroStep.Condition.UI) assertUi(udid, step) else assertNoLog(udid, step)
             is MacroStep.Delay, is MacroStep.RunMacro, is MacroStep.Adb -> CommandResult(0, emptyList())
         }
+    }
+
+    private fun wdaCapable(step: MacroStep) = when (step) {
+        is MacroStep.Tap, is MacroStep.Swipe -> true
+        is MacroStep.Local -> WdaAction.fromAxe(step.command) != null
+        is MacroStep.Wait -> step.condition == MacroStep.Condition.UI
+        is MacroStep.Assert -> step.condition == MacroStep.Condition.UI
+        else -> false
+    }
+
+    /** Input and UI steps on a real device go through WebDriverAgent, one session per device. */
+    private suspend fun runWda(step: MacroStep, client: WdaClient, udid: String): CommandResult = try {
+        when (step) {
+            is MacroStep.Tap -> pointsOf(udid) { size -> client.tap(size.xPx(step.x), size.yPx(step.y)) }
+            is MacroStep.Swipe -> pointsOf(udid) { size ->
+                client.swipe(size.xPx(step.x1), size.yPx(step.y1), size.xPx(step.x2), size.yPx(step.y2), step.ms)
+            }
+
+            is MacroStep.Local -> {
+                when (val action = WdaAction.fromAxe(step.command)) {
+                    is WdaAction.Type -> client.keys(action.text)
+                    is WdaAction.Button -> when (action.name) {
+                        "home" -> client.pressButton("home")
+                        "lock", "side-button" -> client.lock()
+                        else -> client.siri("")
+                    }
+
+                    is WdaAction.Key -> client.keys(WdaKeys.forHid(action.hidCode) ?: throw WdaException("this key is not supported on real devices"))
+                    null -> {}
+                }
+                CommandResult(0, emptyList())
+            }
+
+            is MacroStep.Wait -> {
+                val found = withTimeoutOrNull(step.timeoutSec * 1000L) {
+                    while (!UiNodeMatcher.contains(client.source(), step.target)) delay(POLL_MS)
+                    true
+                }
+                if (found == true) CommandResult(0, emptyList()) else failure("\"${step.target}\" did not appear within ${step.timeoutSec} s")
+            }
+
+            is MacroStep.Assert ->
+                if (UiNodeMatcher.contains(client.source(), step.target)) CommandResult(0, emptyList()) else failure("\"${step.target}\" is not on screen")
+
+            else -> CommandResult(0, listOf(IosMacroRouting.DEVICE_SKIP_MESSAGE))
+        }
+    } catch (e: Exception) {
+        failure("WebDriverAgent: ${e.message}")
+    }
+
+    private suspend fun pointsOf(udid: String, action: suspend (ScreenSize) -> Unit): CommandResult {
+        val size = window(udid) ?: return failure("Could not read the screen size of $udid")
+        action(size)
+        return CommandResult(0, emptyList())
     }
 
     private fun failure(message: String) = CommandResult(-1, emptyList(), listOf(message))
@@ -108,8 +176,10 @@ class IosMacroRunner(
         return if (result.isSuccess) result else exec(IdeviceCommands.screenshot(target.udid, path))
     }
 
-    private suspend fun uiHas(udid: String, target: String) =
-        IosUiTree.contains(terminal.run(AxeCommands.describeUi(udid), IosTerminal.LIST_TIMEOUT_SECONDS).output, target)
+    private suspend fun uiHas(udid: String, target: String): Boolean {
+        val lines = terminal.run(AxeCommands.describeUi(udid), IosTerminal.LIST_TIMEOUT_SECONDS).output
+        return UiNodeParser.fromAxe(lines)?.let { UiNodeMatcher.contains(it, target) } ?: IosUiTree.contains(lines, target)
+    }
 
     private suspend fun waitUi(udid: String, step: MacroStep.Wait): CommandResult {
         val found = withTimeoutOrNull(step.timeoutSec * 1000L) {

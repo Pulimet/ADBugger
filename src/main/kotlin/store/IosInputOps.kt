@@ -19,8 +19,16 @@ import model.Gallery
 import model.MacroStep
 import model.MacroVariables
 import model.ScreenSize
+import model.ios.IosInputRoute
+import model.ios.IosInputRouting
 import model.ios.IosKeys
 import model.ios.IosScreen
+import model.ios.MirrorQuality
+import model.ios.UiNodeParser
+import model.ios.WdaKeys
+import model.ios.WdaState
+import terminal.ios.WdaClient
+import terminal.ios.WdaCommands
 import model.ios.IosDeviceInfoParser
 import model.ios.IosTarget
 import model.ios.IosTool
@@ -32,6 +40,10 @@ import terminal.ios.SimctlCommands
 
 /** iOS input and capture: simulator touch and keyboard through AXe, clipboard, screenshots, recording and mirroring. */
 interface IosInputOps : IosAppOps {
+    /** WebDriverAgent of the real devices. Null when iOS tooling is not available. */
+    val iosWda: WdaManager?
+    val iosWdaBuilder: WdaBuilder?
+
     private fun simulatorsOrLog(what: String): List<IosTarget> {
         val targets = resolveIosTargets()
         val sims = targets.filter { it.isSimulator }
@@ -42,21 +54,45 @@ interface IosInputOps : IosAppOps {
 
     private fun axeMissing(output: List<String>) = output.any { it.contains("command not found") }
 
-    private fun runAxe(title: String, command: (String) -> String) {
+    private suspend fun runAxeOn(terminal: IosTerminal, title: String, target: IosTarget, command: String) {
+        val result = terminal.run(command, IosTerminal.ACTION_TIMEOUT_SECONDS)
+        if (result.isSuccess) return
+        if (axeMissing(result.lines)) {
+            log("AXe is not installed. Install it with: ${IosTool.AXE.installHint}")
+            updateIos { copy(tools = tools + (IosTool.AXE to tools.getValue(IosTool.AXE).copy(status = Status.FAIL))) }
+        } else {
+            log("$title failed on ${target.name}: ${result.lines.lastOrNull().orEmpty()}")
+        }
+    }
+
+    /**
+     * Sends one input to every selected target: simulators through AXe, real devices through WebDriverAgent when it is ready.
+     * A null [wda] means the input has no WebDriverAgent counterpart.
+     */
+    private fun runInput(title: String, axe: ((String) -> String)?, wda: (suspend (WdaClient, WdaState) -> Unit)?) {
         val terminal = iosTerminal ?: return
-        val sims = simulatorsOrLog("Touch and keyboard input")
-        if (sims.isEmpty()) return
+        val targets = resolveIosTargets()
+        if (targets.isEmpty()) return log("Connect or boot an iOS target first")
         launch {
             coroutineScope {
-                sims.map { sim ->
+                targets.map { target ->
                     async {
-                        val result = terminal.run(command(sim.udid), IosTerminal.ACTION_TIMEOUT_SECONDS)
-                        if (result.isSuccess) return@async
-                        if (axeMissing(result.lines)) {
-                            log("AXe is not installed. Install it with: ${IosTool.AXE.installHint}")
-                            updateIos { copy(tools = tools + (IosTool.AXE to tools.getValue(IosTool.AXE).copy(status = Status.FAIL))) }
-                        } else {
-                            log("$title failed on ${sim.name}: ${result.lines.lastOrNull().orEmpty()}")
+                        val wdaState = state.ios.wda[target.udid] ?: WdaState()
+                        when (IosInputRouting.route(target.isSimulator, wdaState.isReady)) {
+                            IosInputRoute.AXE -> if (axe != null) runAxeOn(terminal, title, target, axe(target.udid))
+                            else log("$title is not available on simulators")
+
+                            IosInputRoute.WDA -> {
+                                val client = iosWda?.client(target.udid)
+                                if (wda == null || client == null) return@async log("$title is not available through WebDriverAgent")
+                                try {
+                                    wda(client, wdaState)
+                                } catch (e: Exception) {
+                                    log("$title failed on ${target.name}: ${e.message}")
+                                }
+                            }
+
+                            IosInputRoute.DISABLED -> log("$title on ${target.name} needs WebDriverAgent. Start it on the Devices page")
                         }
                     }
                 }.awaitAll()
@@ -67,23 +103,37 @@ interface IosInputOps : IosAppOps {
     // Buttons, keys and text are recorded as AXe commands; ${serial} becomes the UDID of each target when the macro plays
     fun onIosButton(button: AxeCommands.Button) {
         recordMacroStep(MacroStep.Local(AxeCommands.button(MacroVariables.SERIAL, button)))
-        runAxe("Button ${button.arg}") { AxeCommands.button(it, button) }
+        runInput("Button ${button.arg}", { AxeCommands.button(it, button) }) { client, _ ->
+            when (button) {
+                AxeCommands.Button.HOME -> client.pressButton("home")
+                AxeCommands.Button.LOCK, AxeCommands.Button.SIDE -> client.lock()
+                AxeCommands.Button.SIRI -> client.siri("")
+            }
+        }
     }
+
+    fun onIosWdaButton(name: String) = runInput("Button $name", null) { client, _ -> client.pressButton(name) }
+
+    fun onIosUnlock() = runInput("Unlock", null) { client, _ -> client.unlock() }
+
+    fun onIosSiri(text: String) = runInput("Siri", null) { client, _ -> client.siri(text) }
 
     fun onIosKey(hidCode: Int) {
         recordMacroStep(MacroStep.Local(AxeCommands.key(MacroVariables.SERIAL, hidCode)))
-        runAxe("Key") { AxeCommands.key(it, hidCode) }
+        runInput("Key", { AxeCommands.key(it, hidCode) }) { client, _ ->
+            client.keys(WdaKeys.forHid(hidCode) ?: throw IllegalStateException("this key is not supported on real devices"))
+        }
     }
 
     fun onIosSendText(text: String) {
         if (text.isEmpty()) return
         recordMacroStep(MacroStep.Local(AxeCommands.type(MacroVariables.SERIAL, text)))
-        runAxe("Typing") { AxeCommands.type(it, text) }
+        runInput("Typing", { AxeCommands.type(it, text) }) { client, _ -> client.keys(text) }
     }
 
     fun onIosTap(x: Int, y: Int) {
         macroRecorder.screen?.let { recordMacroStep(MacroStep.Tap(MacroStep.fraction(x, it.width), MacroStep.fraction(y, it.height))) }
-        runAxe("Tap") { AxeCommands.tap(it, x, y) }
+        runInput("Tap", { AxeCommands.tap(it, x, y) }) { client, _ -> client.tap(x, y) }
     }
 
     fun onIosSwipe(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Int) {
@@ -92,7 +142,74 @@ interface IosInputOps : IosAppOps {
             fun fy(px: Int) = MacroStep.fraction(px, it.height)
             recordMacroStep(MacroStep.Swipe(fx(x1), fy(y1), fx(x2), fy(y2), durationMs))
         }
-        runAxe("Swipe") { AxeCommands.swipe(it, x1, y1, x2, y2, durationMs) }
+        runInput("Swipe", { AxeCommands.swipe(it, x1, y1, x2, y2, durationMs) }) { client, _ -> client.swipe(x1, y1, x2, y2, durationMs) }
+    }
+
+    fun onIosLongPress(x: Int, y: Int, durationMs: Int) = runInput("Long press", null) { client, _ -> client.longPress(x, y, durationMs) }
+
+    /** Starts WebDriverAgent on every selected real device that has it stopped. */
+    fun startIosWda() {
+        val wda = iosWda ?: return
+        val devices = resolveIosTargets().filter { !it.isSimulator }
+        if (devices.isEmpty()) return log("Connect a real device first")
+        devices.forEach { wda.start(it) }
+    }
+
+    fun startIosWda(target: IosTarget) {
+        iosWda?.start(target)
+    }
+
+    fun stopIosWda(udid: String) {
+        iosWda?.stop(udid)
+    }
+
+    /** Reads the alert on the first target with a ready runner. Empty when there is none. */
+    fun refreshIosAlert() {
+        val target = resolveIosTargets().firstOrNull { iosWda?.client(it.udid) != null } ?: return
+        launch {
+            val text = iosWda?.client(target.udid)?.alertText().orEmpty()
+            if (text != state.ios.wdaAlert) updateIos { copy(wdaAlert = text) }
+        }
+    }
+
+    /** Accepts or dismisses the alert, optionally by the name of one of its buttons. */
+    fun answerIosAlert(accept: Boolean, button: String? = null) {
+        runInput(if (accept) "Accept alert" else "Dismiss alert", null) { client, _ ->
+            if (accept) client.acceptAlert(button) else client.dismissAlert(button)
+        }
+        updateIos { copy(wdaAlert = "") }
+    }
+
+    /** Loads the screen hierarchy of the first target: WebDriverAgent for a real device, AXe for a simulator. */
+    fun loadIosUiTree() {
+        val terminal = iosTerminal ?: return
+        val target = infoIosTarget ?: return log("Connect or boot an iOS target first")
+        updateIos { copy(isUiTreeLoading = true) }
+        launch {
+            val tree = try {
+                if (target.isSimulator) UiNodeParser.fromAxe(terminal.run(AxeCommands.describeUi(target.udid), IosTerminal.LIST_TIMEOUT_SECONDS).output)
+                else iosWda?.client(target.udid)?.source()
+            } catch (e: Exception) {
+                log("UI hierarchy failed: ${e.message}")
+                null
+            }
+            if (tree == null) log("No UI hierarchy. " + if (target.isSimulator) "Is AXe installed?" else "Start WebDriverAgent first.")
+            updateIos { copy(uiTree = tree, isUiTreeLoading = false) }
+        }
+    }
+
+    /** Finds the element named [query] and clicks it, or types [text] into it when given. */
+    fun iosElementAction(query: String, text: String?) {
+        val target = infoIosTarget ?: return log("Connect or boot an iOS target first")
+        val client = iosWda?.client(target.udid) ?: return log("Element actions need WebDriverAgent. Start it on the Devices page")
+        launch {
+            try {
+                val id = client.findElement(query) ?: return@launch log("No element matches \"$query\"")
+                if (text == null) client.click(id) else client.typeInto(id, text)
+            } catch (e: Exception) {
+                log("Element action failed: ${e.message}")
+            }
+        }
     }
 
     /** Forwards the computer keyboard to the simulators while the Input toggle is on. */
@@ -111,6 +228,10 @@ interface IosInputOps : IosAppOps {
     fun iosCopyToDevice(text: String) {
         val terminal = iosTerminal ?: return
         val target = infoIosTarget ?: return log("Connect or boot an iOS target first")
+        val client = iosWda?.client(target.udid)
+        if (!target.isSimulator && client != null) {
+            return runInput("Copy", null) { c, _ -> c.setPasteboard(text) }
+        }
         launch {
             val command = if (target.isSimulator) SimctlCommands.pasteboardCopy(target.udid, text)
             else DevicectlCommands.pasteboardCopy(target.udid, text)
@@ -122,6 +243,15 @@ interface IosInputOps : IosAppOps {
     fun iosPasteFromDevice() {
         val terminal = iosTerminal ?: return
         val target = infoIosTarget ?: return log("Connect or boot an iOS target first")
+        val client = iosWda?.client(target.udid)
+        if (!target.isSimulator && client != null) {
+            launch {
+                val text = try { client.getPasteboard() } catch (e: Exception) { return@launch log("Read from ${target.name} failed: ${e.message}") }
+                updateIos { copy(deviceClipboard = text) }
+                runCatching { Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null) }
+            }
+            return
+        }
         launch {
             val command = if (target.isSimulator) SimctlCommands.pasteboardPaste(target.udid)
             else DevicectlCommands.pasteboardPaste(target.udid)
@@ -180,17 +310,43 @@ interface IosInputOps : IosAppOps {
         return null
     }
 
-    /** The size of the first simulator's screen in points, which is what taps use. Null for a real device. */
+    /** The size of the screen of the first target in points, which is what taps use. A real device needs a ready WebDriverAgent. */
     suspend fun iosScreenPoints(): ScreenSize? {
         val terminal = iosTerminal ?: return null
-        val sim = resolveIosTargets().firstOrNull { it.isSimulator } ?: return null
+        val first = resolveIosTargets().firstOrNull() ?: return null
+        if (!first.isSimulator) return state.ios.wda[first.udid]?.takeIf { it.isReady }?.window
+        val sim = first
         val env = IosDeviceInfoParser.keyValues(terminal.simulatorEnv(sim.udid).output)
         return IosScreen.pointsFromEnv(env)
             ?: IosScreen.pointsFromDescribeUi(terminal.run(AxeCommands.describeUi(sim.udid), IosTerminal.LIST_TIMEOUT_SECONDS).output)
     }
 
-    /** Touch input needs a simulator, so the touch pad is view only for real devices. */
-    val isIosInputViewOnly: Boolean get() = resolveIosTargets().none { it.isSimulator }
+    /** Touch input needs a simulator or a real device with a ready WebDriverAgent, otherwise the touch pad is view only. */
+    val isIosInputViewOnly: Boolean get() = resolveIosTargets().none { it.isSimulator || state.ios.wda[it.udid]?.isReady == true }
+
+    fun setIosMirrorQuality(quality: MirrorQuality) =
+        runInput("Mirror quality", null) { client, _ -> client.setMirrorQuality(quality.framerate, quality.scaling, quality.quality) }
+
+    /** Records the mirror of the first real device with a ready WebDriverAgent as MP4 through ffmpeg. */
+    private fun toggleMirrorRecording(): Boolean {
+        val wda = iosWda ?: return false
+        val device = resolveIosTargets().firstOrNull { !it.isSimulator && state.ios.wda[it.udid]?.isReady == true } ?: return false
+        if (state.ios.isRecordingMirror) {
+            wda.stopRecording(device.udid)
+            return true
+        }
+        if (state.ios.tools.getValue(IosTool.FFMPEG).status != Status.OK) {
+            log("Recording a real device needs ffmpeg. Install it with: ${IosTool.FFMPEG.installHint}")
+            return true
+        }
+        val file = File(File(System.getProperty("user.home"), "Desktop"), "rec_${BugReport.safeName(device.name)}_${device.udid.take(UDID_PREFIX)}_${System.currentTimeMillis()}.mp4")
+        updateIos { copy(isRecordingMirror = true) }
+        wda.startRecording(device.udid, WdaCommands.recordMirror(state.ios.wda.getValue(device.udid).mjpegUrl, file.absolutePath)) { code ->
+            updateIos { copy(isRecordingMirror = false) }
+            if (file.exists() && file.length() > 0) log("Recording saved to ${file.absolutePath}") else log("Recording of ${device.name} failed (code $code)")
+        }
+        return true
+    }
 
     fun onIosRecord() {
         val terminal = iosTerminal ?: return
@@ -198,6 +354,7 @@ interface IosInputOps : IosAppOps {
             launch { resolveIosTargets().filter { it.isSimulator }.forEach { terminal.run(SimctlCommands.stopRecording(it.udid), IosTerminal.TOOL_TIMEOUT_SECONDS) } }
             return
         }
+        if (toggleMirrorRecording()) return
         val sims = simulatorsOrLog("Screen recording")
         if (sims.isEmpty()) return
         setState { copy(isRecording = true) }

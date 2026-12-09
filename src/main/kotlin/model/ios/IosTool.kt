@@ -22,6 +22,7 @@ enum class IosTool(
     IDEVICEINFO("ideviceinfo", "command -v ideviceinfo", "ideviceinfo --version", "Real device info", "brew install libimobiledevice"),
     IDEVICESYSLOG("idevicesyslog", "command -v idevicesyslog", "idevicesyslog --version", "Real device logs", "brew install libimobiledevice"),
     IPROXY("iproxy", "command -v iproxy", "iproxy --version", "Real device port forwarding", "brew install libimobiledevice"),
+    FFMPEG("ffmpeg", "command -v ffmpeg", "ffmpeg -version", "Saving the real device mirror as MP4", "brew install ffmpeg"),
     PYMOBILEDEVICE3(
         "pymobiledevice3", "command -v pymobiledevice3", "pymobiledevice3 version", "Real device performance, network conditions and files",
         "pipx install pymobiledevice3",
@@ -101,6 +102,19 @@ data class IosState(
     val settingsDomain: String = ".GlobalPreferences",
     val settingsText: String = "",
     val controlsNote: String = "",
+    /** WebDriverAgent state keyed by UDID. A missing entry means stopped. */
+    val wda: Map<String, WdaState> = emptyMap(),
+    val wdaIdentities: List<SigningIdentity> = emptyList(),
+    val wdaDeveloperMode: Status = Status.UNKNOWN,
+    /** Signing expiry of the last WebDriverAgent build for a real device. */
+    val wdaSigning: String = "",
+    val isWdaBuilding: Boolean = false,
+    val wdaBuildLog: List<String> = emptyList(),
+    /** The text of the alert on the device, empty when there is none. */
+    val wdaAlert: String = "",
+    val uiTree: UiNode? = null,
+    val isUiTreeLoading: Boolean = false,
+    val isRecordingMirror: Boolean = false,
 )
 
 data class IosPortForward(val udid: String, val local: Int, val device: Int)

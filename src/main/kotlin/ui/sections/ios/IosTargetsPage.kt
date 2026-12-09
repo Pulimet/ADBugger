@@ -100,6 +100,7 @@ fun IosTargetsPage(modifier: Modifier = Modifier, model: AppStore = koinInject()
                         onClick = { model.onIosTargetClick(target.udid, !isSelected) },
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    if (!target.isSimulator) IosWdaControls(target, Modifier.fillMaxWidth().padding(start = 48.dp, bottom = 8.dp))
                 }
             }
             ProfilesCard(

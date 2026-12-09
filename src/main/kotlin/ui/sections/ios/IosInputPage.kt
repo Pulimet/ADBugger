@@ -40,6 +40,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
 import model.ios.IosKeys
 import model.ios.IosTool
+import model.ios.UiNode
 import org.koin.compose.koinInject
 import store.AppStore
 import store.Status
@@ -57,12 +58,18 @@ fun IosInputPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) 
     LaunchedEffect(Unit) {
         if (model.state.ios.tools.getValue(IosTool.AXE).status == Status.UNKNOWN) model.checkIosTools()
     }
+    var inspecting by remember { mutableStateOf(false) }
+    var highlight by remember { mutableStateOf<UiNode?>(null) }
+    if (inspecting) IosUiInspectorDialog(highlight, { highlight = it }, { inspecting = false; highlight = null })
     Row(modifier = modifier.padding(top = 8.dp)) {
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())
         ) {
-            if (model.state.ios.tools.getValue(IosTool.AXE).status == Status.FAIL) AxeMissingCard()
+            val targets = model.resolveIosTargets()
+            if (model.state.ios.tools.getValue(IosTool.AXE).status == Status.FAIL && (targets.isEmpty() || targets.any { it.isSimulator })) AxeMissingCard()
+            IosWdaInputCard(onInspect = { inspecting = true })
+            IosMirrorCard(highlight)
             IosTypeCard(model)
             IosClipboardCard(model)
             InputTouch()
@@ -86,10 +93,10 @@ private fun AxeMissingCard() {
 private fun IosTypeCard(model: AppStore) {
     var text by remember { mutableStateOf(TextFieldValue("")) }
     SectionCard(
-        title = "Type on the simulator",
+        title = "Type on the device",
         icon = TablerIcons.Keyboard,
         description = "Tap a text field first so it has focus, then send text or a key. " +
-            "To type with your computer keyboard instead, turn on Input in the top bar. Simulators only.",
+            "To type with your computer keyboard instead, turn on Input in the top bar. Real devices need WebDriverAgent.",
         modifier = Modifier.fillMaxWidth(),
     ) {
         SubHeader("Text", TablerIcons.Typography, Modifier.padding(top = 12.dp, bottom = 6.dp))

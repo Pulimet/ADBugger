@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
@@ -83,6 +84,14 @@ fun InputPhone(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
     var preview by remember { mutableStateOf<ImageBitmap?>(null) }
     var capturing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val liveDevice = if (isIos) model.resolveIosTargets().firstOrNull { !it.isSimulator }?.let { model.state.ios.wda[it.udid] }?.takeIf { it.isReady } else null
+    val live by ui.sections.ios.rememberMjpegFrame(liveDevice?.mjpegUrl)
+    LaunchedEffect(liveDevice?.window) {
+        liveDevice?.window?.let {
+            deviceW = TextFieldValue("${it.width}")
+            deviceH = TextFieldValue("${it.height}")
+        }
+    }
 
     fun capture() {
         if (capturing) return
@@ -119,7 +128,7 @@ fun InputPhone(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
         title = "Touch pad",
         icon = TablerIcons.DeviceMobile,
         description = if (viewOnly) {
-            "Press Capture to see the device screen here. Touch input needs a simulator and AXe, so a real device is view only."
+            "Press Capture to see the device screen here. Touch input on a real device needs WebDriverAgent, so it is view only until it is started."
         } else {
             "Click to tap, drag to swipe. Press Capture to see the device screen here; " +
                 "it refreshes after each touch. Positions are scaled to the " + (if (isIos) "size in points" else "resolution") + " below."
@@ -194,7 +203,7 @@ fun InputPhone(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
                             }
                         }
                 ) {
-                    val bitmap = preview
+                    val bitmap = live.image ?: preview
                     if (bitmap != null) {
                         Image(
                             bitmap = bitmap,
