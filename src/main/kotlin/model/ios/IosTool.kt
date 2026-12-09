@@ -2,6 +2,7 @@ package model.ios
 
 import model.DeepLink
 import model.DeviceProfile
+import model.PerfSample
 import store.Status
 
 /** An external program the iOS mode can use. Only the Xcode ones are required, the rest are optional and never bundled. */
@@ -87,4 +88,12 @@ data class IosState(
     val openFileContent: String = "",
     /** The last text read from a target's pasteboard. */
     val deviceClipboard: String = "",
+    val logs: List<String> = emptyList(),
+    val isLogRunning: Boolean = false,
+    val crashes: List<IosCrash> = emptyList(),
+    val isPerfRunning: Boolean = false,
+    val perfSamples: List<PerfSample> = emptyList(),
+    /** Why the last performance reading is incomplete, for example a missing tunnel. */
+    val perfNote: String = "",
+    val isDiagnosing: Boolean = false,
 )

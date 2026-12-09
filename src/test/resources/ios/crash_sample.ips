@@ -1,0 +1,2 @@
+{"app_name":"ExampleApp","bundleID":"com.example.app","timestamp":"2026-01-01 10:00:00.00 +0000","os_version":"iPhone OS 18.0","bug_type":"309"}
+{"procPath":"/Users/dev/Library/Developer/CoreSimulator/Devices/AAAA-1111/data/Containers/Bundle/Application/X/ExampleApp.app/ExampleApp","exception":{"type":"EXC_CRASH","signal":"SIGABRT"}}

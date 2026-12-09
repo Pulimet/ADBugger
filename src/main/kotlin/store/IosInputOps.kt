@@ -114,7 +114,7 @@ interface IosInputOps : IosAppOps {
     }
 
     /** Saves a screenshot of [target] to [file]. A real device falls back to libimobiledevice when devicectl fails. */
-    private suspend fun screenshot(terminal: IosTerminal, target: IosTarget, file: File): Boolean {
+    suspend fun screenshot(terminal: IosTerminal, target: IosTarget, file: File): Boolean {
         val path = file.absolutePath
         if (target.isSimulator) return terminal.run(SimctlCommands.screenshot(target.udid, path), IosTerminal.ACTION_TIMEOUT_SECONDS).isSuccess
         if (terminal.run(DevicectlCommands.screenshot(target.udid, path), IosTerminal.ACTION_TIMEOUT_SECONDS).isSuccess) return true

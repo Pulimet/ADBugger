@@ -17,4 +17,14 @@ object IdeviceCommands {
     /** Fallback for when devicectl cannot capture the screen. */
     fun screenshot(udid: String, file: String) =
         PATH_EXPORT + "idevicescreenshot -u ${ShellQuote.single(udid)} ${ShellQuote.single(file)}"
+
+    /** Streams the syslog of the device, optionally limited to one process or to lines that contain [match]. */
+    fun syslog(udid: String, process: String? = null, match: String? = null) =
+        PATH_EXPORT + "exec idevicesyslog -u ${ShellQuote.single(udid)}" +
+            (process?.let { " -p ${ShellQuote.single(it)}" } ?: "") +
+            (match?.let { " -m ${ShellQuote.single(it)}" } ?: "")
+
+    /** Copies the crash reports of the device into [dir] and removes them from the device. */
+    fun crashReports(udid: String, dir: String) =
+        PATH_EXPORT + "idevicecrashreport -u ${ShellQuote.single(udid)} -e -k ${ShellQuote.single(dir)}"
 }

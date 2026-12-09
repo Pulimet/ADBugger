@@ -106,4 +106,19 @@ object SimctlCommands {
         "printf %s ${ShellQuote.single(text)} | xcrun simctl pbcopy ${ShellQuote.single(udid)}"
 
     fun pasteboardPaste(udid: String) = "xcrun simctl pbpaste ${ShellQuote.single(udid)}"
+
+    /** Streams the unified log of the simulator. [predicate] is an NSPredicate string. The exec keeps the shell from outliving the stream. */
+    fun logStream(udid: String, level: String, predicate: String?) =
+        "exec xcrun simctl spawn ${ShellQuote.single(udid)} log stream --style compact --level $level" +
+            (predicate?.let { " --predicate ${ShellQuote.single(it)}" } ?: "")
+
+    /** Lists the launchd jobs of the simulator, which include the running apps. */
+    fun launchctlList(udid: String) = "xcrun simctl spawn ${ShellQuote.single(udid)} launchctl list"
+
+    /** The echo answers the "Press ENTER" consent prompt of simctl diagnose. */
+    fun diagnose(outputDir: String) = "echo | xcrun simctl diagnose -l --output ${ShellQuote.single(outputDir)} 2>&1"
+
+    /** The last lines of the recent unified log, for a bug report when no stream was running. */
+    fun logShow(udid: String, lines: Int) =
+        "xcrun simctl spawn ${ShellQuote.single(udid)} log show --last 5m --style compact | tail -n $lines"
 }

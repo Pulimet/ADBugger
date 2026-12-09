@@ -57,4 +57,8 @@ object DevicectlCommands {
             "rc=\$?; rm -f \"\$f\"; exit \$rc"
 
     fun pasteboardPaste(udid: String) = "xcrun devicectl device pasteboard paste --device ${dev(udid)} --quiet"
+
+    /** Gathers a sysdiagnose into [destination]. It takes several minutes. */
+    fun sysdiagnose(udid: String, destination: String) =
+        "xcrun devicectl device sysdiagnose --device ${dev(udid)} --destination ${ShellQuote.single(destination)}"
 }

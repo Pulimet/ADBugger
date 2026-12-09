@@ -73,7 +73,7 @@ class AppStore(
     override val iosDeepLinkStore: DeepLinkStore = DeepLinkStore(Pref.prefs.node("iosDeepLinks")),
     logBatchMs: Long = 100,
     hotkeysFactory: ((Shortcut) -> Unit) -> GlobalHotkeys = ::GlobalHotkeys,
-) : StoreContext, MacroOps, ShortcutOps, CustomButtonOps, PackageOps, EmulatorOps, InputOps, AdbMiscOps, LogcatOps, NetworkLocationOps, DeviceSettingsOps, DeviceTimeOps, ToolsOps, DeepLinkOps, FileOps, AppDataOps, PaletteOps, IosInputOps {
+) : StoreContext, MacroOps, ShortcutOps, CustomButtonOps, PackageOps, EmulatorOps, InputOps, AdbMiscOps, LogcatOps, NetworkLocationOps, DeviceSettingsOps, DeviceTimeOps, ToolsOps, DeepLinkOps, FileOps, AppDataOps, PaletteOps, IosInputOps, IosDiagnosticsOps {
     override val coroutineContext: CoroutineContext = coroutineScope.coroutineContext
 
     companion object {
@@ -131,7 +131,10 @@ class AppStore(
         terminal.setupCallBacks(::log, ::updateTargetsList)
 
         getDevicesList(true)
-        if (state.platform == Platform.IOS) refreshIosTargets()
+        if (state.platform == Platform.IOS) {
+            refreshIosTargets()
+            startIosCrashWatch()
+        }
         loadIosAppPrefs()
         launch { getEmulatorsListClick() }
         launch { getEnvironmentVariables() }
@@ -185,7 +188,12 @@ class AppStore(
         platformPref = platform.name
         setState { copy(platform = platform) }
         showPage(state.menuItemSelected)
-        if (platform == Platform.IOS) refreshIosTargets()
+        if (platform == Platform.IOS) {
+            refreshIosTargets()
+            startIosCrashWatch()
+        } else {
+            stopIosCrashWatch()
+        }
     }
 
     override fun switchToNextProfile() =
@@ -195,6 +203,9 @@ class AppStore(
         if (state.platform == Platform.IOS) openIosDeepLink(url) else super<DeepLinkOps>.onOpenDeepLink(url)
 
     private val isIos get() = state.platform == Platform.IOS
+
+    override fun createBugReport(includeRecording: Boolean) =
+        if (isIos) iosCreateBugReport() else super<LogcatOps>.createBugReport(includeRecording)
 
     private fun notOnIos(what: String) = log("$what is not available in iOS mode")
 
@@ -245,6 +256,14 @@ class AppStore(
     // Writers run on several threads (logcat, perf, polling), so the read-modify-write must be atomic
     override fun setState(update: AppState.() -> AppState) {
         synchronized(stateLock) { state = state.update() }
+    }
+
+    override val iosDiagnostics: IosDiagnosticsController? = iosTerminal?.let { term ->
+        IosDiagnosticsController(
+            term, this, { state.ios }, { u -> setState { copy(ios = ios.u()) } }, { log(it) }, { t, m, e -> notify(t, m, e) },
+            { resolveIosTargets() }, { state.ios.apps.firstOrNull { it.bundleId == state.ios.selectedApp } },
+            { target, file -> screenshot(term, target, file) }, { filesDir }, { folderOpener(it) },
+        )
     }
 
     override val folderPull = FolderPullController(terminal, this, { state }, { setState(it) }, { log(it) })

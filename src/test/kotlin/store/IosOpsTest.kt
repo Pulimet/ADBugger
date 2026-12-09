@@ -75,6 +75,7 @@ class IosOpsTest {
         assertEquals(true, store.saveIosProfile("Phone"))
         store.onIosTargetClick(null, true)
         store.setPlatform(model.Platform.IOS)
+        store.stopIosCrashWatch()
         advanceUntilIdle()
         store.switchToNextProfile()
         assertEquals(listOf("00000000-0000000000000001"), store.state.ios.selected)
