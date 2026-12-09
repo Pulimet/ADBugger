@@ -14,6 +14,7 @@ class KoinModuleTest {
         val app = koinApplication { modules(mainKoinModule) }
         val koin = app.koin
         assertSame(koin.get<Terminal>(), koin.get<Terminal>())
+        assertSame(koin.get<terminal.ios.IosTerminal>(), koin.get<terminal.ios.IosTerminal>())
         assertSame(koin.get<CommandLauncher>(), koin.get<CommandLauncher>())
         assertSame(koin.get<pref.MacroStore>(), koin.get<pref.MacroStore>())
         app.close()

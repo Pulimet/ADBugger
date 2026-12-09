@@ -16,6 +16,7 @@ import pref.ShortcutStore
 import store.AppStore
 import terminal.CommandLauncher
 import terminal.Terminal
+import terminal.ios.IosTerminal
 import terminal.process.Cmd
 import terminal.process.ProcessCreation
 import utils.GlobalHotkeys
@@ -25,6 +26,7 @@ val mainKoinModule = module {
     singleOf(::Cmd)
     singleOf(::CommandLauncher)
     singleOf(::Terminal)
+    single { IosTerminal(get()) }
     single { CoroutineScope(Dispatchers.IO + SupervisorJob()) }
 
     // Stores keep their default preference nodes; registering them lets tests swap them

@@ -4,10 +4,12 @@ stately = "2.1.0"
 composeIcons = "1.1.1"
 materialIcons = "1.7.3"
 jnativehook = "2.2.2"
+serializationJson = "1.13.0"
 
 [libraries]
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
 koin-compose = { module = "io.insert-koin:koin-compose", version.ref = "koin" }
 stately-concurrent-collections = { module = "co.touchlab:stately-concurrent-collections", version.ref = "stately" }
 jnativehook = { module = "com.github.kwhat:jnativehook", version.ref = "jnativehook" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serializationJson" }
 material-icons-core = { module = "org.jetbrains.compose.material:material-icons-core", version.ref = "materialIcons" }

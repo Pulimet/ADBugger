@@ -4,6 +4,7 @@ plugins {
     kotlin("jvm")
     id("org.jetbrains.compose")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlin.plugin.serialization")
     jacoco
 }
 
@@ -22,6 +23,7 @@ dependencies {
     implementation("org.jetbrains.compose.components:components-resources:${property("compose.version")}")
     implementation(libs.material.icons.core)
     implementation(libs.jnativehook)
+    implementation(libs.kotlinx.serialization.json)
 
     // Koin
     implementation(libs.stately.concurrent.collections)
