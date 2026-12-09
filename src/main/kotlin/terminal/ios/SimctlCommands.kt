@@ -121,4 +121,77 @@ object SimctlCommands {
     /** The last lines of the recent unified log, for a bug report when no stream was running. */
     fun logShow(udid: String, lines: Int) =
         "xcrun simctl spawn ${ShellQuote.single(udid)} log show --last 5m --style compact | tail -n $lines"
+
+    // Device controls
+
+    private fun u(udid: String) = ShellQuote.single(udid)
+
+    fun appearance(udid: String, dark: Boolean) = "xcrun simctl ui ${u(udid)} appearance ${if (dark) "dark" else "light"}"
+
+    fun contentSize(udid: String, size: String) = "xcrun simctl ui ${u(udid)} content_size ${ShellQuote.single(size)}"
+
+    fun increaseContrast(udid: String, enabled: Boolean) =
+        "xcrun simctl ui ${u(udid)} increase_contrast ${if (enabled) "enabled" else "disabled"}"
+
+    /** The Simulator app has no rotate command, so its Device menu is clicked. Needs the Accessibility permission. */
+    fun rotate(left: Boolean) =
+        "osascript -e 'tell application \"System Events\" to tell process \"Simulator\" to click menu item " +
+            "\"${if (left) "Rotate Left" else "Rotate Right"}\" of menu 1 of menu bar item \"Device\" of menu bar 1'"
+
+    // Location
+
+    fun locationSet(udid: String, lat: Double, lon: Double) = "xcrun simctl location ${u(udid)} set $lat,$lon"
+
+    fun locationStart(udid: String, speed: Int, waypoints: List<Pair<Double, Double>>) =
+        "xcrun simctl location ${u(udid)} start --speed=$speed " + waypoints.joinToString(" ") { "${it.first},${it.second}" }
+
+    fun locationClear(udid: String) = "xcrun simctl location ${u(udid)} clear"
+
+    // Locale and settings
+
+    private val DEFAULTS_DOMAIN = Regex("[A-Za-z0-9._\\-]+")
+    private val LOCALE = Regex("[A-Za-z]{2,3}([_\\-][A-Za-z0-9]{2,8}){0,2}")
+
+    fun isValidDomain(value: String) = DEFAULTS_DOMAIN.matches(value)
+
+    fun isValidLocale(value: String) = LOCALE.matches(value)
+
+    /** Sets the language and region globally. The simulator has to restart before apps see it. */
+    fun setLocale(udid: String, language: String, locale: String) =
+        "xcrun simctl spawn ${u(udid)} defaults write .GlobalPreferences AppleLanguages -array ${ShellQuote.single(language)} && " +
+            "xcrun simctl spawn ${u(udid)} defaults write .GlobalPreferences AppleLocale -string ${ShellQuote.single(locale)}"
+
+    /** [domain] is a preference domain such as .GlobalPreferences or com.apple.springboard. */
+    fun defaultsRead(udid: String, domain: String) = "xcrun simctl spawn ${u(udid)} defaults read ${ShellQuote.single(domain)}"
+
+    // iOS extras
+
+    fun push(udid: String, bundleId: String, file: String) =
+        "xcrun simctl push ${u(udid)} ${ShellQuote.single(bundleId)} ${ShellQuote.single(file)}"
+
+    /** [overrides] are the flag and value pairs of simctl status_bar override, for example --batteryLevel to 50. */
+    fun statusBarOverride(udid: String, overrides: List<Pair<String, String>>) =
+        "xcrun simctl status_bar ${u(udid)} override " + overrides.joinToString(" ") { "${it.first} ${ShellQuote.single(it.second)}" }
+
+    fun statusBarClear(udid: String) = "xcrun simctl status_bar ${u(udid)} clear"
+
+    fun addMedia(udid: String, paths: List<String>) =
+        "xcrun simctl addmedia ${u(udid)} " + paths.joinToString(" ") { ShellQuote.single(it) }
+
+    fun addRootCert(udid: String, path: String) = "xcrun simctl keychain ${u(udid)} add-root-cert ${ShellQuote.single(path)}"
+
+    /** The Face ID or Touch ID simulation is driven by Darwin notifications inside the simulator. */
+    enum class Biometric(val notification: String) {
+        ENROLL("com.apple.BiometricKit.enrollmentChanged"),
+        FACE_MATCH("com.apple.BiometricKit_Sim.pearl.match"),
+        FACE_FAIL("com.apple.BiometricKit_Sim.pearl.nomatch"),
+        FINGER_MATCH("com.apple.BiometricKit_Sim.fingerTouch.match"),
+        FINGER_FAIL("com.apple.BiometricKit_Sim.fingerTouch.nomatch"),
+    }
+
+    fun biometricEnroll(udid: String, enrolled: Boolean) =
+        "xcrun simctl spawn ${u(udid)} notifyutil -s ${Biometric.ENROLL.notification} ${if (enrolled) 1 else 0} && " +
+            "xcrun simctl spawn ${u(udid)} notifyutil -p ${Biometric.ENROLL.notification}"
+
+    fun biometricEvent(udid: String, event: Biometric) = "xcrun simctl spawn ${u(udid)} notifyutil -p ${event.notification}"
 }

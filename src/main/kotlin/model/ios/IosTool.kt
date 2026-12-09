@@ -96,4 +96,11 @@ data class IosState(
     /** Why the last performance reading is incomplete, for example a missing tunnel. */
     val perfNote: String = "",
     val isDiagnosing: Boolean = false,
+    val files: IosFilesState = IosFilesState(),
+    val portForwards: List<IosPortForward> = emptyList(),
+    val settingsDomain: String = ".GlobalPreferences",
+    val settingsText: String = "",
+    val controlsNote: String = "",
 )
+
+data class IosPortForward(val udid: String, val local: Int, val device: Int)

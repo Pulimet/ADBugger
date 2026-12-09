@@ -73,7 +73,7 @@ class AppStore(
     override val iosDeepLinkStore: DeepLinkStore = DeepLinkStore(Pref.prefs.node("iosDeepLinks")),
     logBatchMs: Long = 100,
     hotkeysFactory: ((Shortcut) -> Unit) -> GlobalHotkeys = ::GlobalHotkeys,
-) : StoreContext, MacroOps, ShortcutOps, CustomButtonOps, PackageOps, EmulatorOps, InputOps, AdbMiscOps, LogcatOps, NetworkLocationOps, DeviceSettingsOps, DeviceTimeOps, ToolsOps, DeepLinkOps, FileOps, AppDataOps, PaletteOps, IosInputOps, IosDiagnosticsOps {
+) : StoreContext, MacroOps, ShortcutOps, CustomButtonOps, PackageOps, EmulatorOps, InputOps, AdbMiscOps, LogcatOps, NetworkLocationOps, DeviceSettingsOps, DeviceTimeOps, ToolsOps, DeepLinkOps, FileOps, AppDataOps, PaletteOps, IosInputOps, IosDiagnosticsOps, IosControlsOps {
     override val coroutineContext: CoroutineContext = coroutineScope.coroutineContext
 
     companion object {
@@ -193,6 +193,7 @@ class AppStore(
             startIosCrashWatch()
         } else {
             stopIosCrashWatch()
+            iosControls?.stopAllPortForwards()
         }
     }
 
@@ -208,6 +209,10 @@ class AppStore(
         if (isIos) iosCreateBugReport() else super<LogcatOps>.createBugReport(includeRecording)
 
     private fun notOnIos(what: String) = log("$what is not available in iOS mode")
+
+    override fun onDayClick() = if (isIos) iosControls?.setAppearance(false) ?: Unit else super<InputOps>.onDayClick()
+
+    override fun onNightClick() = if (isIos) iosControls?.setAppearance(true) ?: Unit else super<InputOps>.onNightClick()
 
     override fun onHomeClick() = if (isIos) onIosButton(AxeCommands.Button.HOME) else super<InputOps>.onHomeClick()
 
@@ -263,6 +268,13 @@ class AppStore(
             term, this, { state.ios }, { u -> setState { copy(ios = ios.u()) } }, { log(it) }, { t, m, e -> notify(t, m, e) },
             { resolveIosTargets() }, { state.ios.apps.firstOrNull { it.bundleId == state.ios.selectedApp } },
             { target, file -> screenshot(term, target, file) }, { filesDir }, { folderOpener(it) },
+        )
+    }
+
+    override val iosControls: IosControlsController? = iosTerminal?.let { term ->
+        IosControlsController(
+            term, this, { state.ios }, { u -> setState { copy(ios = ios.u()) } }, { log(it) }, { resolveIosTargets() },
+            { state.ios.apps.firstOrNull { it.bundleId == state.ios.selectedApp } }, { filesDir },
         )
     }
 

@@ -27,4 +27,8 @@ object IdeviceCommands {
     /** Copies the crash reports of the device into [dir] and removes them from the device. */
     fun crashReports(udid: String, dir: String) =
         PATH_EXPORT + "idevicecrashreport -u ${ShellQuote.single(udid)} -e -k ${ShellQuote.single(dir)}"
+
+    /** Keeps a local port forwarded to a port of the device until the process ends. */
+    fun proxy(udid: String, localPort: Int, devicePort: Int) =
+        PATH_EXPORT + "exec iproxy $localPort:$devicePort -u ${ShellQuote.single(udid)}"
 }

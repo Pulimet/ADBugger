@@ -61,4 +61,41 @@ object DevicectlCommands {
     /** Gathers a sysdiagnose into [destination]. It takes several minutes. */
     fun sysdiagnose(udid: String, destination: String) =
         "xcrun devicectl device sysdiagnose --device ${dev(udid)} --destination ${ShellQuote.single(destination)}"
+
+    // Device controls
+
+    fun appearance(udid: String, dark: Boolean) =
+        "xcrun devicectl device settings appearance --device ${dev(udid)} --mode ${if (dark) "dark" else "light"}"
+
+    fun textSize(udid: String, size: String) =
+        "xcrun devicectl device settings appearance --device ${dev(udid)} --larger-accessibility-sizes on " +
+            "--text-size ${ShellQuote.single(size)}"
+
+    fun increaseContrast(udid: String, enabled: Boolean) =
+        "xcrun devicectl device settings appearance --device ${dev(udid)} --increase-contrast ${if (enabled) "on" else "off"}"
+
+    /** [orientation] is portrait, portraitUpsideDown, landscapeLeft or landscapeRight. */
+    fun orientation(udid: String, orientation: String) =
+        "xcrun devicectl device orientation set --device ${dev(udid)} ${ShellQuote.single(orientation)}"
+
+    fun volume(udid: String, percent: Int) =
+        "xcrun devicectl device settings audio --device ${dev(udid)} --volume ${percent.coerceIn(0, 100)}"
+
+    fun locationSet(udid: String, lat: Double, lon: Double) =
+        "xcrun devicectl device simulate location coordinate --device ${dev(udid)} --latitude $lat --longitude $lon"
+
+    fun locationRoute(udid: String, speed: Int, waypoints: List<Pair<Double, Double>>) =
+        "xcrun devicectl device simulate location route --device ${dev(udid)} --mode interval --interval 1 --speed $speed " +
+            "--waypoints " + ShellQuote.single(waypoints.joinToString(" ") { "${it.first},${it.second}" })
+
+    fun locationClear(udid: String) = "xcrun devicectl device simulate location clear --device ${dev(udid)}"
+
+    fun biometrics(udid: String, success: Boolean) =
+        "xcrun devicectl device simulate biometrics --device ${dev(udid)} ${if (success) "--success" else "--failure"}"
+
+    /** Copies one local file or folder into [destination] inside the app data container. */
+    fun copyTo(udid: String, bundleId: String, source: String, destination: String) =
+        "xcrun devicectl device copy to --device ${dev(udid)} --domain-type appDataContainer " +
+            "--domain-identifier ${ShellQuote.single(bundleId)} --source ${ShellQuote.single(source)} " +
+            "--destination ${ShellQuote.single(destination)}"
 }

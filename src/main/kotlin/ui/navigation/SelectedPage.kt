@@ -13,6 +13,9 @@ import androidx.compose.ui.Modifier
 import model.Platform
 import org.koin.compose.koinInject
 import ui.sections.ios.IosAppsPage
+import ui.sections.ios.IosDeviceControlsPage
+import ui.sections.ios.IosFilesPage
+import ui.sections.ios.IosPortsPage
 import ui.sections.ios.IosInputPage
 import ui.sections.ios.IosLogsPage
 import ui.sections.ios.IosPerformancePage
@@ -63,14 +66,14 @@ fun SelectedPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) 
             MenuItemId.PACKAGES -> if (isIos) IosAppsPage(pageModifier) else PackagesPage(pageModifier)
             MenuItemId.PERMISSIONS -> if (isIos) IosPermissionsPage(pageModifier) else PermissionsPage(pageModifier)
             MenuItemId.KEYBOARD -> if (isIos) IosInputPage(pageModifier) else InputPage(pageModifier)
-            MenuItemId.PORTS -> PortsPage(pageModifier)
+            MenuItemId.PORTS -> if (isIos) IosPortsPage(pageModifier) else PortsPage(pageModifier)
             MenuItemId.LOGS -> if (isIos) IosLogsPage(pageModifier) else LogsPage(pageModifier)
             MenuItemId.PROPS -> if (isIos) IosPropsPage(pageModifier) else DevicePropsPage(pageModifier)
-            MenuItemId.DEVICE_CONTROLS -> DeviceControlsPage(pageModifier)
+            MenuItemId.DEVICE_CONTROLS -> if (isIos) IosDeviceControlsPage(pageModifier) else DeviceControlsPage(pageModifier)
             MenuItemId.MACROS -> MacrosPage(pageModifier)
             MenuItemId.CUSTOM_BUTTONS -> CustomButtonsPage(pageModifier)
             MenuItemId.GALLERY -> GalleryPage(pageModifier)
-            MenuItemId.FILES -> FilesPage(pageModifier)
+            MenuItemId.FILES -> if (isIos) IosFilesPage(pageModifier) else FilesPage(pageModifier)
             MenuItemId.PERFORMANCE -> if (isIos) IosPerformancePage(pageModifier) else PerformancePage(pageModifier)
             MenuItemId.SHELL -> ShellPage(pageModifier)
             MenuItemId.SETTINGS -> SettingsPage(pageModifier)
