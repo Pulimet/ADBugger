@@ -92,6 +92,8 @@ fun SectionCard(
             }
             Row(verticalAlignment = Alignment.CenterVertically, content = trailing)
         }
+        // Floating field labels sit above their box and would otherwise touch the description
+        Spacer(Modifier.height(8.dp))
         content()
     }
 }

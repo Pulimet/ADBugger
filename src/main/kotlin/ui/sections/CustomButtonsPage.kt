@@ -43,6 +43,7 @@ import compose.icons.tablericons.Window
 import compose.icons.tablericons.X
 import model.CustomButton
 import model.CustomButtonType
+import model.Platform
 import model.Shortcut
 import org.koin.compose.koinInject
 import store.AppStore
@@ -66,12 +67,13 @@ private val CustomButtonType.icon
         CustomButtonType.TERMINAL -> TablerIcons.Window
     }
 
-private val CustomButtonType.explanation
-    get() = when (this) {
+private fun CustomButtonType.explanation(platform: Platform) =
+    when (this) {
         CustomButtonType.ADB_SHELL ->
             "Runs on the selected devices as \"adb shell <command>\". Example: getprop ro.product.model"
         CustomButtonType.LOCAL_SHELL ->
-            "Runs on this computer and waits for it to finish. Example: adb devices -l"
+            "Runs on this computer and waits for it to finish. Example: " +
+                if (platform == Platform.IOS) "xcrun simctl list devices" else "adb devices -l"
         CustomButtonType.IOS_COMMAND ->
             "Runs on this computer for each selected iOS target. \${udid} is the target and \${bundle} the selected app. " +
                 "Example: xcrun simctl openurl \${udid} https://example.com"
@@ -126,7 +128,7 @@ fun CustomButtonsPage(modifier: Modifier = Modifier, model: AppStore = koinInjec
                         onSelect = { type = types[it] },
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    HelpText(type.explanation)
+                    HelpText(type.explanation(platform))
                     TextFieldX(
                         modifier = Modifier.fillMaxWidth(),
                         value = command,

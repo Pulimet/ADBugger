@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
@@ -54,7 +55,7 @@ fun IosDeviceControlsPage(modifier: Modifier = Modifier) {
     CardX(modifier = modifier) {
         Column(modifier = Modifier.padding(Dimensions.cardPadding)) {
             Tabs(listOf("Display", "Location", "System", "Extras", "Settings"), saveSelectedTabKey = "iosControlsTab") {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
                     when (it) {
                         0 -> DisplayTab()
                         1 -> LocationTab()
@@ -99,7 +100,7 @@ private fun LocationTab(model: AppStore = koinInject()) {
     val latV = MockLocations.parseLat(lat.text)
     val lonV = MockLocations.parseLon(lon.text)
     SectionCard("Location", icon = TablerIcons.MapPin, description = "Sets a fixed location on simulators and real devices.") {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.Bottom) {
             TextFieldX(lat, { lat = it }, Modifier.width(140.dp), label = "Latitude", isError = lat.text.isNotEmpty() && latV == null)
             TextFieldX(lon, { lon = it }, Modifier.width(140.dp), label = "Longitude", isError = lon.text.isNotEmpty() && lonV == null)
             ActionButton("Set", TablerIcons.MapPin, { c.setLocation(latV!!, lonV!!) }, enabled = latV != null && lonV != null, primary = true)
@@ -137,20 +138,20 @@ private fun SystemTab(model: AppStore = koinInject()) {
         if (model.state.ios.controlsNote.isNotEmpty()) HelpText(model.state.ios.controlsNote)
     }
     SectionCard("Volume", icon = TablerIcons.Settings, description = "Real devices only. 0 to 100.") {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.Bottom) {
             TextFieldX(volume, { volume = it }, Modifier.width(100.dp), label = "Volume")
             ActionButton("Set", TablerIcons.Send, { c.setVolume(volume.text.trim().toIntOrNull() ?: 50) }, primary = true)
         }
     }
     SectionCard("Locale", icon = TablerIcons.Settings, description = "Simulators only. Restart the simulator afterwards.") {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.Bottom) {
             TextFieldX(locale, { locale = it }, Modifier.width(140.dp), label = "Locale")
             Dropdown(IosLocales.presets, { locale = TextFieldValue(it) }, title = "Preset", minWidth = 120.dp)
             ActionButton("Apply", TablerIcons.Send, { c.setLocale(locale.text.trim()) }, primary = true)
         }
     }
     SectionCard("Status bar", icon = TablerIcons.Settings, description = "Simulators only. Useful for clean screenshots.") {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.Bottom) {
             TextFieldX(time, { time = it; bar = bar.copy(time = it.text) }, Modifier.width(100.dp), label = "Time")
             Dropdown(IosStatusBar.batteryStates, { bar = bar.copy(batteryState = it) }, title = "Battery", initialSelection = bar.batteryState)
             Dropdown((0..3).map { "$it" }, { bar = bar.copy(wifiBars = it.toInt()) }, title = "Wi-Fi bars", initialSelection = "${bar.wifiBars}")
@@ -207,7 +208,7 @@ private fun SettingsTab(model: AppStore = koinInject()) {
     val ios = model.state.ios
     var domain by remember { mutableStateOf(TextFieldValue(ios.settingsDomain)) }
     SectionCard("Settings browser", icon = TablerIcons.Settings, description = "Reads a preference domain of a booted simulator. Read only.") {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.Bottom) {
             TextFieldX(domain, { domain = it }, Modifier.width(300.dp), label = "Domain")
             ActionButton("Read", TablerIcons.Refresh, { model.iosControls?.readSettings(domain.text.trim()) }, primary = true)
         }

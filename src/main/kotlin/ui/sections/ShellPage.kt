@@ -254,7 +254,9 @@ fun ShellPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
             }
         }
         HelpText(
-            "Computer mode runs on this computer, Device mode runs adb shell on the selected targets (simctl spawn on a simulator in iOS mode, real devices have no shell). Enter runs, Up and Down walk the history, " +
+            (if (isIos) "Computer mode runs on this computer, Device mode runs simctl spawn on the selected simulators (real devices have no shell). "
+            else "Computer mode runs on this computer, Device mode runs adb shell on the selected targets. ") +
+                    "Enter runs, Up and Down walk the history, " +
                     "Ctrl+C stops the running command, Ctrl+L or clear clears the screen."
         )
     }
