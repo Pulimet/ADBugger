@@ -323,7 +323,9 @@ interface IosAppOps : IosSimulatorOps {
                 runCatching { File(container).copyRecursively(dir, overwrite = true) }
                     .onFailure { log("Pull failed: ${it.message}") }
             } else {
-                runLogged(terminal, "Pull", DevicectlCommands.copyFrom(t.udid, bundle, "Documents", dir.absolutePath))
+                // devicectl copies the contents of a folder, so the folder name is added to match the simulator layout
+                val documents = File(dir, "Documents").also { it.mkdirs() }
+                runLogged(terminal, "Pull", DevicectlCommands.copyFrom(t.udid, bundle, "Documents", documents.absolutePath))
             }
             log("Pulled app data to ${dir.absolutePath}")
             folderOpener(dir)

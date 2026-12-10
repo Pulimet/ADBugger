@@ -225,18 +225,21 @@ interface IosInputOps : IosAppOps {
         return true
     }
 
+    /** A real device uses devicectl first (WebDriverAgent cannot read the pasteboard on recent iOS versions) and WebDriverAgent as the fallback. */
     fun iosCopyToDevice(text: String) {
         val terminal = iosTerminal ?: return
         val target = infoIosTarget ?: return log("Connect or boot an iOS target first")
         val client = iosWda?.client(target.udid)
-        if (!target.isSimulator && client != null) {
-            return runInput("Copy", null) { c, _ -> c.setPasteboard(text) }
-        }
         launch {
             val command = if (target.isSimulator) SimctlCommands.pasteboardCopy(target.udid, text)
             else DevicectlCommands.pasteboardCopy(target.udid, text)
             val result = terminal.run(command, IosTerminal.ACTION_TIMEOUT_SECONDS)
-            if (!result.isSuccess) log("Copy to ${target.name} failed: ${result.lines.lastOrNull().orEmpty()}")
+            if (result.isSuccess) return@launch
+            if (!target.isSimulator && client != null) {
+                runCatching { client.setPasteboard(text) }.onFailure { log("Copy to ${target.name} failed: ${it.message}") }
+            } else {
+                log("Copy to ${target.name} failed: ${result.lines.lastOrNull().orEmpty()}")
+            }
         }
     }
 
@@ -244,20 +247,16 @@ interface IosInputOps : IosAppOps {
         val terminal = iosTerminal ?: return
         val target = infoIosTarget ?: return log("Connect or boot an iOS target first")
         val client = iosWda?.client(target.udid)
-        if (!target.isSimulator && client != null) {
-            launch {
-                val text = try { client.getPasteboard() } catch (e: Exception) { return@launch log("Read from ${target.name} failed: ${e.message}") }
-                updateIos { copy(deviceClipboard = text) }
-                runCatching { Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null) }
-            }
-            return
-        }
         launch {
             val command = if (target.isSimulator) SimctlCommands.pasteboardPaste(target.udid)
             else DevicectlCommands.pasteboardPaste(target.udid)
             val result = terminal.run(command, IosTerminal.ACTION_TIMEOUT_SECONDS)
-            if (!result.isSuccess) return@launch log("Read from ${target.name} failed: ${result.lines.lastOrNull().orEmpty()}")
-            val text = result.output.joinToString("\n").trimEnd('\n')
+            val text = when {
+                result.isSuccess -> result.output.joinToString("\n").trimEnd('\n')
+                !target.isSimulator && client != null ->
+                    try { client.getPasteboard() } catch (e: Exception) { return@launch log("Read from ${target.name} failed: ${e.message}") }
+                else -> return@launch log("Read from ${target.name} failed: ${result.lines.lastOrNull().orEmpty()}")
+            }
             updateIos { copy(deviceClipboard = text) }
             runCatching { Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null) }
         }

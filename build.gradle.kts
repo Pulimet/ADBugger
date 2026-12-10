@@ -52,7 +52,7 @@ dependencies {
 }
 
 tasks.test {
-    useJUnitPlatform { excludeTags("ios-e2e") }
+    useJUnitPlatform { excludeTags("ios-e2e", "ios-e2e-device") }
     // Keeps tests away from the real user preferences
     systemProperty("java.util.prefs.PreferencesFactory", "testsupport.InMemoryPreferencesFactory")
     filter { excludeTestsMatching("docs.*") }
@@ -81,6 +81,21 @@ tasks.register<Test>("iosE2eTest") {
     systemProperty("java.util.prefs.PreferencesFactory", "testsupport.InMemoryPreferencesFactory")
     systemProperty("ios.e2e.out", layout.buildDirectory.dir("ios-e2e").get().asFile.path)
     // Rows run in order and share one simulator
+    maxParallelForks = 1
+    outputs.upToDateWhen { false }
+    testLogging { showStandardStreams = true; events("passed", "skipped", "failed") }
+}
+
+// Real device end-to-end tests: IOS_E2E_DEVICE_UDID=<udid> IOS_E2E_FIXTURE_BUNDLE=<bundle> ./gradlew iosE2eDeviceTest
+// Setup: testing/ios-fixture/device-setup.sh <udid> <team-id> (device unlocked, trusted, tunneld running on iOS 17+)
+tasks.register<Test>("iosE2eDeviceTest") {
+    group = "verification"
+    description = "Runs the ios-e2e-device tests against a real connected iPhone. Skips without IOS_E2E_DEVICE_UDID"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags("ios-e2e-device") }
+    systemProperty("java.util.prefs.PreferencesFactory", "testsupport.InMemoryPreferencesFactory")
+    systemProperty("ios.e2e.out", layout.buildDirectory.dir("ios-e2e").get().asFile.path)
     maxParallelForks = 1
     outputs.upToDateWhen { false }
     testLogging { showStandardStreams = true; events("passed", "skipped", "failed") }

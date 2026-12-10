@@ -1,0 +1,27 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+		A1 = {isa = PBXBuildFile; fileRef = A2;};
+		A2 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FixtureApp.swift; sourceTree = "<group>";};
+		A3 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ADBFixture.app; sourceTree = BUILT_PRODUCTS_DIR;};
+		A4 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>";};
+		A5 = {isa = PBXGroup; children = (A2, A4, A6,); sourceTree = "<group>";};
+		A6 = {isa = PBXGroup; children = (A3,); name = Products; sourceTree = "<group>";};
+		A7 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A1,); runOnlyForDeploymentPostprocessing = 0;};
+		A8 = {isa = PBXNativeTarget; buildConfigurationList = B1; buildPhases = (A7,); buildRules = (); dependencies = (); name = ADBFixture; productName = ADBFixture; productReference = A3; productType = "com.apple.product-type.application";};
+		A9 = {isa = PBXProject; attributes = {LastUpgradeCheck = 2700;}; buildConfigurationList = B2; compatibilityVersion = "Xcode 14.0"; mainGroup = A5; productRefGroup = A6; projectDirPath = ""; projectRoot = ""; targets = (A8,);};
+		B1 = {isa = XCConfigurationList; buildConfigurations = (C1,); defaultConfigurationName = Debug;};
+		B2 = {isa = XCConfigurationList; buildConfigurations = (C2,); defaultConfigurationName = Debug;};
+		C1 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {
+			SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; TARGETED_DEVICE_FAMILY = 1;
+			INFOPLIST_FILE = Info.plist; PRODUCT_BUNDLE_IDENTIFIER = "__BUNDLE_ID__"; PRODUCT_NAME = ADBFixture;
+			EXECUTABLE_NAME = Fixture; CODE_SIGN_STYLE = Automatic; DEVELOPMENT_TEAM = "__TEAM__"; SWIFT_VERSION = 5.0;
+			GENERATE_INFOPLIST_FILE = NO;
+		};};
+		C2 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {};};
+	};
+	rootObject = A9;
+}

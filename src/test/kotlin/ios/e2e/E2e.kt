@@ -106,6 +106,17 @@ object E2e {
         assumeTrue(sh("xcrun simctl list devices booted | grep -q $udid").first == 0, "iOS E2E skipped: \"$E2E_SIM_NAME\" is not booted")
     }
 
+    /** Real device mode: set IOS_E2E_DEVICE_UDID and IOS_E2E_FIXTURE_BUNDLE (the dev-signed fixture bundle id). */
+    val deviceUdid: String? = System.getenv("IOS_E2E_DEVICE_UDID")?.takeIf { it.isNotBlank() }
+    val deviceBundle: String = System.getenv("IOS_E2E_FIXTURE_BUNDLE")?.takeIf { it.isNotBlank() } ?: FIXTURE_BUNDLE
+    private var reportTarget = "simulator"
+
+    fun requireDevice() {
+        assumeTrue(isMac, "iOS device E2E skipped: needs macOS")
+        assumeTrue(deviceUdid != null, "iOS device E2E skipped: set IOS_E2E_DEVICE_UDID (see testing/ios-fixture/device-setup.sh)")
+        reportTarget = "device"
+    }
+
     fun requireAxe() = assumeTrue(hasAxe, "iOS E2E skipped: AXe CLI not found (brew install cameroncooke/axe/axe)")
 
     val store: AppStore by lazy {
@@ -298,13 +309,13 @@ object E2e {
         )
         val root = JsonObject(
             mapOf(
-                "target" to JsonPrimitive("simulator"),
-                "runtime" to JsonPrimitive(runtimeName),
+                "target" to JsonPrimitive(reportTarget),
+                "runtime" to JsonPrimitive(if (reportTarget == "device") sh("ideviceinfo -u $deviceUdid -k ProductVersion").second else runtimeName),
                 "passed" to JsonPrimitive(results.count { it.passed }),
                 "failed" to JsonPrimitive(results.count { !it.passed }),
                 "results" to rows,
             ),
         )
-        File(outDir, "simulator.json").writeText(json.encodeToString(JsonElement.serializer(), root))
+        File(outDir, "$reportTarget.json").writeText(json.encodeToString(JsonElement.serializer(), root))
     }
 }

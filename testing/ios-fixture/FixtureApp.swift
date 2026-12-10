@@ -1,4 +1,5 @@
 import SwiftUI
+import os
 import SQLite3
 import CoreLocation
 import AVFoundation
@@ -7,7 +8,11 @@ import Contacts
 import UserNotifications
 
 // Every action writes one "FIXTURE: ..." line to the unified log (NSLog) so tests can assert on it.
-func flog(_ message: String) { NSLog("FIXTURE: %@", message) }
+let fixtureLogger = Logger(subsystem: "adbugger.fixture", category: "e2e")
+func flog(_ message: String) {
+    NSLog("FIXTURE: %@", message)
+    fixtureLogger.notice("FIXTURE: \(message, privacy: .public)")
+}
 
 let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
 
