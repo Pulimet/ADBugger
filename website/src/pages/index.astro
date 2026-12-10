@@ -4,7 +4,7 @@ import Shot from '../components/Shot.astro';
 import Icon from '../components/Icon.astro';
 import { highlights, audiences, tour, allShots, commands, shortcuts, releases, repo } from '../data/content';
 
-const pageCount = tour.reduce((n, g) => n + g.pages.length, 0) + 2;
+const pageCount = tour.filter((g) => g.id !== 'ios').reduce((n, g) => n + g.pages.length, 0) + 2;
 const stats = [
   { value: `${pageCount}`, label: 'focused pages' },
   { value: '3', label: 'desktop platforms' },
@@ -24,7 +24,7 @@ const marquee = ['adb', 'logcat', 'scrcpy', 'emulator', 'avdmanager', 'sdkmanage
     </div>
     <div class="container hero-inner">
       <div class="hero-copy">
-        <span class="eyebrow reveal"><Icon name="spark" size={15} />Desktop app for Android debugging</span>
+        <span class="eyebrow reveal"><Icon name="spark" size={15} />Desktop app for Android and iOS debugging</span>
         <h1 class="reveal" style="--d:80ms">
           Every <span class="gradient-text">adb</span> command.<br />One beautiful window.
         </h1>
@@ -243,7 +243,7 @@ const marquee = ['adb', 'logcat', 'scrcpy', 'emulator', 'avdmanager', 'sdkmanage
         <li class="card reveal" data-glow>
           <span class="num">1</span>
           <h3>Install the tools</h3>
-          <p>You need a JDK and the Android SDK platform-tools (<code>adb</code>). Optional: the emulator, and <code>scrcpy</code> for screen mirroring.</p>
+          <p>You need a JDK and the Android SDK platform-tools (<code>adb</code>). Optional: the emulator, and <code>scrcpy</code> for screen mirroring. iOS mode needs a Mac with Xcode.</p>
         </li>
         <li class="card reveal" data-glow style="--d:90ms">
           <span class="num">2</span>

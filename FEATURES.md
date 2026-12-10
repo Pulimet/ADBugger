@@ -89,11 +89,30 @@ Tabs: **Device Packages**, **Favorites**, **Launcher**, **Deep Links**, **Intent
 - Copy a macro as a one-line shell command (`adb -s <serial> shell ...; sleep ...`) that supports every step type for the selected targets, or for every connected device when none is selected. Commands run on several devices in parallel.
 - Export macros (checked ones or all) to a text file and import them back.
 
-### iOS automation (macOS, iOS mode)
+### iOS mode (macOS only)
+A segmented `Android | iOS` switch at the top left of the window (macOS only) reuses the same pages, store and terminal. Pages without iOS support are hidden in iOS mode, and actions a target kind cannot do are disabled with a "Simulator only" or "Needs WDA" tooltip. Base tools come from Xcode (`xcrun simctl`, `xcrun devicectl`). Optional tools are detected in Settings and never bundled: AXe (simulator input), libimobiledevice and pymobiledevice3 (real device extras), and WebDriverAgent (real device input). Every command is echoed to the ADB Logs page.
+- Simulators page (in place of Emulators): list by runtime, boot, shut down, erase, clone, delete, create from a device type and runtime, and download an iOS runtime.
+- Devices: booted simulators and connected iPhones (USB or Wi-Fi) with a device info card. Select one, several or all, and save profiles.
+- Apps (in place of Packages): list, search, favorites, app info, launch, terminate, uninstall, install `.app` or `.ipa`, open URLs and universal links, and read the app data container (full on simulators, partial on devices).
+- Permissions and privacy: grant, revoke and reset by service (simulators only).
+- Remote input: text, hardware buttons, clipboard, tap and swipe pad, and touch pad. Simulators use AXe, real devices use WebDriverAgent.
+- Screenshots, screen recording and mirror: gallery with annotations for both target kinds, recording and live mirror on simulators, and an interactive WebDriverAgent mirror on devices.
+- Logs: live log stream with filters, a crash detector, and a diagnostics bundle.
+- Performance: CPU, memory and frame charts with CSV export.
+- Files: browse and transfer files in app containers and media.
+- Device controls: appearance, orientation, content size, increased contrast, location, network conditions, status bar battery, locale, volume and a settings browser, plus iOS-only extras.
 - Shell page: Device mode runs commands inside the selected simulators with `xcrun simctl spawn` (real devices have no shell).
 - Custom buttons: the "iOS command" type runs on this computer per selected target, with `${udid}` and `${bundle}` (the selected app) as variables. Seeded with samples (open URL, push notification, screenshot). Android only types are hidden in iOS mode.
 - Macros are per platform (saved with an `@platform IOS` line). iOS steps: simulator shell, open URL, launch and stop app, screenshot, wait and check UI or log, plus tap, swipe and keys through AXe on simulators. Steps that need a simulator are skipped on real devices. Recording captures the iOS input page (keys, text, taps, swipes). "Copy as command" emits `xcrun simctl` and `axe` one-liners.
 - Shortcuts, the palette and the tray hide Android only actions in iOS mode.
+
+#### WebDriverAgent setup (optional, real device input)
+WebDriverAgent (WDA, `appium/WebDriverAgent`, BSD license) is an XCTest runner that exposes tap, swipe, text, buttons, alerts, clipboard, UI tree and a screen stream on a real iPhone. Without it every other feature keeps working.
+1. Install Xcode, plus `libimobiledevice` (for `iproxy`) with Homebrew. On iOS 17 and later also install `pymobiledevice3` and start its tunnel when Settings asks for it.
+2. On the iPhone: turn on Developer Mode, trust the developer certificate, turn on Settings > Developer > Enable UI Automation, and keep the device unlocked for the first build.
+3. In Settings > iOS > WebDriverAgent, choose your Team ID (listed from your code signing identities), set a bundle id prefix, and press Build. The pinned WDA tag is cloned to `~/.adbugger/wda/<tag>` and built with `xcodebuild build-for-testing`.
+4. Start WDA from the device card. The status bar shows "WDA: Ready" once the runner answers on forwarded ports 8100 (control) and 9100 (screen).
+5. A free Apple ID signature expires every 7 days (the card warns before it does and rebuilds in one click). A paid Developer Program account lasts one year.
 
 ### Ports
 - `adb reverse` (device port to machine port) and `adb forward` (machine port to device port): add, list, clear all. Presets such as 8081 and 9090.

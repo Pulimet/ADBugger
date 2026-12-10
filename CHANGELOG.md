@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0 (2026-12-10)
+
+- iOS mode (macOS only): a segmented `Android | iOS` switch at the top left reuses the same pages for Xcode simulators and real iPhones. Pages: Devices, Simulators (boot, shut down, erase, clone, create, runtime download), Apps (launch, install, uninstall, deep links, app data), Permissions, Remote input, Device info, Device controls, Shell, Macros, Custom buttons, Logs with crash detector, Performance, Screenshots, Files, Ports and Settings. Pages without iOS support are hidden, and unsupported actions are disabled with a tooltip.
+- Optional tools are detected in Settings and never bundled: AXe (simulator input), libimobiledevice, pymobiledevice3 and WebDriverAgent (real device input, signed with your Apple ID).
+- Macros and deep links are stored per platform.
+- Docs: iOS section in FEATURES.md with a WebDriverAgent setup guide, and iOS screenshots on the website.
+
 ## 1.2.4 (2026-12-06)
 
 - Fix: the app reported version 1.2.2 and kept offering an update, because the in-app version was not bumped in 1.2.3. A test now checks it matches the packaging version.

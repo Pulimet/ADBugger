@@ -21,6 +21,11 @@ import model.FileEntry
 import model.FileListing
 import model.MacroStepType
 import model.Package
+import model.Platform
+import model.ios.IosApp
+import model.ios.IosConnection
+import model.ios.IosTarget
+import model.ios.IosTargetKind
 import model.PerfSample
 import model.TargetInfo
 import org.jetbrains.skia.EncodedImageFormat
@@ -33,6 +38,7 @@ import store.AppStore
 import terminal.Terminal
 import ui.CommandPalette
 import ui.Content
+import ui.navigation.sidebar.IosPages
 import ui.navigation.sidebar.MenuItemId
 import ui.navigation.sidebar.SideBar
 import ui.navigation.topbar.TopBar
@@ -88,6 +94,12 @@ class DocsScreenshotGenerator {
 
                 MenuItemId.entries.forEach { page -> save(render(store, page), File(dir, "${slug(page)}.webp")) }
                 save(render(store, MenuItemId.PACKAGES, palette = true), File(dir, "palette.webp"))
+
+                setState(store, store.state.copy(platform = Platform.IOS))
+                IOS_PAGES.filter { it in IosPages.enabled }.forEach { page ->
+                    save(render(store, page), File(dir, "ios-${slug(page)}.webp"))
+                }
+                setState(store, store.state.copy(platform = Platform.ANDROID))
             }
         } finally {
             MyColors.isLight = false
@@ -172,6 +184,8 @@ class DocsScreenshotGenerator {
         store.addMacroStep(MacroStepType.RUN_MACRO, "Scroll feed")
         store.addMacroStep(MacroStepType.ASSERT_LOG_ABSENT, "FATAL EXCEPTION")
         store.addMacroStep(MacroStepType.SCREENSHOT, "feed")
+
+        seedIos(store)
 
         val packages = listOf(
             "com.example.app", "com.example.app.debug", "com.example.notes", "com.example.weather",
@@ -268,6 +282,45 @@ class DocsScreenshotGenerator {
         )
     }
 
+    private fun seedIos(store: AppStore) {
+        val sim = IosTarget(
+            "00000000-0000-0000-0000-000000000001", "iPhone 16 Pro", IosTargetKind.SIMULATOR, "Booted",
+            "iOS 18.0", runtime = "com.apple.CoreSimulator.SimRuntime.iOS-18-0",
+        )
+        val sim2 = IosTarget(
+            "00000000-0000-0000-0000-000000000003", "iPad Air", IosTargetKind.SIMULATOR, "Shutdown",
+            "iOS 18.0", runtime = "com.apple.CoreSimulator.SimRuntime.iOS-18-0",
+        )
+        val device = IosTarget(
+            "00000000-0000-0000-0000-000000000002", "Example iPhone", IosTargetKind.DEVICE, "connected",
+            "iOS 18.0", "iPhone15,2", IosConnection.USB,
+        )
+        val apps = listOf("com.example.app", "com.example.notes", "com.example.shop", "com.example.weather")
+            .map { IosApp(it, it.substringAfterLast('.'), "1.0", "1") }
+        val logs = listOf(
+            "2026-12-01 10:15:01.123 Example[4812:1] Loading feed page=1",
+            "2026-12-01 10:15:01.480 Example[4812:1] GET https://api.example.com/v1/feed 200 (184ms)",
+            "2026-12-01 10:15:02.456 Example[4812:1] Login succeeded for user=demo",
+            "2026-12-01 10:15:03.012 Example[4812:1] Image cache is 92% full, trimming",
+            "2026-12-01 10:15:04.907 Example[4812:1] Retrying request attempt=2",
+        )
+        setState(
+            store,
+            store.state.copy(
+                ios = store.state.ios.copy(
+                    targets = listOf(sim, device),
+                    simulators = listOf(sim, sim2),
+                    selected = listOf(sim.udid),
+                    apps = apps,
+                    selectedApp = "com.example.app",
+                    favoriteApps = listOf("com.example.app"),
+                    perfSamples = perfSamples(),
+                    logs = logs,
+                ),
+            )
+        )
+    }
+
     private fun perfSamples(): List<PerfSample> = (0 until 60).map { i ->
         val t = i.toDouble()
         PerfSample(
@@ -308,6 +361,11 @@ class DocsScreenshotGenerator {
     }
 
     private companion object {
+        val IOS_PAGES = listOf(
+            MenuItemId.DEVICES, MenuItemId.EMULATORS, MenuItemId.PACKAGES, MenuItemId.PERMISSIONS,
+            MenuItemId.KEYBOARD, MenuItemId.LOGS, MenuItemId.PERFORMANCE, MenuItemId.DEVICE_CONTROLS,
+            MenuItemId.SETTINGS,
+        )
         const val WIDTH = 1280
         const val HEIGHT = 920
         const val FRAMES = 40

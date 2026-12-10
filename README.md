@@ -1,4 +1,4 @@
-[![Stable version](https://img.shields.io/badge/Stable_Version-1.2.4-blue)](https://github.com/Pulimet/ADBugger/releases/latest)
+[![Stable version](https://img.shields.io/badge/Stable_Version-1.3.0-blue)](https://github.com/Pulimet/ADBugger/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-brightgreen.svg)](https://github.com/Pulimet/ADBugger/blob/master/LICENSE)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-green.svg)](https://kotlinlang.org/docs/releases.html)
 [![Compose](https://img.shields.io/badge/Compose-1.12.2-green.svg)](https://github.com/JetBrains/compose-multiplatform/releases/latest)
@@ -9,12 +9,13 @@
 
 ![ADBugger](docs/screenshots/packages.png)
 
-ADBugger is a desktop tool for debugging and QA of Android devices and emulators. It simplifies testing, debugging, and performance analysis, offering device management, automated testing, log analysis, and remote control capabilities to ensure smooth app performance across different setups.
+ADBugger is a desktop tool for debugging and QA of Android devices and emulators, and on macOS of iOS simulators and iPhones. It simplifies testing, debugging, and performance analysis, offering device management, automated testing, log analysis, and remote control capabilities to ensure smooth app performance across different setups.
 
 **Documentation website:** https://pulimet.github.io/ADBugger/ (feature tour and screenshots of every page in dark and light mode).
 
 *Core Functionality*
 
+- **iOS mode (macOS):** Switch the segmented `Android | iOS` control to manage Xcode simulators and real iPhones with the same pages: apps, permissions, remote input, logs, performance, files, device controls, shell, macros and custom buttons. Uses `xcrun simctl` and `devicectl`; optional AXe, libimobiledevice, pymobiledevice3 and WebDriverAgent add input and extras (see [FEATURES.md](FEATURES.md)).
 - **Devices and Emulators:** List connected devices and emulators, select one, several or all, connect wirelessly (`tcpip`, `connect`, `pair`), save device profiles, and create, start and stop emulators. A device info card shows model, Android version, resolution, battery, storage and IP.
 - **Packages:** Install APKs, list installed apps, favorites, launch components, open deep links, build and send intents, manage permissions, disable, remove or restore apps, stop all background apps, and inspect a package's components.
 - **App Data:** Inspect SharedPreferences and databases of debuggable apps, pull databases, and back up or restore the data folder.
@@ -46,7 +47,7 @@ ADBugger is a desktop tool for debugging and QA of Android devices and emulators
 - Kotlin 2.4.21 (JVM) with Compose Multiplatform Desktop 1.12.2
 - Koin 4.2.2 for dependency injection
 - Gradle 9.9.3 (wrapper), packaged as DMG (macOS), MSI (Windows) and DEB (Linux)
-- Requires a JDK and the Android SDK platform-tools (`adb`) on the machine
+- Requires a JDK and the Android SDK platform-tools (`adb`) on the machine; iOS mode needs a Mac with Xcode
 
 **Documentation**
 

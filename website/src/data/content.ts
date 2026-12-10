@@ -9,6 +9,7 @@ export const highlights: Highlight[] = [
   { icon: 'pulse', title: 'Live performance charts', text: 'CPU, memory, janky frames, battery level and temperature, polled every 2 seconds and exportable to CSV.' },
   { icon: 'bug', title: 'Crash aware logcat', text: 'Stream with filters. FATAL EXCEPTION and ANR blocks are highlighted and copy as one stack trace.' },
   { icon: 'keyboard', title: 'Global shortcuts', text: 'Bind screenshots, recordings, macros and custom commands to system-wide hotkeys that work while other apps are focused.' },
+  { icon: 'devices', title: 'iOS mode on a Mac', text: 'Flip the Android | iOS switch to drive Simulators and real iPhones with the same pages, built on Xcode tools. Optional WebDriverAgent adds real device input.' },
   { icon: 'book', title: 'Learn the real commands', text: 'Every action echoes the exact adb command it ran, so the app doubles as an interactive adb reference.' },
 ];
 
@@ -95,6 +96,20 @@ export const tour: TourGroup[] = [
       { slug: 'performance', title: 'Performance', text: 'Live charts for the first selected device and package, the last 120 readings, one poll every 2 seconds.', bullets: ['Total and package CPU', 'Package memory (PSS)', 'Janky frame percent', 'Battery level and temperature, CSV export'] },
       { slug: 'gallery', title: 'Screenshots', text: 'Every screenshot lands in a gallery. Annotate with rectangles and arrows, then copy to the clipboard.', bullets: ['Newest first thumbnail grid', 'Draw, undo, clear and save a copy', 'Open the folder in one click'] },
       { slug: 'files', title: 'Files', text: 'Browse the device file system, or the private storage of a debuggable app through run-as.', bullets: ['Open folders, go up or type a path', 'Pull files or whole folders (only changed files), push and delete', 'Sandbox switch for app private data'] },
+    ],
+  },
+  {
+    id: 'ios', name: 'iOS (macOS)', blurb: 'The same workflow for Simulators and iPhones. Switch with the Android | iOS toggle at the top left.',
+    pages: [
+      { slug: 'ios-devices', title: 'iOS devices', text: 'Booted simulators and connected iPhones in one list, with profiles, a device info card and WebDriverAgent controls.', bullets: ['USB and Wi-Fi iPhones through devicectl', 'Select one, several or all targets', 'Start WebDriverAgent for real device input'] },
+      { slug: 'ios-emulators', title: 'Simulators', text: 'Manage Xcode simulators without opening Xcode.', bullets: ['Boot, shut down, erase, clone and delete', 'Create from any device type and runtime', 'Download an iOS runtime'] },
+      { slug: 'ios-packages', title: 'iOS apps', text: 'Find installed apps, launch with arguments and environment, and open universal links.', bullets: ['Launch, stop, restart, uninstall, install .app or .ipa', 'User, system and all filters with favorites', 'App data container browser'] },
+      { slug: 'ios-permissions', title: 'iOS permissions', text: 'Grant, revoke or reset privacy permissions per app on simulators.', bullets: ['Camera, photos, location, contacts and more', 'Reset one service or all of them'] },
+      { slug: 'ios-keyboard', title: 'iOS remote input', text: 'Type, press hardware buttons, tap and swipe. Simulators use AXe, real devices use WebDriverAgent.', bullets: ['Text, Home, Lock, Side and Siri', 'Clipboard copy and paste', 'Touch pad with capture and mirror'] },
+      { slug: 'ios-device-controls', title: 'iOS device controls', text: 'Change appearance, orientation, content size, location, network conditions and more.', bullets: ['Dark and light appearance', 'Status bar battery, locale and volume', 'Settings browser'] },
+      { slug: 'ios-logs', title: 'iOS logs', text: 'Live log stream with filters and a crash detector, plus a diagnostics bundle.', bullets: ['Filter by level, process and text', 'Save logs'] },
+      { slug: 'ios-performance', title: 'iOS performance', text: 'Live CPU, memory and frame charts for the selected app.', bullets: ['CSV export'] },
+      { slug: 'ios-settings', title: 'iOS tools and WebDriverAgent', text: 'Settings detect Xcode and the optional tools, and build WebDriverAgent signed with your Apple ID.', bullets: ['AXe, libimobiledevice, pymobiledevice3 detection with install hints', 'Team ID, bundle id prefix and tag', 'Free Apple ID signatures last 7 days'] },
     ],
   },
 ];
