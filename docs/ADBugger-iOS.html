@@ -109,6 +109,12 @@ td.file{font-size:12px;color:var(--muted);font-family:ui-monospace,Menlo,monospa
 .backtop{position:fixed;right:22px;bottom:22px;display:none}
 @media(max-width:700px){main{padding:18px 14px 60px}.hero{padding:22px}.hero h1{font-size:26px}}
 @media print{header.top,.chips,.bar,.backtop{display:none}.panel{display:block!important}.tablewrap{max-height:none}}
+.res.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.tl.wip{border-color:color-mix(in srgb,var(--qa) 55%,var(--line))}.tl.wip b{color:var(--qa)}
+.phase[data-st=wip] .st{color:var(--qa);border-color:color-mix(in srgb,var(--qa) 50%,var(--line))}.chip.wip::before{content:"\25D0 ";color:var(--qa)}
+.tt#uitbl td:nth-child(1){white-space:normal;font-family:inherit;font-size:13.5px}
+.res.fixed{background:color-mix(in srgb,var(--accent2) 16%,transparent);color:var(--accent2)}
+.tt#uitbl td:nth-child(3){white-space:nowrap}
 </style>
 </head>
 <body>
@@ -120,6 +126,7 @@ td.file{font-size:12px;color:var(--muted);font-family:ui-monospace,Menlo,monospa
     <button class="tab" data-t="matrix" role="tab">Feature matrix<span class="n">113</span></button>
     <button class="tab" data-t="sim" role="tab">Simulator tests<span class="n">91/91</span></button>
     <button class="tab" data-t="device" role="tab">Device tests<span class="n">21/21</span></button>
+    <button class="tab" data-t="ui" role="tab">UI validation<span class="n">phase 12</span></button>
   </nav>
   <div class="grow"></div>
   <button class="iconbtn" id="theme" title="Toggle light and dark theme">&#9680; Theme</button>
@@ -143,14 +150,14 @@ td.file{font-size:12px;color:var(--muted);font-family:ui-monospace,Menlo,monospa
   </div>
 
   <h2>Project status</h2>
-  <p>Phases 1 to 9 (development and audit) and phases 10 and 11 (Simulator and real device testing) are complete. Remaining: phase 12 (UI and UX validation of every iOS screen) and phase 13 (docs, website, release).</p>
+  <p>Phases 1 to 9 (development and audit) and phases 10 and 11 (Simulator and real device testing) are complete. In progress: phase 12 (UI and UX validation; the headless review of all 17 pages is done and the live-app check is pending). Remaining: phase 13 (docs, website, release).</p>
   <div class="timeline">
     <div class="tl done"><b>Phases 1-7</b>Foundation to automation</div>
     <div class="tl done"><b>Phase 8</b>WebDriverAgent input</div>
     <div class="tl done"><b>Phase 9</b>Audit: Simulator 89/90, Device 62/62, WDA 79/79</div>
     <div class="tl done"><b>Phase 10</b>Simulator E2E: 91 passed, 0 failed</div>
     <div class="tl done"><b>Phase 11</b>Real device E2E: 21 passed, 0 failed</div>
-    <div class="tl todo"><b>Phase 12</b>UI and UX validation in iOS mode</div>
+    <div class="tl wip"><b>Phase 12</b>UI validation: 17 pages rendered, 4 issues fixed, live check pending</div>
     <div class="tl todo"><b>Phase 13</b>Docs, website, release</div>
   </div>
 
@@ -584,7 +591,7 @@ td.file{font-size:12px;color:var(--muted);font-family:ui-monospace,Menlo,monospa
 </ul>
 </div></div>
 </div></section>
-<section class="phase qa" data-st="todo" id="phase-12"><div class="phase-h"><span class="badge">12</span>UI and UX validation in iOS mode (steps 43-44)<span class="tag">verification</span></div><div class="cards">
+<section class="phase qa" data-st="wip" id="phase-12"><div class="phase-h"><span class="badge">12</span>UI and UX validation in iOS mode (steps 43-44)<span class="tag">verification</span></div><div class="cards">
 <div class="card" id="step-43"><div class="card-h"><span class="num">43</span><span class="title">Launch the app and switch to iOS mode</span></div><div class="card-b"><ul>
 <li>Start the app (<code>./gradlew run</code>) with the E2E simulator booted and, when available, the real iPhone connected. Confirm it starts with no errors in the command log.</li>
 <li>Switch with the <code>Android | iOS</code> pill (also via the command palette action). Check the sliding indicator animation, that the mode persists after a restart, and that the pill collapses to icons when the sidebar is collapsed.</li>
@@ -712,6 +719,18 @@ td.file{font-size:12px;color:var(--muted);font-family:ui-monospace,Menlo,monospa
 <li>Log marker failures came from a stale fixture install and a wrong process filter name.</li></ul>
 <h3>Notes</h3><p>Free personal team: unique bundle ids, signing expires after 7 days. The alert row tries several permission buttons because decided permissions show no prompt.</p>
   </div>
+</section>
+<!-- UI VALIDATION -->
+<section class="panel" id="ui">
+  <div class="section-head"><h2 style="margin-top:8px">iOS UI and UX validation (phase 12)</h2></div>
+  <p class="foot" style="margin-top:0">Method: headless render (<code>IosPageRenderTest</code>) of all 17 iOS pages in dark and light theme, sidebar expanded and collapsed (68 renders, placeholder data), plus manual review of the PNGs. The live window needs a user check, because Computer Use cannot attach to the Compose app.</p>
+  <div class="sumcards">
+    <div class="card"><div class="kpi g" style="border:0;padding:0"><b>4</b><span>Issues found and fixed</span></div></div>
+    <div class="card"><div class="kpi g" style="border:0;padding:0"><b>2</b><span>Rows passed</span></div></div>
+    <div class="card"><div class="kpi q" style="border:0;padding:0"><b>1</b><span>Needs live check</span></div></div>
+  </div>
+<div class="tablewrap"><table class="tt" id="uitbl"><thead><tr><th>Page</th><th>Finding</th><th>Result</th></tr></thead><tbody><tr data-r="fixed"><td>Status bar (all pages)</td><td>Label read "Package" in iOS mode; now "App"</td><td><span class="res fixed">fixed</span></td></tr><tr data-r="fixed"><td>Shell</td><td>Hint mentioned adb shell in iOS mode; now iOS specific</td><td><span class="res fixed">fixed</span></td></tr><tr data-r="fixed"><td>Ports</td><td>Field labels overlapped the description; added top padding</td><td><span class="res fixed">fixed</span></td></tr><tr data-r="fixed"><td>Custom buttons</td><td>Local shell example was "adb devices -l" in iOS mode; now xcrun simctl</td><td><span class="res fixed">fixed</span></td></tr><tr data-r="pass"><td>Home, Devices, Simulators, Apps, Permissions, Device info, Remote input, Macros, Logs, Performance, Screenshots, Files, Settings</td><td>Layout, theme tokens, collapsed sidebar and copy OK</td><td><span class="res pass">pass</span></td></tr><tr data-r="warn"><td>Device controls</td><td>Tabs render empty headlessly because the iOS controls service is mocked; not verifiable here</td><td><span class="res warn">needs live check</span></td></tr><tr data-r="pass"><td>Android mode</td><td>Android pages untouched except the shared Custom buttons and Shell copy, which keep their Android text</td><td><span class="res pass">pass</span></td></tr></tbody></table></div>
+  <div class="note-box"><p>Not covered: dialogs, WDA and Inspector states, real-device disabled tooltips. Confirm in the live app.</p></div>
 </section>
 </main>
 
@@ -1025,7 +1044,7 @@ stats(); render();
 </script>
 <script>
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const names = ['overview', 'plan', 'matrix', 'sim', 'device'];
+const names = ['overview', 'plan', 'matrix', 'sim', 'device', 'ui'];
 function show(id) {
   if (!names.includes(id)) id = 'overview';
   $$('.panel').forEach(p => p.classList.toggle('on', p.id === id));
@@ -1057,7 +1076,7 @@ $$('.phase').forEach(p => {
   const h = $('.phase-h', p);
   const s = document.createElement('span');
   s.className = 'st';
-  s.textContent = p.dataset.st === 'done' ? 'Done' : 'Planned';
+  s.textContent = {done: 'Done', wip: 'In progress'}[p.dataset.st] || 'Planned';
   h.appendChild(s);
 });
 $('#chips').innerHTML = $$('.phase').map(p => {
