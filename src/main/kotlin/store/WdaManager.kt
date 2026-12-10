@@ -106,6 +106,8 @@ class WdaManager(
         val cfg = config()
         val project = WdaSetup.projectDir(cfg, root)
         if (!exists(project)) return fail(udid, "WebDriverAgent is not built. Build it in Settings first")
+        // An empty team would resolve to the simulator build, which cannot run on a device (xcodebuild code 65)
+        if (!target.isSimulator && cfg.teamId.isBlank()) return fail(udid, "Enter a Team ID in Settings and build WebDriverAgent for this device first")
         val derived = WdaCommands.derivedData(root, cfg.tag, if (target.isSimulator) "" else cfg.teamId)
         val ports = pickPorts(PORT_COUNT)
         if (ports.size < PORT_COUNT) return fail(udid, "No free local ports")
