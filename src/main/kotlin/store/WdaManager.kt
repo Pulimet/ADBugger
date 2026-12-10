@@ -62,14 +62,29 @@ class WdaManager(
     fun startRecording(udid: String, command: String, onEnd: (Int) -> Unit) {
         if (recordings.containsKey(udid)) return
         recordings[udid] = scope.launch {
-            val code = terminal.stream(command) { }
-            recordings.remove(udid)
-            onEnd(code)
+            var code = -1
+            try {
+                code = terminal.stream(command) { if (it.isNotBlank()) log("Recording: $it") }
+            } finally {
+                recordings.remove(udid)
+                onEnd(code)
+            }
         }
     }
 
-    fun stopRecording(udid: String) {
-        recordings.remove(udid)?.cancel()
+    /** Interrupts ffmpeg through [stopCommand] so the file is finished, then cancels the job if it is still running. */
+    fun stopRecording(udid: String, stopCommand: String? = null) {
+        val job = recordings[udid] ?: return
+        if (stopCommand == null) {
+            recordings.remove(udid)
+            job.cancel()
+            return
+        }
+        scope.launch {
+            terminal.run(stopCommand, IosTerminal.TOOL_TIMEOUT_SECONDS)
+            delay(RECORD_STOP_GRACE_MS)
+            if (job.isActive) job.cancel()
+        }
     }
 
     val isRecording get() = recordings.isNotEmpty()
@@ -180,6 +195,7 @@ class WdaManager(
     companion object {
         const val PORT_COUNT = 2
         const val READY_TIMEOUT_MS = 90_000L
+        const val RECORD_STOP_GRACE_MS = 10_000L
         const val HEALTH_MS = 5_000L
         const val POLL_MS = 500L
         const val MAX_RESTARTS = 3

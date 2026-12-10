@@ -331,7 +331,7 @@ interface IosInputOps : IosAppOps {
         val wda = iosWda ?: return false
         val device = resolveIosTargets().firstOrNull { !it.isSimulator && state.ios.wda[it.udid]?.isReady == true } ?: return false
         if (state.ios.isRecordingMirror) {
-            wda.stopRecording(device.udid)
+            wda.stopRecording(device.udid, WdaCommands.stopRecordMirror(state.ios.wda.getValue(device.udid).mjpegUrl))
             return true
         }
         if (state.ios.tools.getValue(IosTool.FFMPEG).status != Status.OK) {

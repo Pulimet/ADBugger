@@ -51,8 +51,11 @@ object WdaCommands {
     /** Finds the xctestrun file the build produced, or prints nothing. */
     fun findXctestrun(derivedData: String) = "ls ${q("$derivedData/Build/Products")}/*.xctestrun 2>/dev/null | head -n 1"
 
-    /** Saves the MJPEG stream as MP4. Fragmented output stays playable when ffmpeg is stopped without finishing. */
+    /** Saves the MJPEG stream as MP4 with wall clock timestamps, so playback runs at real speed. Stop it with [stopRecordMirror]. */
     fun recordMirror(url: String, file: String) =
-        IdeviceCommands.PATH_EXPORT + "exec ffmpeg -y -loglevel error -f mpjpeg -i ${q(url)} -c:v libx264 -preset ultrafast " +
-            "-pix_fmt yuv420p -movflags frag_keyframe+empty_moov ${q(file)}"
+        IdeviceCommands.PATH_EXPORT + "exec ffmpeg -y -loglevel error -f mpjpeg -use_wallclock_as_timestamps 1 -i ${q(url)} " +
+            "-c:v libx264 -preset ultrafast -pix_fmt yuv420p -fps_mode vfr -g 30 -movflags frag_keyframe+empty_moov ${q(file)}"
+
+    /** Interrupts the recording of the stream at [url] so ffmpeg finishes the MP4 instead of being killed. */
+    fun stopRecordMirror(url: String) = "pkill -INT -f ${q("[f]fmpeg.*" + url)}"
 }
