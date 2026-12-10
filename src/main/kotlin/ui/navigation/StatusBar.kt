@@ -52,6 +52,7 @@ import model.ios.IosConnection
 import model.ios.WdaPhase
 import model.ios.WdaState
 import net.alexandroid.adbugger.adbugger.generated.resources.ios_all_targets
+import net.alexandroid.adbugger.adbugger.generated.resources.ios_status_app
 import store.AppStore
 import ui.theme.Dimensions
 import ui.theme.Motion
@@ -78,7 +79,7 @@ fun StatusBar(model: AppStore = koinInject()) {
         StatusItem(TablerIcons.DeviceMobile, stringResource(Res.string.status_target), selectedTarget)
         val wireless = if (isIos) ios.targets.count { it.connection == IosConnection.NETWORK } else WirelessTargets.count(model.state.targetsList.map { it.serial })
         if (wireless > 0) StatusItem(TablerIcons.Wifi, "Wi-Fi", "$wireless device${if (wireless == 1) "" else "s"} over network")
-        StatusItem(TablerIcons.Package, stringResource(Res.string.status_package), selectedPackage)
+        StatusItem(TablerIcons.Package, stringResource(if (isIos) Res.string.ios_status_app else Res.string.status_package), selectedPackage)
         if (isIos) {
             model.infoIosTarget?.takeIf { !it.isSimulator }?.let { device ->
                 StatusItem(TablerIcons.DeviceMobile, "WDA", (ios.wda[device.udid] ?: WdaState()).phase.statusText())

@@ -5,6 +5,7 @@
     <string name="platform_switch_hint">Switch to %1$s mode</string>
     <string name="side_simulators">Simulators</string>
     <string name="side_apps">Apps</string>
+    <string name="ios_status_app">App</string>
     <string name="ios_all_targets">All simulators and devices</string>
     <string name="ios_no_targets">No booted simulator or connected iPhone found</string>
     <string name="ios_kind_simulator">Simulator</string>

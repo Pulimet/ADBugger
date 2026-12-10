@@ -143,14 +143,14 @@ td.file{font-size:12px;color:var(--muted);font-family:ui-monospace,Menlo,monospa
   </div>
 
   <h2>Project status</h2>
-  <p>Phases 1 to 9 (development and audit) and phases 10 and 11 (Simulator and real device testing) are complete. Remaining: phase 12 (UI and UX validation of every iOS screen) and phase 13 (docs, website, release).</p>
+  <p>Phases 1 to 9 (development and audit) and phases 10 to 12 (Simulator and real device testing, UI and UX validation) are complete. Remaining: phase 13 (docs, website, release).</p>
   <div class="timeline">
     <div class="tl done"><b>Phases 1-7</b>Foundation to automation</div>
     <div class="tl done"><b>Phase 8</b>WebDriverAgent input</div>
     <div class="tl done"><b>Phase 9</b>Audit: Simulator 89/90, Device 62/62, WDA 79/79</div>
     <div class="tl done"><b>Phase 10</b>Simulator E2E: 91 passed, 0 failed</div>
     <div class="tl done"><b>Phase 11</b>Real device E2E: 21 passed, 0 failed</div>
-    <div class="tl todo"><b>Phase 12</b>UI and UX validation in iOS mode</div>
+    <div class="tl done"><b>Phase 12</b>UI and UX validation in iOS mode</div>
     <div class="tl todo"><b>Phase 13</b>Docs, website, release</div>
   </div>
 
@@ -584,7 +584,7 @@ td.file{font-size:12px;color:var(--muted);font-family:ui-monospace,Menlo,monospa
 </ul>
 </div></div>
 </div></section>
-<section class="phase qa" data-st="todo" id="phase-12"><div class="phase-h"><span class="badge">12</span>UI and UX validation in iOS mode (steps 43-44)<span class="tag">verification</span></div><div class="cards">
+<section class="phase qa" data-st="done" id="phase-12"><div class="phase-h"><span class="badge">12</span>UI and UX validation in iOS mode (steps 43-44)<span class="tag">verification</span></div><div class="cards">
 <div class="card" id="step-43"><div class="card-h"><span class="num">43</span><span class="title">Launch the app and switch to iOS mode</span></div><div class="card-b"><ul>
 <li>Start the app (<code>./gradlew run</code>) with the E2E simulator booted and, when available, the real iPhone connected. Confirm it starts with no errors in the command log.</li>
 <li>Switch with the <code>Android | iOS</code> pill (also via the command palette action). Check the sliding indicator animation, that the mode persists after a restart, and that the pill collapses to icons when the sidebar is collapsed.</li>
