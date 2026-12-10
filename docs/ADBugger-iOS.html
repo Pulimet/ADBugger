@@ -116,7 +116,7 @@ td.file{font-size:12px;color:var(--muted);font-family:ui-monospace,Menlo,monospa
   <div class="brand"><span>ADB</span>ugger iOS</div>
   <nav class="tabs" role="tablist">
     <button class="tab" data-t="overview" role="tab">Overview</button>
-    <button class="tab" data-t="plan" role="tab">Plan<span class="n">45 steps</span></button>
+    <button class="tab" data-t="plan" role="tab">Plan<span class="n">47 steps</span></button>
     <button class="tab" data-t="matrix" role="tab">Feature matrix<span class="n">113</span></button>
     <button class="tab" data-t="sim" role="tab">Simulator tests<span class="n">91/91</span></button>
     <button class="tab" data-t="device" role="tab">Device tests<span class="n">21/21</span></button>
@@ -132,7 +132,7 @@ td.file{font-size:12px;color:var(--muted);font-family:ui-monospace,Menlo,monospa
     <h1>iOS support for ADBugger</h1>
     <p>ADBugger wraps <code>adb</code> for Android. The iOS mode (macOS only) adds a segmented <code>Android | iOS</code> switch and reuses the same pages, store and terminal architecture. This document combines the development plan, the Android vs iOS feature matrix and both end-to-end test reports.</p>
     <div class="kpis">
-      <div class="kpi"><b>45</b><span>Steps in 13 phases</span></div>
+      <div class="kpi"><b>47</b><span>Steps in 14 phases</span></div>
       <div class="kpi"><b>113</b><span>Features analyzed</span></div>
       <div class="kpi"><b>90</b><span>Simulator Yes / Partial</span></div>
       <div class="kpi"><b>62</b><span>Real device Yes / Partial</span></div>
@@ -143,14 +143,15 @@ td.file{font-size:12px;color:var(--muted);font-family:ui-monospace,Menlo,monospa
   </div>
 
   <h2>Project status</h2>
-  <p>Phases 1 to 9 (development and audit) and phases 10 and 11 (Simulator and real device testing) are complete. Phase 12 (docs, website, release) is the remaining work.</p>
+  <p>Phases 1 to 9 (development and audit) and phases 10 and 11 (Simulator and real device testing) are complete. Remaining: phase 12 (UI and UX validation of every iOS screen) and phase 13 (docs, website, release).</p>
   <div class="timeline">
     <div class="tl done"><b>Phases 1-7</b>Foundation to automation</div>
     <div class="tl done"><b>Phase 8</b>WebDriverAgent input</div>
     <div class="tl done"><b>Phase 9</b>Audit: Simulator 89/90, Device 62/62, WDA 79/79</div>
     <div class="tl done"><b>Phase 10</b>Simulator E2E: 91 passed, 0 failed</div>
     <div class="tl done"><b>Phase 11</b>Real device E2E: 21 passed, 0 failed</div>
-    <div class="tl todo"><b>Phase 12</b>Docs, website, release</div>
+    <div class="tl todo"><b>Phase 12</b>UI and UX validation in iOS mode</div>
+    <div class="tl todo"><b>Phase 13</b>Docs, website, release</div>
   </div>
 
   <div class="grid2">
@@ -583,13 +584,33 @@ td.file{font-size:12px;color:var(--muted);font-family:ui-monospace,Menlo,monospa
 </ul>
 </div></div>
 </div></section>
-<section class="phase " data-st="todo" id="phase-12"><div class="phase-h"><span class="badge">12</span>Polish and release (steps 43-44)</div><div class="cards">
-<div class="card" id="step-43"><div class="card-h"><span class="num">43</span><span class="title">Docs, website, screenshots</span></div><div class="card-b">
+<section class="phase qa" data-st="todo" id="phase-12"><div class="phase-h"><span class="badge">12</span>UI and UX validation in iOS mode (steps 43-44)<span class="tag">verification</span></div><div class="cards">
+<div class="card" id="step-43"><div class="card-h"><span class="num">43</span><span class="title">Launch the app and switch to iOS mode</span></div><div class="card-b"><ul>
+<li>Start the app (<code>./gradlew run</code>) with the E2E simulator booted and, when available, the real iPhone connected. Confirm it starts with no errors in the command log.</li>
+<li>Switch with the <code>Android | iOS</code> pill (also via the command palette action). Check the sliding indicator animation, that the mode persists after a restart, and that the pill collapses to icons when the sidebar is collapsed.</li>
+<li>Confirm the sidebar shows only the iOS pages and hides every Android-only page, and that the title reads "Command log" instead of "ADB Logs".</li>
+<li>Computer Use cannot attach to the running Compose app, so the live window is confirmed by the user with a short ask_user yes/no and a screenshot, and the automated check uses the headless render recipe (<code>ImageComposeScene</code> with placeholder data).</li>
+</ul></div></div>
+<div class="card" id="step-44"><div class="card-h"><span class="num">44</span><span class="title">Walk every screen and tab and validate UI and UX</span></div><div class="card-b"><ul>
+<li>Open every iOS sidebar page in order, and every tab, card and dialog inside it (Devices, Simulators, Apps, Permissions, Device info, Device controls, Keyboard, Shell, Macros, Custom buttons, Logs, Performance, Gallery, Files, Settings, Inspector and WDA screens).</li>
+<li>For each screen check, in dark and light theme and with the sidebar expanded and collapsed:
+<ul><li>Layout: no clipped, overlapping or overflowing text, correct alignment and spacing from <code>Dimensions</code>, sensible window resize behavior.</li>
+<li>Theme: only <code>MyColors</code> tokens, readable contrast, consistent icons and widgets.</li>
+<li>States: empty, loading, error and populated states, disabled buttons with a "Simulator only" or "Needs WDA" tooltip when a target kind does not support an action.</li>
+<li>Behavior: buttons, toggles, selection, keyboard focus and shortcuts work, long-running actions show progress, and results appear in the command log.</li>
+<li>Copy: labels and strings come from <code>ios.xml</code>, with no leftover Android wording (adb, logcat, package) in iOS mode.</li></ul></li>
+<li>Switch back to Android mode and confirm every Android page is unchanged.</li>
+<li>Record each finding (page, tab, expected, actual, screenshot, pass or fail) in a UI/UX checklist, fix the issues, and rerun until every row passes. Screenshots use placeholder data only (<code>com.example.app</code>, fake UDIDs).</li>
+<li>Add the headless render of each iOS page and tab to the regression tests and write <code>~/Downloads/ADBugger-iOS-ui-validation-report.html</code>.</li>
+</ul></div></div>
+</div></section>
+<section class="phase " data-st="todo" id="phase-13"><div class="phase-h"><span class="badge">13</span>Polish and release (steps 45-46)</div><div class="cards">
+<div class="card" id="step-45"><div class="card-h"><span class="num">45</span><span class="title">Docs, website, screenshots</span></div><div class="card-b">
 <ul>
 <li>Update README, FEATURES.md (iOS section per page, WebDriverAgent setup guide), website <code>content.ts</code> copy; regenerate screenshots (<code>./gradlew docsScreenshots</code>) adding iOS mode with placeholder data (<code>com.example.app</code>, fake UDIDs). Review every image for placeholders only.</li>
 </ul>
 </div></div>
-<div class="card" id="step-44"><div class="card-h"><span class="num">44</span><span class="title">Release</span></div><div class="card-b">
+<div class="card" id="step-46"><div class="card-h"><span class="num">46</span><span class="title">Release</span></div><div class="card-b">
 <ul>
 <li>Release checklist from repo rules (version in <code>build.gradle.kts</code>, <code>AppStore.version</code>, README badge, CHANGELOG, welcome notes), <code>./gradlew test</code>, merge to master, tag.</li>
 </ul>
