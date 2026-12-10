@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ADBugger iOS: plan, feature matrix and test reports</title>
+<style>:root{--bg:#0b0f14;--bg2:#10161d;--panel:#151c24;--panel2:#1b242e;--line:#26313d;--text:#e8eef5;--muted:#8d9bab;--accent:#3dd6b5;--accent2:#4fa3ff;--wda:#c18cff;--qa:#ffb454;--ok:#56d364;--warn:#e3b341;--bad:#ff7b72;--code:#0a0e13;--shadow:0 8px 30px rgba(0,0,0,.35);--r:14px}
+[data-theme=light]{--bg:#f5f7fa;--bg2:#ffffff;--panel:#ffffff;--panel2:#f0f3f7;--line:#dde3ea;--text:#16202b;--muted:#5d6b7a;--accent:#0b9c80;--accent2:#1f6feb;--wda:#8250df;--qa:#c76a00;--ok:#1a7f37;--warn:#9a6700;--bad:#cf222e;--code:#eef1f5;--shadow:0 8px 24px rgba(20,30,50,.08)}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:120px}
+body{margin:0;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+a{color:var(--accent2)}
+code{background:var(--code);border:1px solid var(--line);padding:1px 6px;border-radius:6px;font:12.5px ui-monospace,Menlo,monospace;color:var(--text)}
+header.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1280px;margin:0 auto;padding:12px 28px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.brand{font-weight:800;font-size:18px;letter-spacing:-.01em;white-space:nowrap}
+.brand span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.tabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;overflow-x:auto}
+.tab{appearance:none;border:0;background:none;color:var(--muted);font:600 13.5px inherit;font-family:inherit;padding:7px 14px;border-radius:9px;cursor:pointer;white-space:nowrap;transition:.15s}
+.tab:hover{color:var(--text)}.tab[aria-selected=true]{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#04201a}
+.tab .n{font-size:11px;opacity:.75;margin-left:6px}
+.grow{flex:1}
+.iconbtn{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:10px;padding:7px 11px;cursor:pointer;font-size:14px}
+.iconbtn:hover{border-color:var(--accent)}
+main{max-width:1280px;margin:0 auto;padding:28px 28px 80px}
+.panel{display:none;animation:fade .25s ease}.panel.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.hero{position:relative;overflow:hidden;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 16%,var(--panel)),color-mix(in srgb,var(--accent2) 14%,var(--panel)));border:1px solid var(--line);border-radius:20px;padding:34px 36px;box-shadow:var(--shadow)}
+.hero h1{margin:0 0 8px;font-size:34px;letter-spacing:-.02em}.hero p{margin:0;color:var(--muted);max-width:820px;font-size:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:24px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+.kpi b{display:block;font-size:28px;line-height:1.1;color:var(--accent);letter-spacing:-.02em}.kpi.w b{color:var(--wda)}.kpi.g b{color:var(--ok)}.kpi.q b{color:var(--qa)}
+.kpi span{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:22px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;cursor:pointer;transition:.18s;text-align:left;color:inherit;font:inherit}
+.tile:hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:var(--shadow)}
+.tile h3{margin:0 0 6px;font-size:16px;color:var(--text)}.tile p{margin:0;color:var(--muted);font-size:13.5px}
+.tile .big{font-size:26px;font-weight:800;color:var(--accent)}
+h2{font-size:22px;margin:38px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line);letter-spacing:-.01em}
+h3{font-size:15.5px;color:var(--accent);margin:22px 0 8px}
+ul{margin:6px 0;padding-left:22px}li{margin:3px 0}li::marker{color:var(--accent)}
+.section-head{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.section-head h2{border:0;margin:8px 0 0;padding:0}
+/* status timeline */
+.timeline{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:18px}
+.tl{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:13px}
+.tl b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
+.tl.done{border-color:color-mix(in srgb,var(--ok) 55%,var(--line))}.tl.done b{color:var(--ok)}
+.tl.todo b{color:var(--muted)}
+/* plan */
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 6px;position:sticky;top:66px;z-index:5;padding:8px 0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px)}
+.chip{font:600 12px inherit;font-family:inherit;border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:4px 10px;border-radius:999px;text-decoration:none}
+.chip:hover{color:var(--text);border-color:var(--accent)}.chip.done::before{content:"\2713 ";color:var(--ok)}
+.plan .hero{display:none}
+.plan>p,.plan>ul{max-width:960px}
+.plan .intro{background:color-mix(in srgb,var(--wda) 10%,transparent);border:1px solid color-mix(in srgb,var(--wda) 40%,var(--line));border-radius:12px;padding:10px 14px;font-size:13.5px}
+.phase{margin:28px 0}.phase-h{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:700;margin-bottom:12px;flex-wrap:wrap}
+.badge{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#04201a;font-weight:800;font-size:14px}
+.tag{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;border:1px solid;border-radius:999px;padding:2px 9px}
+.phase.wda .tag{color:var(--wda)}.phase.qa .tag{color:var(--qa)}
+.phase.wda .badge{background:linear-gradient(135deg,var(--wda),var(--accent2))}.phase.qa .badge{background:linear-gradient(135deg,var(--qa),#ff7a59)}
+.phase-h .st{margin-left:auto;font-size:11.5px;font-weight:700;padding:2px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.phase[data-st=done] .st{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 50%,var(--line))}
+.cards{display:grid;gap:12px;border-left:2px solid var(--line);margin-left:14px;padding-left:22px}
+.plan .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;position:relative;transition:border-color .2s}
+.plan .card:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.plan .card::before{content:"";position:absolute;left:-30px;top:18px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--accent)}
+.phase.wda .card::before{border-color:var(--wda)}.phase.qa .card::before{border-color:var(--qa)}
+.phase[data-st=done] .card::before{background:var(--ok);border-color:var(--ok)}
+.card-h{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--panel2);cursor:pointer;user-select:none}
+.card-h::after{content:"\25BE";margin-left:auto;color:var(--muted);transition:transform .2s}
+.card.collapsed .card-h::after{transform:rotate(-90deg)}.card.collapsed .card-b{display:none}
+.card-b{padding:10px 18px 12px;border-top:1px solid var(--line)}.card-b p{margin:4px 0}
+.num{font-weight:800;color:var(--accent);min-width:56px;font-size:13px}.num::before{content:"Step "}
+.phase.wda .num{color:var(--wda)}.phase.qa .num{color:var(--qa)}
+.title{font-weight:700}
+/* matrix */
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0}
+.bar input,.bar select{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:13.5px inherit;font-family:inherit}
+.bar input:focus,.bar select:focus{outline:2px solid color-mix(in srgb,var(--accent) 60%,transparent)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12.5px;margin-bottom:14px}
+#mstats,.sumcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:16px 0}
+#mstats .card,.sumcards .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 18px}
+#mstats .card h3{margin:0 0 8px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+#mstats .n{font-size:13px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.prog{height:6px;background:var(--code);border-radius:4px;margin-top:8px;overflow:hidden}.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.tablewrap{border:1px solid var(--line);border-radius:var(--r);overflow:auto;background:var(--panel);max-height:78vh}
+table{width:100%;border-collapse:separate;border-spacing:0}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left;font-size:13.5px}
+th{background:var(--panel2);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);position:sticky;top:0;z-index:1}
+tr:hover td{background:color-mix(in srgb,var(--accent) 4%,transparent)}
+th.c,td.c{text-align:center;width:118px;white-space:nowrap}
+tr.group td{background:var(--panel2);color:var(--accent);font-weight:700;font-size:13px}
+td.note{color:var(--muted);font-size:12.5px}td.wda.gain{background:color-mix(in srgb,var(--wda) 10%,transparent)}
+td.step{width:60px;text-align:center;color:var(--muted);font-size:12px}
+td.file{font-size:12px;color:var(--muted);font-family:ui-monospace,Menlo,monospace;word-break:break-all}
+.mk{font-size:12px;margin-left:6px;font-weight:700}.mk.D{color:var(--ok)}.mk.H{color:var(--warn)}.mk.E{color:var(--muted)}.mk.T{color:var(--accent2);margin-left:2px}.mk.P{color:var(--accent2);margin-left:2px;opacity:.7}
+.pill{display:inline-block;min-width:68px;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;text-align:center}
+.pill.Y{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 45%,transparent)}
+.pill.P{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 45%,transparent)}
+.pill.N{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad);border:1px solid color-mix(in srgb,var(--bad) 45%,transparent)}
+.pill.X{background:color-mix(in srgb,var(--muted) 14%,transparent);color:var(--muted);border:1px solid color-mix(in srgb,var(--muted) 40%,transparent)}
+.foot{color:var(--muted);font-size:12.5px;margin-top:18px;max-width:1000px}
+/* tests */
+.res{font-size:11.5px;font-weight:700;padding:2px 10px;border-radius:999px}
+.res.pass{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}.res.fail{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.tt td:first-child{font-family:ui-monospace,Menlo,monospace;font-size:12px;white-space:nowrap}
+.tt td:nth-child(4){color:var(--muted);font-size:12.5px;word-break:break-word;max-width:340px}
+.note-box{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--qa);border-radius:12px;padding:6px 18px;margin:14px 0}
+.backtop{position:fixed;right:22px;bottom:22px;display:none}
+@media(max-width:700px){main{padding:18px 14px 60px}.hero{padding:22px}.hero h1{font-size:26px}}
+@media print{header.top,.chips,.bar,.backtop{display:none}.panel{display:block!important}.tablewrap{max-height:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="brand"><span>ADB</span>ugger iOS</div>
+  <nav class="tabs" role="tablist">
+    <button class="tab" data-t="overview" role="tab">Overview</button>
+    <button class="tab" data-t="plan" role="tab">Plan<span class="n">45 steps</span></button>
+    <button class="tab" data-t="matrix" role="tab">Feature matrix<span class="n">113</span></button>
+    <button class="tab" data-t="sim" role="tab">Simulator tests<span class="n">91/91</span></button>
+    <button class="tab" data-t="device" role="tab">Device tests<span class="n">21/21</span></button>
+  </nav>
+  <div class="grow"></div>
+  <button class="iconbtn" id="theme" title="Toggle light and dark theme">&#9680; Theme</button>
+</div></header>
+
+<main>
+<!-- OVERVIEW -->
+<section class="panel" id="overview">
+  <div class="hero">
+    <h1>iOS support for ADBugger</h1>
+    <p>ADBugger wraps <code>adb</code> for Android. The iOS mode (macOS only) adds a segmented <code>Android | iOS</code> switch and reuses the same pages, store and terminal architecture. This document combines the development plan, the Android vs iOS feature matrix and both end-to-end test reports.</p>
+    <div class="kpis">
+      <div class="kpi"><b>45</b><span>Steps in 13 phases</span></div>
+      <div class="kpi"><b>113</b><span>Features analyzed</span></div>
+      <div class="kpi"><b>90</b><span>Simulator Yes / Partial</span></div>
+      <div class="kpi"><b>62</b><span>Real device Yes / Partial</span></div>
+      <div class="kpi w"><b>79</b><span>Real device + WDA</span></div>
+      <div class="kpi g"><b>91 / 91</b><span>Simulator tests passed</span></div>
+      <div class="kpi g"><b>21 / 21</b><span>Real device tests passed</span></div>
+    </div>
+  </div>
+
+  <h2>Project status</h2>
+  <p>Phases 1 to 9 (development and audit) and phases 10 and 11 (Simulator and real device testing) are complete. Phase 12 (docs, website, release) is the remaining work.</p>
+  <div class="timeline">
+    <div class="tl done"><b>Phases 1-7</b>Foundation to automation</div>
+    <div class="tl done"><b>Phase 8</b>WebDriverAgent input</div>
+    <div class="tl done"><b>Phase 9</b>Audit: Simulator 89/90, Device 62/62, WDA 79/79</div>
+    <div class="tl done"><b>Phase 10</b>Simulator E2E: 91 passed, 0 failed</div>
+    <div class="tl done"><b>Phase 11</b>Real device E2E: 21 passed, 0 failed</div>
+    <div class="tl todo"><b>Phase 12</b>Docs, website, release</div>
+  </div>
+
+  <div class="grid2">
+    <button class="tile" data-go="plan"><div class="big">Plan</div><h3>Step-by-step development prompts</h3><p>Easiest to most complex, with decisions, architecture and risks.</p></button>
+    <button class="tile" data-go="matrix"><div class="big">Matrix</div><h3>Android vs iOS support</h3><p>Filterable table with Simulator, device and WDA columns plus test marks.</p></button>
+    <button class="tile" data-go="sim"><div class="big">91 / 91</div><h3>Simulator test report</h3><p>iOS 27.0, Xcode 27, AXe 2.2.0, including headless renders of every iOS page.</p></button>
+    <button class="tile" data-go="device"><div class="big">21 / 21</div><h3>Real device test report</h3><p>iPhone 16 Pro Max, iOS 27.2.1, plus visual checks, limits and fixed bugs.</p></button>
+  </div>
+
+  <h2>Key decisions</h2>
+  <ul>
+    <li>macOS only. The toggle is hidden on Windows and Linux.</li>
+    <li>Optional external tools, detected in Settings and never bundled: AXe 2.2.0, libimobiledevice 1.4.0, pymobiledevice3 11.74.0.</li>
+    <li>Base tools come from Xcode: <code>xcrun simctl</code> and <code>xcrun devicectl</code>.</li>
+    <li>Real device input comes from the optional WebDriverAgent (WDA) phase, so phases 1 to 7 never depend on it.</li>
+    <li>Android-only pages are hidden in iOS mode, and Android behavior stays unchanged.</li>
+  </ul>
+</section>
+
+<!-- PLAN -->
+<section class="panel plan" id="plan">
+  <div class="section-head"><h2 style="margin-top:8px">Development plan</h2><button class="iconbtn" id="collapse">Collapse all</button></div>
+  <div class="chips" id="chips"></div>
+<h2 id="problem-and-approach">Problem and approach</h2>
+<p>ADBugger wraps <code>adb</code> for Android. Goal: add an <b>iOS mode</b> (macOS only) switched by a segmented</p>
+<p><code>Android | iOS</code> pill at the top-left (next to the logo), reusing the existing page/store/terminal</p>
+<p>architecture. Pages with no iOS equivalent are <b>hidden</b> in iOS mode.</p>
+<p>Feature analysis: 113 features checked. Simulator: 73 Yes, 17 Partial. Real device: 36 Yes, 26 Partial.</p>
+<p>Real device with WebDriverAgent (phase 8): 54 Yes, 25 Partial (21 features improved).</p>
+<p>Full matrix: the Matrix tab.</p>
+<h3>Confirmed decisions</h3>
+<ul>
+<li>Host OS: macOS only. Toggle hidden on Windows/Linux (<code>PlatformX.isMac</code>).</li>
+<li>External tools (optional, detected in Settings, never bundled): <b>AXe CLI 2.2.0</b> (simulator input + UI tree), <b>libimobiledevice 1.4.0</b> (real device syslog/info/screenshot/crash/iproxy), <b>pymobiledevice3 11.74.0</b> (real device perf, network conditions, AFC). Real-device input comes from the optional <b>WebDriverAgent</b> phase (phase 8), built last so phases 1-7 never depend on it.</li>
+<li>Base tools from Xcode: <code>xcrun simctl</code>, <code>xcrun devicectl</code> (Xcode 27 has capture, orientation, settings, simulate, pasteboard).</li>
+<li>Android-only pages are hidden in iOS mode.</li>
+<li>Toggle style: segmented pill next to the logo.</li>
+</ul>
+<h3>Architecture (applies to every step)</h3>
+<ul>
+<li><code>model/Platform.kt</code>: <code>enum class Platform { ANDROID, IOS }</code>. Persisted pref <code>platformMode</code>.</li>
+<li><code>AppState.platform</code> + nested <code>AppState.ios: IosState</code> (keeps Android state untouched and AppState small): <code>targets: List&lt;IosTarget&gt;</code>, <code>selected: List&lt;String&gt;</code> (UDIDs), <code>apps</code>, <code>selectedApp</code>, <code>logs</code>, <code>simulators</code>, etc.</li>
+<li><code>model/IosTarget.kt</code>: <code>udid, name, kind (SIMULATOR|DEVICE), state, osVersion, model, connection (usb|network)</code>.</li>
+<li>Terminal layer: <code>terminal/ios/</code> with command builders <code>SimctlCommands</code>, <code>DevicectlCommands</code>, <code>AxeCommands</code>, <code>IdeviceCommands</code>, <code>PymdCommands</code> (pure string builders, unit tested like <code>terminal/commands/*</code>), and a facade <code>IosTerminal(launcher: CommandLauncher)</code> that runs them via existing <code>CommandLauncher.run/runWithStatus/stream</code> (already logs to ADB Logs =&gt; "educating" works for free). Rename the visible "ADB Logs" title to "Command log" in iOS mode only.</li>
+<li>Each iOS command routes by target kind: <code>IosRouter.forTarget(target)</code> picks simctl vs devicectl/libimobiledevice; unsupported kind =&gt; logged "Not supported on &lt;kind&gt;" and button disabled with tooltip ("Simulator only").</li>
+<li>JSON parsing: add <code>kotlinx-serialization-json</code> <b>1.13.0</b> (latest stable, verified on Maven Central) + Kotlin serialization plugin. Parsers live in <code>model/ios/*Parser.kt</code>, tested with fixture JSON in <code>src/test/resources/ios/</code>.</li>
+<li>Store: <code>store/IosOps.kt</code> (+ more <code>Ios*Ops</code> interfaces as features grow) mixed into <code>AppStore</code> like existing Ops, controllers for streaming work (<code>IosLogController</code>, <code>IosPerfController</code>).</li>
+<li>UI: page-level branching <code>if (state.platform == IOS) IosXxx(...) else Xxx(...)</code> inside each page file or a sibling <code>ui/sections/ios/</code> package. Use <code>MyColors</code>, <code>Dimensions</code>, <code>Motion</code> and existing widgets only.</li>
+<li>Strings in <code>src/main/composeResources/values/ios.xml</code>.</li>
+<li>Koin: register <code>IosTerminal</code> in <code>mainKoinModule</code>; inject into <code>AppStore</code> (tests pass <code>mockk(relaxed = true)</code>).</li>
+<li>Every step: run <code>./gradlew test</code>, run the app, verify on the booted simulator (and the real iPhone when it applies), update <code>FEATURES.md</code>/README when a page gains iOS support. Screenshots only with placeholder data.</li>
+</ul>
+<h2 id="steps">Step-by-step prompts (easiest to most complex)</h2>
+<p>Each prompt is intended as one development session/commit. "Verify" lists the manual check.</p>
+<section class="phase " data-st="done" id="phase-0"><div class="phase-h"><span class="badge">0</span>Prep</div><div class="cards">
+<div class="card" id="step-0"><div class="card-h"><span class="num">0</span><span class="title">Publish matrix</span></div><div class="card-b">
+<p>Copy <code>files/ADBugger-iOS-feature-matrix.html</code> to <code>~/Downloads/</code>. (No code.)</p>
+</div></div>
+</div></section>
+<section class="phase " data-st="done" id="phase-1"><div class="phase-h"><span class="badge">1</span>Foundation (steps 1-4)</div><div class="cards">
+<div class="card" id="step-1"><div class="card-h"><span class="num">1</span><span class="title">iOS command layer skeleton</span></div><div class="card-b">
+<ul>
+<li>Add <code>kotlinx-serialization-json</code> 1.13.0 to <code>gradle/libs.versions.toml</code> + <code>build.gradle.kts</code> (plugin <code>kotlin("plugin.serialization")</code>).</li>
+<li>Create <code>terminal/ios/SimctlCommands.kt</code>, <code>DevicectlCommands.kt</code> with <code>list devices -j</code> builders; <code>IosTerminal</code> facade with <code>xcrunAvailable()</code>.</li>
+<li><code>PlatformX.isMac</code>.</li>
+<li>Tests: builder strings; <code>IosTerminal</code> calls the launcher with the expected command (mock launcher).</li>
+<li>Verify: <code>./gradlew test</code>.</li>
+</ul>
+</div></div>
+<div class="card" id="step-2"><div class="card-h"><span class="num">2</span><span class="title">Platform toggle (top-left)</span></div><div class="card-b">
+<ul>
+<li><code>Platform</code> enum, <code>platform</code> in <code>AppState</code>, <code>platformPref</code>, <code>AppStore.setPlatform()</code>.</li>
+<li><code>ui/navigation/topbar/PlatformToggle.kt</code>: segmented pill (Android robot / Apple icon from TablerIcons) with sliding indicator (<code>Motion</code>), placed in <code>Logo()</code> row; respects collapsed sidebar (icon-only pill). Hidden when not macOS.</li>
+<li>Palette action "Switch to iOS/Android mode" + built-in shortcut action.</li>
+<li>Tests: toggling persists and updates state; hidden on non-Mac (inject platform flag).</li>
+<li>Verify: run app, toggle, restart keeps mode.</li>
+</ul>
+</div></div>
+<div class="card" id="step-3"><div class="card-h"><span class="num">3</span><span class="title">Sidebar filtering per platform</span></div><div class="card-b">
+<ul>
+<li><code>MenuItemId.supportedOn(platform)</code>; iOS set: WELCOME, DEVICES, EMULATORS (title "Simulators", Apple icon), PORTS (later), PACKAGES ("Apps"), PERMISSIONS, PROPS, DEVICE_CONTROLS, KEYBOARD, SHELL, MACROS, CUSTOM_BUTTONS, LOGS, PERFORMANCE, GALLERY, FILES, SETTINGS. Start with only pages already implemented for iOS and grow the set each step (<code>IosPages.enabled</code>).</li>
+<li>If current page unsupported after switch =&gt; go to DEVICES. Selection indicator animates correctly.</li>
+<li>Tests: switching hides pages and redirects.</li>
+</ul>
+</div></div>
+<div class="card" id="step-4"><div class="card-h"><span class="num">4</span><span class="title">Settings: iOS tool detection</span></div><div class="card-b">
+<ul>
+<li>Detect and show status + path + version for: xcrun/simctl, devicectl, axe, idevice_id, ideviceinfo, idevicesyslog, iproxy, pymobiledevice3. Install hints: <code>brew install cameroncooke/axe/axe</code>, <code>brew install libimobiledevice</code>, <code>pipx install pymobiledevice3</code>, note about <code>sudo pymobiledevice3 remote tunneld</code> for iOS 17+.</li>
+<li><code>IosToolStatus</code> in <code>IosState</code>; reuse <code>Status</code> enum and existing check-row widget.</li>
+<li>Tests: version parsing for each tool.</li>
+</ul>
+</div></div>
+</div></section>
+<section class="phase " data-st="done" id="phase-2"><div class="phase-h"><span class="badge">2</span>Targets and simulators (steps 5-9)</div><div class="cards">
+<div class="card" id="step-5"><div class="card-h"><span class="num">5</span><span class="title">List iOS targets</span></div><div class="card-b">
+<ul>
+<li>Parse <code>xcrun simctl list devices -j</code> (booted only on Devices page) and <code>xcrun devicectl list devices -j -</code> (paired/connected, usb vs network).</li>
+<li><code>IosTargetParser</code> + fixtures (simulator JSON, devicectl JSON with 1 physical + unavailable).</li>
+<li>Devices page in iOS mode: target list with kind tag (Simulator/iPhone, Wi-Fi tag for network), refresh button, auto-refresh on mode switch.</li>
+<li>Verify: booted sim and connected iPhone appear.</li>
+</ul>
+</div></div>
+<div class="card" id="step-6"><div class="card-h"><span class="num">6</span><span class="title">Selection, status bar, profiles</span></div><div class="card-b">
+<ul>
+<li>Select one/several/all UDIDs, persisted <code>iosSelectedTargets</code>; "All" = every connected target.</li>
+<li>Status bar shows iOS target name + selected bundle id.</li>
+<li>Profiles: separate store key <code>iosProfiles</code>; top bar profile cycle works per mode.</li>
+<li>Tests: selection persistence, resolveTargets for iOS.</li>
+</ul>
+</div></div>
+<div class="card" id="step-7"><div class="card-h"><span class="num">7</span><span class="title">Device info card + Device properties page</span></div><div class="card-b">
+<ul>
+<li>Sim: name, model (device type), runtime, UDID, state, data path. Real: <code>devicectl device info details -j</code>, <code>ideviceinfo</code> (ProductVersion, battery via <code>-q com.apple.mobile.battery</code>, storage via <code>-q com.apple.disk_usage</code>, WiFiAddress).</li>
+<li>Props page iOS: Properties tab = key/value list (Sim: device JSON + <code>simctl getenv</code> for common keys; Real: <code>ideviceinfo</code> full dump), searchable; Features tab = capabilities from devicectl details.</li>
+<li>Tests: parsers for ideviceinfo plist-style output and details JSON.</li>
+</ul>
+</div></div>
+<div class="card" id="step-8"><div class="card-h"><span class="num">8</span><span class="title">Simulators page: list, boot, shutdown, erase, reboot</span></div><div class="card-b">
+<ul>
+<li>Simulators tab: all simulators grouped by runtime, state badge. Actions: Boot (<code>simctl boot</code> + <code>open -a Simulator --args -CurrentDeviceUDID</code>), Shutdown, Shutdown all, Erase (confirm), Open in Simulator.</li>
+<li>Devices page: Reboot real device (<code>devicectl device reboot</code>), Erase real device hidden behind double confirmation (or omit).</li>
+<li>Tests: command builders, state refresh after actions.</li>
+</ul>
+</div></div>
+<div class="card" id="step-9"><div class="card-h"><span class="num">9</span><span class="title">Simulators page: create/delete, runtimes</span></div><div class="card-b">
+<ul>
+<li>Create tab: pick device type and runtime from <code>simctl list devicetypes runtimes -j</code>, name field; Delete with confirm; Clone.</li>
+<li>Runtime download: <code>xcodebuild -downloadPlatform iOS</code> streamed with progress line (reuse system image install UI pattern).</li>
+<li>Tests: parser for devicetypes/runtimes, create command.</li>
+</ul>
+</div></div>
+</div></section>
+<section class="phase " data-st="done" id="phase-3"><div class="phase-h"><span class="badge">3</span>Apps (steps 10-15)</div><div class="cards">
+<div class="card" id="step-10"><div class="card-h"><span class="num">10</span><span class="title">Apps list, search, favorites, app info</span></div><div class="card-b">
+<ul>
+<li>Sim: <code>simctl listapps UDID</code> (plist -&gt; <code>plutil -convert json -o - -</code>), fields CFBundleIdentifier, CFBundleDisplayName, ApplicationType (User/System), version, Path, DataContainer.</li>
+<li>Real: <code>devicectl device info apps -j</code> (user apps by default; <code>--include-all-apps</code> for system).</li>
+<li>Filter (User / System / All), search, favorites (pref <code>iosFavoritePackages</code>), selected app pref.</li>
+<li>App info panel (bundle id, version, build, paths).</li>
+<li>Tests: parsers with fixtures.</li>
+</ul>
+</div></div>
+<div class="card" id="step-11"><div class="card-h"><span class="num">11</span><span class="title">App commands</span></div><div class="card-b">
+<ul>
+<li>Launch, Stop, Restart, Uninstall (confirm), Clear data (Sim only: delete Documents/Library/tmp inside data container after terminate), Launch with arguments + environment (Launcher tab reworked: args list + env key/value; <code>SIMCTL_CHILD_</code> prefix for sims, <code>--environment-variables</code> JSON for devicectl).</li>
+<li>Real stop: find pid via <code>devicectl device info processes -j</code>, then <code>process terminate --pid</code>.</li>
+<li>"Stop all user apps": terminate running user apps, honoring favorites + keep list.</li>
+<li>Disable buttons not supported for selected target kinds with tooltip.</li>
+<li>Tests: command routing per kind, pid lookup parser.</li>
+</ul>
+</div></div>
+<div class="card" id="step-12"><div class="card-h"><span class="num">12</span><span class="title">Install app</span></div><div class="card-b">
+<ul>
+<li>File dialog accepting <code>.app</code> (dir) and <code>.ipa</code>; validate: <code>.ipa</code> only for real device, simulator <code>.app</code> only for sims (check <code>Info.plist</code> <code>CFBundleSupportedPlatforms</code> contains <code>iPhoneSimulator</code>).</li>
+<li>Sim <code>simctl install</code>, Real <code>devicectl device install app</code>. Drag and drop onto Apps page.</li>
+<li>Tests: validation logic.</li>
+</ul>
+</div></div>
+<div class="card" id="step-13"><div class="card-h"><span class="num">13</span><span class="title">Deep links / Universal links</span></div><div class="card-b">
+<ul>
+<li>Reuse Deep Links tab and <code>DeepLinkStore</code> (separate key <code>iosDeepLinks</code>). Sim <code>simctl openurl</code>, Real <code>devicectl device process openURL</code>. Clipboard deep link built-in action works in iOS mode.</li>
+<li>Tests: URL quoting.</li>
+</ul>
+</div></div>
+<div class="card" id="step-14"><div class="card-h"><span class="num">14</span><span class="title">App Data (Simulator full, Real partial)</span></div><div class="card-b">
+<ul>
+<li>Sim: container via <code>simctl get_app_container UDID bundle data</code>; list <code>Library/Preferences/*.plist</code> (show values with <code>plutil -convert json</code>), SQLite in Documents/Library/Application Support (<code>.sqlite</code>, <code>.db</code>, with <code>-wal/-shm</code>), pull to <code>~/.adbugger/files/ios/&lt;udid&gt;/&lt;bundle&gt;</code>, backup (tar) and restore (terminate app first).</li>
+<li>Real: same UI through <code>devicectl device copy from|to --domain-type appDataContainer --domain-identifier &lt;bundle&gt;</code>; show "development-signed apps only" hint on failure.</li>
+<li>Tests: file classification, paths.</li>
+</ul>
+</div></div>
+<div class="card" id="step-15"><div class="card-h"><span class="num">15</span><span class="title">Permissions (Simulator only)</span></div><div class="card-b">
+<ul>
+<li>Catalog of <code>simctl privacy</code> services (all, calendar, contacts-limited, contacts, location, location-always, photos-add, photos, media-library, microphone, motion, reminders, siri, camera?, etc. Use the list from <code>xcrun simctl privacy</code> help at runtime to stay current).</li>
+<li>Grant / Revoke / Reset per service, Reset all. Best-effort "granted" view by reading <code>&lt;device&gt;/data/Library/TCC/TCC.db</code> via <code>sqlite3</code>.</li>
+<li>Real device: page shows "Not available on physical devices".</li>
+<li>Tests: catalog parser from help text, commands.</li>
+</ul>
+</div></div>
+</div></section>
+<section class="phase " data-st="done" id="phase-4"><div class="phase-h"><span class="badge">4</span>Interaction (steps 16-19)</div><div class="cards">
+<div class="card" id="step-16"><div class="card-h"><span class="num">16</span><span class="title">Remote input: text, buttons, clipboard (Simulator via AXe)</span></div><div class="card-b">
+<ul>
+<li><code>AxeCommands</code>: <code>type</code>, <code>button</code>, <code>key</code>, <code>key-sequence</code>. Text field sends <code>axe type --udid</code>; buttons Home, Lock, Side, Siri; arrow/enter/delete mapped to HID codes.</li>
+<li>Clipboard: <code>simctl pbcopy</code>/<code>pbpaste</code>, <code>devicectl device pasteboard copy|paste</code> (works on real devices).</li>
+<li>Hide Android-only panels (Phone, TV keycodes). Show "AXe not installed" card with install hint when missing.</li>
+<li>Top bar: Home and Lock enabled in iOS mode; Back/Recents hidden.</li>
+<li>Tests: AXe builders, key mapping.</li>
+</ul>
+</div></div>
+<div class="card" id="step-17"><div class="card-h"><span class="num">17</span><span class="title">Tap/swipe panel and touch pad with capture</span></div><div class="card-b">
+<ul>
+<li>Screen size in points: <code>axe describe-ui</code> root frame (or device type JSON). Tap/swipe panel and phone card send <code>axe tap -x -y</code>, <code>axe swipe --start-x ... --duration</code>.</li>
+<li>Capture button shows the screenshot inside the pad (Sim <code>simctl io screenshot</code>, Real <code>devicectl device capture screenshot</code>); scale pixels to points.</li>
+<li>Real device: pad is view-only with explanation until WebDriverAgent (step 33) is Ready.</li>
+<li>Tests: coordinate scaling.</li>
+</ul>
+</div></div>
+<div class="card" id="step-18"><div class="card-h"><span class="num">18</span><span class="title">Screenshots + Gallery</span></div><div class="card-b">
+<ul>
+<li>Top bar camera, built-in shortcut and Gallery page capture selected iOS targets in parallel to <code>~/.adbugger/screenshots/snap_&lt;name&gt;_&lt;time&gt;.png</code>. Real fallback to <code>idevicescreenshot</code> when devicectl fails.</li>
+<li>Tests: file naming, routing.</li>
+</ul>
+</div></div>
+<div class="card" id="step-19"><div class="card-h"><span class="num">19</span><span class="title">Screen recording and mirror (Simulator)</span></div><div class="card-b">
+<ul>
+<li>Recording: start <code>simctl io UDID recordVideo --codec h264 &lt;file&gt;</code> as a long-running process per sim; Stop sends SIGINT and waits for file finalize; save to Desktop. Real devices: button disabled with tooltip (step 34 adds recording via WDA + ffmpeg).</li>
+<li>Mirror: <code>open -a Simulator --args -CurrentDeviceUDID &lt;udid&gt;</code> and bring to front.</li>
+<li>Tests: process lifecycle with fake launcher.</li>
+</ul>
+</div></div>
+</div></section>
+<section class="phase " data-st="done" id="phase-5"><div class="phase-h"><span class="badge">5</span>Diagnostics (steps 20-23)</div><div class="cards">
+<div class="card" id="step-20"><div class="card-h"><span class="num">20</span><span class="title">Logs page (live log stream)</span></div><div class="card-b">
+<ul>
+<li><code>IosLogController</code> (mirrors <code>LogcatController</code> incl. <code>LineBatcher</code>, cap 20k lines): Sim <code>simctl spawn UDID log stream --style compact --level debug --predicate '&lt;built&gt;'</code>; Real <code>idevicesyslog -u UDID [-p process] [-m match]</code>.</li>
+<li>Filters: level, process/bundle (auto from selected app), subsystem, text search (existing Ctrl+F). Save to file.</li>
+<li>Tests: predicate builder, line parsing (level coloring).</li>
+</ul>
+</div></div>
+<div class="card" id="step-21"><div class="card-h"><span class="num">21</span><span class="title">Crash detector</span></div><div class="card-b">
+<ul>
+<li>Sim: watch <code>~/Library/Logs/DiagnosticReports/*.ips</code> (WatchService) filtered by sim app processes; parse header JSON (app name, bundle, exception type). Real: periodic <code>idevicecrashreport -u UDID -e -k &lt;dir&gt;</code> pull of new reports.</li>
+<li>Highlight in log view, tray notice with app name, "copy crash" copies full report.</li>
+<li>Tests: .ips parser with fixture.</li>
+</ul>
+</div></div>
+<div class="card" id="step-22"><div class="card-h"><span class="num">22</span><span class="title">Diagnostics and bug report bundle</span></div><div class="card-b">
+<ul>
+<li>Sim <code>simctl diagnose -l --output</code>, Real <code>devicectl device sysdiagnose</code> (long, show progress).</li>
+<li>Bug report bundle: screenshot + last 2000 log lines + device info + app version into <code>bugreport_&lt;name&gt;_&lt;time&gt;.zip</code>. Built-in shortcut action works in iOS mode.</li>
+<li>Tests: bundle contents.</li>
+</ul>
+</div></div>
+<div class="card" id="step-23"><div class="card-h"><span class="num">23</span><span class="title">Performance page</span></div><div class="card-b">
+<ul>
+<li>Sim: app pid from <code>simctl spawn UDID launchctl list</code> (UIKitApplication:&lt;bundle&gt;) =&gt; host <code>ps -o %cpu,rss -p &lt;pid&gt;</code>; total sim CPU from host processes under the device data path.</li>
+<li>Real: <code>pymobiledevice3 developer dvt sysmon process single --attributes cpuUsage,memResidentSize -f name=&lt;proc&gt;</code> (tunnel required iOS 17+, show hint), battery level/temperature from <code>ideviceinfo -q com.apple.mobile.battery</code> / <code>pymobiledevice3 diagnostics battery single</code>.</li>
+<li>Reuse charts and CSV export; hide janky frames chart in iOS mode.</li>
+<li>Tests: parsers.</li>
+</ul>
+</div></div>
+</div></section>
+<section class="phase " data-st="done" id="phase-6"><div class="phase-h"><span class="badge">6</span>Files and device controls (steps 24-28)</div><div class="cards">
+<div class="card" id="step-24"><div class="card-h"><span class="num">24</span><span class="title">Files page</span></div><div class="card-b">
+<ul>
+<li>Sim: browse host paths (device data dir <code>~/Library/Developer/CoreSimulator/Devices/&lt;udid&gt;/data</code>, and app container when sandbox switch is on); pull/push/delete as host file operations; folder pull reuses <code>FolderPullController</code> via an <code>IosFileSource</code> abstraction.</li>
+<li>Real: <code>devicectl device info files --domain-type appDataContainer --domain-identifier &lt;bundle&gt; -j</code>, copy from/to; optional AFC media browsing with <code>pymobiledevice3 afc ls|pull|push</code>.</li>
+<li>Tests: listing parsers, <code>IosFileSource</code> contract tests.</li>
+</ul>
+</div></div>
+<div class="card" id="step-25"><div class="card-h"><span class="num">25</span><span class="title">Device controls: appearance, orientation, content size, contrast</span></div><div class="card-b">
+<ul>
+<li>New iOS Device Controls page layout (cards): Appearance (light/dark), Orientation (Real: devicectl orientation set; Sim: AppleScript menu "Device &gt; Rotate Left/Right" best effort), Content size presets (Scaling card), Increase contrast.</li>
+<li>Top bar day/night button and dark mode shortcut route to iOS.</li>
+<li>Tests: commands per kind.</li>
+</ul>
+</div></div>
+<div class="card" id="step-26"><div class="card-h"><span class="num">26</span><span class="title">Location and ports</span></div><div class="card-b">
+<ul>
+<li>Mock location card reused with <code>MockLocationStore</code> (saved places shared across platforms): Sim <code>simctl location UDID set lat,lon</code>, <code>start --speed</code> route with waypoints, <code>clear</code>; Real <code>devicectl device simulate location</code> (fallback <code>idevicesetlocation</code>).</li>
+<li>Ports page iOS: Sim shows "Simulator shares the Mac network, use localhost" info; Real forward via <code>iproxy &lt;local&gt;:&lt;device&gt; -u UDID</code> long-running, listed with Stop. Reverse hidden.</li>
+<li>Tests: location formatting, iproxy lifecycle.</li>
+</ul>
+</div></div>
+<div class="card" id="step-27"><div class="card-h"><span class="num">27</span><span class="title">Network conditions, volume, status bar battery, locale, settings browser</span></div><div class="card-b">
+<ul>
+<li>Real: network presets via <code>pymobiledevice3 developer dvt condition list|set|clear</code> (tunnel hint). Volume via <code>devicectl device settings audio</code>.</li>
+<li>Sim: locale/language (write <code>AppleLanguages</code>/<code>AppleLocale</code> with <code>simctl spawn defaults write .GlobalPreferences</code>, reboot sim) + per-launch <code>-AppleLanguages</code> option in launcher; settings browser read-only via <code>simctl spawn defaults read &lt;domain&gt;</code>.</li>
+<li>Tests: preset mapping.</li>
+</ul>
+</div></div>
+<div class="card" id="step-28"><div class="card-h"><span class="num">28</span><span class="title">iOS-only extras card group</span></div><div class="card-b">
+<ul>
+<li>Push notification (Sim): JSON payload editor with presets, saved payloads, <code>simctl push UDID &lt;bundle&gt; &lt;file&gt;</code>.</li>
+<li>Status bar override (Sim + Real): time, battery level/state, cellular/Wi-Fi bars, clear.</li>
+<li>Add media (Sim): file picker / drag and drop =&gt; <code>simctl addmedia</code>.</li>
+<li>Root certificate (Sim): <code>simctl keychain UDID add-root-cert &lt;pem&gt;</code> (for Charles/Proxyman).</li>
+<li>Biometrics: enroll toggle + match/fail (Sim via <code>simctl spawn UDID notifyutil -s/-p com.apple.BiometricKit_Sim...</code>; Real via <code>devicectl device simulate biometrics</code>).</li>
+<li>Tests: builders, payload validation.</li>
+</ul>
+</div></div>
+</div></section>
+<section class="phase " data-st="done" id="phase-7"><div class="phase-h"><span class="badge">7</span>Automation (steps 29-30)</div><div class="cards">
+<div class="card" id="step-29"><div class="card-h"><span class="num">29</span><span class="title">Shell, custom buttons, shortcuts, palette, tray</span></div><div class="card-b">
+<ul>
+<li>Shell device mode in iOS: <code>simctl spawn UDID &lt;cmd&gt;</code> (Sim only); real device shows message.</li>
+<li>Custom buttons: new type "iOS command" with <code>${udid}</code> and <code>${bundle}</code> variables; samples (open URL, push, screenshot). Per-platform button list filter.</li>
+<li>Built-in actions: <code>ShortcutAction.supportedOn(platform)</code>; palette and tray list only current-mode actions; global shortcuts fire against the current mode.</li>
+<li>Tests: variable expansion, action filtering.</li>
+</ul>
+</div></div>
+<div class="card" id="step-30"><div class="card-h"><span class="num">30</span><span class="title">Macros for iOS</span></div><div class="card-b">
+<ul>
+<li>Steps routing by platform: tap/swipe/text/button =&gt; AXe (Sim only); launch/stop app, screenshot, wait, computer command, open URL =&gt; both kinds; waits/checks: UI element via <code>axe describe-ui</code> JSON search (label, identifier), log line via iOS log stream, "activity" check replaced by "app in foreground" (Sim only, best effort) or hidden.</li>
+<li>Recording from in-app input (pad, text, buttons, app commands). Touch recording on device hidden.</li>
+<li>Player skips input steps on real devices with a clear per-device result ("skipped: requires simulator or WebDriverAgent"); step 35 adds WDA routing.</li>
+<li>Macro has <code>platform</code> field; import/export keeps it; CLI one-liner generates <code>xcrun simctl</code>/<code>axe</code> commands.</li>
+<li>Tests: step routing, UI tree matcher, one-liner generation.</li>
+</ul>
+</div></div>
+</div></section>
+<section class="phase wda" data-st="done" id="phase-8"><div class="phase-h"><span class="badge">8</span>Real-device automation with WebDriverAgent (steps 31-35)<span class="tag">optional</span></div><div class="cards">
+<div class="intro">WebDriverAgent (WDA, <code>appium/WebDriverAgent</code>, BSD license, free) is an XCTest runner that exposes a WebDriver HTTP API</div>
+<div class="intro">on the device (port 8100) and an MJPEG screen stream (port 9100). It must be signed with the user's Apple ID:</div>
+<div class="intro">a free account re-signs every 7 days; a paid Developer Program account lasts 1 year. WDA is optional: every</div>
+<div class="intro">feature keeps working without it, and WDA only adds real-device input. On the Simulator, AXe stays the default.</div>
+<div class="card" id="step-31"><div class="card-h"><span class="num">31</span><span class="title">WDA setup: source, build, signing</span></div><div class="card-b">
+<ul>
+<li>New <code>terminal/ios/WdaCommands</code>: clone <code>appium/WebDriverAgent</code> at a pinned tag into <code>~/.adbugger/wda/&lt;tag&gt;</code> (or use an existing path), `xcodebuild build-for-testing -project WebDriverAgent.xcodeproj -scheme WebDriverAgentRunner -destination id=UDID -allowProvisioningUpdates DEVELOPMENT_TEAM=&lt;team&gt; PRODUCT_BUNDLE_IDENTIFIER=&lt;prefix&gt;.WebDriverAgentRunner`, output to a derived data folder per team.</li>
+<li>Settings &gt; iOS &gt; WebDriverAgent card: Team ID (list from <code>security find-identity -v -p codesigning</code>), bundle id prefix, WDA folder, Build button with streamed log.</li>
+<li>Device checklist with live checks: Developer Mode on, developer certificate trusted, Settings &gt; Developer &gt; Enable UI Automation, device unlocked.</li>
+<li>Signing expiry: read the embedded provisioning profile (<code>security cms -D</code>) and warn before expiry; one-click rebuild.</li>
+<li>Prefs: <code>wdaTeamId</code>, <code>wdaBundlePrefix</code>, <code>wdaPath</code>, <code>wdaTag</code>. Strings in <code>ios.xml</code>.</li>
+<li>Tests: command builder args, provisioning profile expiry parser with fixture.</li>
+</ul>
+</div></div>
+<div class="card" id="step-32"><div class="card-h"><span class="num">32</span><span class="title">WDA runtime: start, connect, health</span></div><div class="card-b">
+<ul>
+<li><code>WdaManager</code> per device UDID: start runner with <code>xcodebuild test-without-building -xctestrun &lt;file&gt; -destination id=UDID</code> (fallback <code>pymobiledevice3 developer dvt xcuitest &lt;bundle&gt;</code> when Xcode run fails), wait for <code>ServerURLHere</code> in output.</li>
+<li>Port forwarding: <code>iproxy &lt;localPort&gt; 8100 -u UDID</code> and <code>iproxy &lt;localMjpeg&gt; 9100 -u UDID</code>, free local ports allocated per device so several devices work in parallel.</li>
+<li><code>WdaClient</code> (Java <code>java.net.http.HttpClient</code> + kotlinx-serialization, no new dependency): <code>/status</code>, create session (<code>/session</code> with <code>bundleId</code> optional), <code>/window/size</code>, <code>/wda/screen</code> (scale), timeouts and retry.</li>
+<li>Health polling every few seconds, auto-reconnect and restart on session loss; state in <code>IosState.wda[udid]</code> (Stopped, Building, Starting, Ready, Error with reason).</li>
+<li>Status bar chip "WDA: Ready" for the selected real device; start and stop from the device card. Every HTTP call is echoed to the ADB Logs page like commands.</li>
+<li>Tests: client against a fake HTTP server (JDK <code>com.sun.net.httpserver</code>), state transitions, port allocation.</li>
+</ul>
+</div></div>
+<div class="card" id="step-33"><div class="card-h"><span class="num">33</span><span class="title">Real-device input through WDA</span></div><div class="card-b">
+<ul>
+<li><code>IosInputOps</code> routing: Simulator =&gt; AXe (unchanged); real device with WDA Ready =&gt; WDA; otherwise disabled with a "Start WebDriverAgent" link.</li>
+<li>Text: <code>/wda/keys</code>. Tap: <code>/wda/tap</code> (points). Swipe: <code>/wda/dragfromtoforduration</code>. Long press: <code>/wda/touchAndHold</code>.</li>
+<li>Buttons: <code>/wda/pressButton</code> (home, volumeUp, volumeDown), <code>/wda/lock</code>, <code>/wda/unlock</code>, <code>/wda/siri/activate</code> with text.</li>
+<li>Clipboard: set <code>/wda/setPasteboard</code>, read <code>/wda/getPasteboard</code> (base64).</li>
+<li>Alerts: card with alert text (<code>/alert/text</code>), Accept, Dismiss, and tap a named button (<code>/alert/accept</code> with <code>name</code>).</li>
+<li>Touch pad and Tap/swipe panel coordinates scaled from screenshot pixels to points using <code>/window/size</code>.</li>
+<li>Shortcuts, palette and tray: enable Home, volume and lock actions for real devices when WDA is Ready.</li>
+<li>Tests: routing table, coordinate scaling, request bodies.</li>
+</ul>
+</div></div>
+<div class="card" id="step-34"><div class="card-h"><span class="num">34</span><span class="title">Interactive mirror and recording (real device)</span></div><div class="card-b">
+<ul>
+<li>MJPEG viewer composable: read the multipart stream from the forwarded 9100 port, decode JPEG frames to <code>ImageBitmap</code> off the main thread, show FPS.</li>
+<li>Click to tap, drag to swipe, scroll wheel to swipe, keyboard typing forwarded as <code>/wda/keys</code>.</li>
+<li>Quality settings through <code>/appium/settings</code> (<code>mjpegServerFramerate</code>, <code>mjpegScalingFactor</code>, <code>mjpegServerScreenshotQuality</code>).</li>
+<li>Use the stream as the live background of the touch pad for real devices.</li>
+<li>Recording: optional <code>ffmpeg</code> (detected in Settings) saves the MJPEG stream to MP4; disabled with an install hint when missing.</li>
+<li>Tests: multipart boundary parser with a fixture stream, gesture mapping.</li>
+</ul>
+</div></div>
+<div class="card" id="step-35"><div class="card-h"><span class="num">35</span><span class="title">UI inspector and macros on real devices</span></div><div class="card-b">
+<ul>
+<li>UI hierarchy inspector dialog: tree from <code>/source?format=json</code> (WDA) or <code>axe describe-ui</code> (Simulator) behind a common <code>UiNode</code> model; search by label, identifier, type; highlight the frame on the mirror; copy attributes.</li>
+<li>Element actions: find by label or identifier (<code>/elements</code> with <code>accessibility id</code> or predicate) then click, type, or wait.</li>
+<li>Macro player: real-device input steps run through WDA instead of being skipped; UI element wait/check uses the common <code>UiNode</code> matcher; parallel replay uses one WDA session per device.</li>
+<li>Macro recording from the mirror and pad on real devices.</li>
+<li>Tests: <code>UiNode</code> parsing for both sources with fixtures, matcher, player routing.</li>
+</ul>
+</div></div>
+</div></section>
+<section class="phase qa" data-st="done" id="phase-9"><div class="phase-h"><span class="badge">9</span>Validation and matrix status (steps 36-37)<span class="tag">verification</span></div><div class="cards">
+<div class="card" id="step-36"><div class="card-h"><span class="num">36</span><span class="title">Completion audit of phases 1-8</span></div><div class="card-b">
+<ul>
+<li>For every step 1-35, check the deliverables exist: classes and builders named in the step, strings in <code>ios.xml</code>, prefs, Koin registration, sidebar entries, and the listed unit tests.</li>
+<li>Run <code>./gradlew compileKotlin</code>, <code>./gradlew test</code> and the Android regression tests; confirm Android mode behaves as before (every iOS path gated by <code>state.platform == IOS</code>).</li>
+<li>Scan for leftovers: <code>TODO</code>, <code>NotImplementedError</code>, disabled tests, hardcoded colors, unused strings, commands not echoed to the ADB Logs page.</li>
+<li>Map every matrix row to the code that implements it and its step; write the audit to <code>~/Downloads/ADBugger-iOS-audit.md</code> (step, deliverable, status Done/Partial/Missing, evidence file:line).</li>
+<li>Fix small gaps immediately; list bigger gaps as follow-up prompts before moving on.</li>
+</ul>
+</div></div>
+<div class="card" id="step-37"><div class="card-h"><span class="num">37</span><span class="title">Update the feature matrix with development status</span></div><div class="card-b">
+<ul>
+<li>Extend the matrix data with a status per iOS column: Developed, Partial, Not developed (plus Tested on Simulator / Tested on device, filled in phases 10 and 11).</li>
+<li>Show a marker inside each Simulator, Real device and Real device + WDA cell (check mark = developed, half = partial, empty = planned), a "Status" filter, and progress bars in the summary cards (developed vs possible).</li>
+<li>Source of truth: the audit from step 36; keep the step number and add the main implementing file per row.</li>
+<li>Update the Matrix tab and the plan HTML stats.</li>
+</ul>
+</div></div>
+</div></section>
+<section class="phase qa" data-st="done" id="phase-10"><div class="phase-h"><span class="badge">10</span>Simulator end-to-end testing (steps 38-40)<span class="tag">verification</span></div><div class="cards">
+<div class="card" id="step-38"><div class="card-h"><span class="num">38</span><span class="title">Simulator test bed and fixture app</span></div><div class="card-b">
+<ul>
+<li>Create a dedicated simulator: <code>xcrun simctl create "ADBugger E2E" &lt;latest iPhone type&gt; &lt;latest iOS runtime&gt;</code>, boot it, open Simulator.app. Delete it at the end of the phase.</li>
+<li>Fixture app <code>testing/ios-fixture/</code> (small SwiftUI app, bundle <code>com.example.adbugger.fixture</code>) built with <code>xcodebuild -sdk iphonesimulator</code>: URL scheme <code>adbfixture://</code>, a UserDefaults value, a SQLite db, a file in Documents, a text field and buttons with accessibility ids, permission requests (camera, photos, location, contacts), push notification handler, location display, a log line per action, and a Crash button.</li>
+<li>Gradle task <code>iosE2eTest</code> with JUnit tag <code>ios-e2e</code> (excluded from <code>test</code>), running real store operations against real <code>simctl</code> and AXe; skips with a clear message when no Mac tools are present.</li>
+<li>Results collector writes <code>build/ios-e2e/simulator.json</code> (matrix row, steps, expected, actual, pass/fail, log and screenshot paths).</li>
+</ul>
+</div></div>
+<div class="card" id="step-39"><div class="card-h"><span class="num">39</span><span class="title">Run all Simulator features (phases 1-7)</span></div><div class="card-b">
+<ul>
+<li>One test per matrix row marked Yes/Partial for the Simulator, verified through independent evidence, for example:</li>
+<ul>
+<li>Targets, boot/shutdown/erase, create/delete: <code>simctl list -j</code> state.</li>
+<li>Install, launch, stop, uninstall, app info, deep links: <code>simctl listapps</code>, <code>launchctl</code> process list, fixture log line for the received URL.</li>
+<li>App Data, Files, databases: files exist and contents match after pull/push/backup/restore.</li>
+<li>Permissions: fixture reports the granted state; <code>simctl privacy</code> reset reflected.</li>
+<li>Input (text, tap, swipe, buttons, clipboard): <code>axe describe-ui</code> shows the changed text field and screen; <code>simctl pbpaste</code> matches.</li>
+<li>Screenshots and recording: PNG/MP4 exist, non-empty, correct dimensions (<code>sips</code>, <code>mdls</code>).</li>
+<li>Logs, crash detector, diagnostics: fixture marker appears in the stream; Crash button produces an <code>.ips</code> and a notice; bug report zip contains expected entries.</li>
+<li>Performance: CPU and memory samples change while the fixture runs a busy loop; CSV export valid.</li>
+<li>Controls and extras: appearance, content size, contrast, location (fixture shows coordinates), push (fixture logs payload), status bar override (screenshot), addmedia (Photos count), root cert, biometrics.</li>
+<li>Shell, custom buttons, shortcuts, palette, macros record and replay (final UI state checked with <code>axe describe-ui</code>).</li>
+</ul>
+<li>Render every iOS page headlessly (repo screenshot recipe) with live data and check there are no errors or empty states.</li>
+<li>Fix every failure, rerun until green; flaky items get a retry with a reason in the report.</li>
+</ul>
+</div></div>
+<div class="card" id="step-40"><div class="card-h"><span class="num">40</span><span class="title">WDA path on the Simulator and report</span></div><div class="card-b">
+<ul>
+<li>WDA runs on the Simulator without signing: build it for the E2E simulator, start the runtime (step 32), and run the WDA input, mirror, alerts and inspector tests there, so phase 8 is validated before a device is needed.</li>
+<li>Compare AXe vs WDA results for the same actions.</li>
+<li>Update the matrix "Tested on Simulator" marks from <code>simulator.json</code> and write <code>~/Downloads/ADBugger-iOS-simulator-test-report.html</code> (pass/fail per feature, durations, failure logs).</li>
+</ul>
+</div></div>
+</div></section>
+<section class="phase qa" data-st="done" id="phase-11"><div class="phase-h"><span class="badge">11</span>Real device testing (steps 41-42)<span class="tag">verification</span></div><div class="cards">
+<div class="card" id="step-41"><div class="card-h"><span class="num">41</span><span class="title">Connect and prepare a real device (user involved)</span></div><div class="card-b">
+<ul>
+<li>The agent asks the user (ask_user) to connect an iPhone by USB, unlock it, tap Trust, enable Developer Mode and Settings &gt; Developer &gt; Enable UI Automation, and waits for confirmation.</li>
+<li>Verify with <code>xcrun devicectl list devices -j</code>, <code>idevice_id -l</code> and <code>ideviceinfo</code>; report model and iOS version.</li>
+<li>iOS 17+: ask the user to run <code>sudo pymobiledevice3 remote tunneld</code> in a terminal (the agent never runs sudo), then verify the tunnel.</li>
+<li>Build and install the fixture app dev-signed with the user's Team ID; build and start WDA (step 31-32) and confirm "WDA: Ready".</li>
+</ul>
+</div></div>
+<div class="card" id="step-42"><div class="card-h"><span class="num">42</span><span class="title">Run all real-device features and report</span></div><div class="card-b">
+<ul>
+<li>Run the <code>ios-e2e</code> suite filtered to matrix rows marked Yes/Partial for Real device and Real device + WDA (same checks as step 39, with device-side evidence: <code>devicectl</code> JSON, <code>idevicesyslog</code>, pulled files, WDA <code>/source</code>).</li>
+<li>Features that can only be confirmed visually (orientation, volume, appearance, mirror, haptics of Face ID simulation) use ask_user with a short yes/no question and a screenshot.</li>
+<li>Fix failures and rerun; record limits found on the device (iOS version differences) back into the matrix notes.</li>
+<li>Update the matrix "Tested on device" marks and write <code>~/Downloads/ADBugger-iOS-device-test-report.html</code>. Committed docs and screenshots use placeholder data only (no real UDID, device name or serial).</li>
+</ul>
+</div></div>
+</div></section>
+<section class="phase " data-st="todo" id="phase-12"><div class="phase-h"><span class="badge">12</span>Polish and release (steps 43-44)</div><div class="cards">
+<div class="card" id="step-43"><div class="card-h"><span class="num">43</span><span class="title">Docs, website, screenshots</span></div><div class="card-b">
+<ul>
+<li>Update README, FEATURES.md (iOS section per page, WebDriverAgent setup guide), website <code>content.ts</code> copy; regenerate screenshots (<code>./gradlew docsScreenshots</code>) adding iOS mode with placeholder data (<code>com.example.app</code>, fake UDIDs). Review every image for placeholders only.</li>
+</ul>
+</div></div>
+<div class="card" id="step-44"><div class="card-h"><span class="num">44</span><span class="title">Release</span></div><div class="card-b">
+<ul>
+<li>Release checklist from repo rules (version in <code>build.gradle.kts</code>, <code>AppStore.version</code>, README badge, CHANGELOG, welcome notes), <code>./gradlew test</code>, merge to master, tag.</li>
+</ul>
+</div></div>
+</div></section>
+<h2 id="notes-and-risks">Notes and risks</h2>
+<ul>
+<li>Xcode version drift: devicectl flags change across Xcode versions; keep builders isolated and detect failures with clear log messages.</li>
+<li>iOS 17+ real devices: pymobiledevice3 developer services need a root tunnel (<code>tunneld</code>); surface this in Settings and feature cards instead of failing silently.</li>
+<li>AXe uses private simulator frameworks; pin minimum version and check <code>axe --version</code> in Settings.</li>
+<li>Real-device input depends on WebDriverAgent (phase 8). Risks: Xcode or iOS updates can break the WDA build (pin a tested tag), free Apple ID signing expires every 7 days, first build needs the device unlocked and UI Automation enabled.</li>
+<li>Keep Android behavior unchanged: every iOS change is gated by <code>state.platform == IOS</code>; run full <code>./gradlew test</code> each step.</li>
+<li>Repo rule: feature branches stay local; only <code>master</code> is pushed ("Deploy").</li>
+</ul>
+
+</section>
+
+<!-- MATRIX -->
+<section class="panel" id="matrix">
+  <div class="section-head"><h2 style="margin-top:8px">Android vs iOS feature support</h2></div>
+  <p class="foot" style="margin-top:0">Every existing Android feature, checked against what can be built for the <b>iOS Simulator</b> and an <b>iOS real device</b> from a Mac. Column "Real device + WDA" shows the result after the optional WebDriverAgent phase (plan steps 31 to 35). WDA is free (BSD) but must be signed with an Apple ID (free: re-sign every 7 days; paid program: 1 year). Developed status comes from the step 36 audit; test marks come from the Simulator and real device reports in this document.</p>
+  <div id="mstats"></div>
+  <div class="bar">
+    <input id="mq" type="search" placeholder="Filter features..." size="32">
+    <select id="mf">
+      <option value="all">All rows</option>
+      <option value="sim">Possible on Simulator (Yes/Partial)</option>
+      <option value="real">Possible on Real device (Yes/Partial)</option>
+      <option value="wda">Unlocked by WebDriverAgent</option>
+      <option value="none">Android only (no iOS)</option>
+      <option value="iosonly">iOS-only extras</option>
+    </select>
+    <select id="ms">
+      <option value="all">Any status</option>
+      <option value="D">Developed</option>
+      <option value="H">Partial</option>
+      <option value="E">Not developed (possible)</option>
+    </select>
+  </div>
+  <div class="legend">
+    <span><b class="mk D">&#10003;</b> developed</span><span><b class="mk H">&#189;</b> partial</span><span><b class="mk E">&#9675;</b> planned</span><span><b class="mk T">&#10003;&#10003;</b> tested (E2E)</span><span><b class="mk P">&#189;&#10003;</b> partly tested</span>
+    <span><span class="pill Y">Yes</span> full</span><span><span class="pill P">Partial</span> limited or needs extra tool</span><span><span class="pill N">No</span> not possible</span><span><span class="pill X">N/A</span> not applicable</span>
+  </div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Feature</th><th class="c">Android</th><th class="c">iOS Simulator</th><th class="c">iOS Real device</th><th class="c">Real device + WDA</th><th>How (iOS) / limits</th><th class="c">Step</th><th>Main file</th></tr></thead>
+      <tbody id="mrows"></tbody>
+    </table>
+  </div>
+  <p class="foot">Notes: real devices on iOS 17+ need a developer disk image and, for pymobiledevice3 developer services, a running tunnel (<code>sudo pymobiledevice3 remote tunneld</code>).
+  Real-device app data and file access only works for development-signed apps (<code>devicectl --domain-type appDataContainer</code>).
+  Simulator apps are host processes, which is why CPU and memory monitoring works there without extra tools.
+  Based on the ADBugger codebase (FEATURES.md, terminal/commands) and the local Xcode 27 toolchain help output.</p>
+</section>
+
+<!-- SIMULATOR -->
+<section class="panel" id="sim">
+  <div class="section-head"><h2 style="margin-top:8px">Simulator end-to-end report</h2></div>
+  <p class="foot" style="margin-top:0">Runtime iOS 27.0 (Xcode 27, AXe 2.2.0). Includes headless renders of every iOS page against live data (rows <code>R-*</code>).</p>
+  <div class="sumcards">
+    <div class="card"><div class="kpi g" style="border:0;padding:0"><b>91</b><span>Passed</span></div></div>
+    <div class="card"><div class="kpi" style="border:0;padding:0"><b style="color:var(--ok)">0</b><span>Failed</span></div></div>
+    <div class="card"><div class="kpi" style="border:0;padding:0"><b>iOS 27.0</b><span>Runtime</span></div></div>
+  </div>
+  <div class="bar">
+    <input id="sq" type="search" placeholder="Filter rows..." size="32">
+    <select id="sr"><option value="all">All results</option><option value="pass">Passed</option><option value="fail">Failed</option></select>
+    <span class="foot" id="sc" style="margin:0"></span>
+  </div>
+<div class="tablewrap"><table class="tt" id="simtbl"><thead><tr><th>Row</th><th>Feature</th><th>Expected</th><th>Actual</th><th>Result</th><th>Time</th><th>Attempts</th></tr></thead><tbody><tr data-r="pass"><td>S10-apps</td><td>Apps list and info</td><td>Fixture listed with a data container</td><td>40 apps, container &lt;container-id&gt;</td><td><span class="res pass">PASS</span></td><td>0.3s</td><td>1</td></tr><tr data-r="pass"><td>S11-launch</td><td>Launch with arguments</td><td>Process running and fixture logs the argument</td><td>pid 30557</td><td><span class="res pass">PASS</span></td><td>2.8s</td><td>1</td></tr><tr data-r="pass"><td>S11-restart</td><td>Restart app</td><td>A different process id</td><td>pid 30557 -&gt; 30633</td><td><span class="res pass">PASS</span></td><td>2.7s</td><td>1</td></tr><tr data-r="pass"><td>S11-stop</td><td>Stop app</td><td>Process is gone from launchctl</td><td>stopped</td><td><span class="res pass">PASS</span></td><td>0.5s</td><td>1</td></tr><tr data-r="pass"><td>S11-stopall</td><td>Stop all user apps</td><td>Fixture stopped after relaunch</td><td>stopped</td><td><span class="res pass">PASS</span></td><td>1.5s</td><td>1</td></tr><tr data-r="pass"><td>S13-deeplink</td><td>Deep link</td><td>Fixture logs the received URL</td><td>fixture received the url</td><td><span class="res pass">PASS</span></td><td>7.9s</td><td>1</td></tr><tr data-r="pass"><td>S14-data</td><td>App data files and preferences</td><td>Files list has the preference and database, plist JSON has the key</td><td>files=2, plist has fixture_value, db row ok</td><td><span class="res pass">PASS</span></td><td>1.4s</td><td>1</td></tr><tr data-r="pass"><td>S14-pull</td><td>Pull app data</td><td>Pulled folder has fixture.txt with the same content</td><td>pulled 20 bytes</td><td><span class="res pass">PASS</span></td><td>0.3s</td><td>1</td></tr><tr data-r="pass"><td>S14-backup</td><td>Backup and restore app data</td><td>File content returns to the backed up one</td><td>restored</td><td><span class="res pass">PASS</span></td><td>1.4s</td><td>1</td></tr><tr data-r="pass"><td>S11-cleardata</td><td>Clear app data</td><td>Documents is empty</td><td>Documents emptied</td><td><span class="res pass">PASS</span></td><td>0.6s</td><td>1</td></tr><tr data-r="pass"><td>S15-permissions</td><td>Grant, revoke and reset permissions</td><td>Fixture reports authorized (3), denied (2), then the system prompt appears after reset</td><td>3 -&gt; 2 -&gt; prompt</td><td><span class="res pass">PASS</span></td><td>26.0s</td><td>1</td></tr><tr data-r="pass"><td>S12-install</td><td>Install .app and uninstall</td><td>listapps loses then regains the fixture</td><td>reinstalled</td><td><span class="res pass">PASS</span></td><td>1.8s</td><td>1</td></tr><tr data-r="pass"><td>S12-validate</td><td>Install validation</td><td>Command log explains the problem and nothing is installed</td><td>rejected</td><td><span class="res pass">PASS</span></td><td>0.3s</td><td>1</td></tr><tr data-r="pass"><td>S24-files</td><td>Files page: browse, pull, push, delete</td><td>Listing shows fixture.txt; pulled copy matches; pushed file appears then is deleted</td><td>list, pull, push, delete ok</td><td><span class="res pass">PASS</span></td><td>1.2s</td><td>1</td></tr><tr data-r="pass"><td>S25-appearance</td><td>Dark and light mode</td><td>simctl ui appearance reports dark then light</td><td>dark -&gt; light</td><td><span class="res pass">PASS</span></td><td>2.1s</td><td>1</td></tr><tr data-r="pass"><td>S25-contentsize</td><td>Content size</td><td>simctl ui content_size reports it</td><td>extra-large</td><td><span class="res pass">PASS</span></td><td>0.9s</td><td>1</td></tr><tr data-r="pass"><td>S25-contrast</td><td>Increase contrast</td><td>simctl ui increase_contrast reports enabled</td><td>enabled</td><td><span class="res pass">PASS</span></td><td>1.1s</td><td>1</td></tr><tr data-r="pass"><td>S25-orientation</td><td>Orientation</td><td>Command is sent without an error in the command log</td><td>sent (rotation itself is visual only)</td><td><span class="res pass">PASS</span></td><td>3.0s</td><td>1</td></tr><tr data-r="pass"><td>S26-location</td><td>Simulated location</td><td>Fixture shows the coordinates</td><td>location: 48.8566,2.3522</td><td><span class="res pass">PASS</span></td><td>4.9s</td><td>1</td></tr><tr data-r="pass"><td>S28-push</td><td>Push notification payload</td><td>Fixture logs the payload</td><td>payload logged</td><td><span class="res pass">PASS</span></td><td>4.1s</td><td>1</td></tr><tr data-r="pass"><td>S28-statusbar</td><td>Status bar override</td><td>simctl status_bar list shows the override, then it is cleared</td><td>9:41 shown then cleared</td><td><span class="res pass">PASS</span></td><td>2.4s</td><td>1</td></tr><tr data-r="pass"><td>S28-media</td><td>Add media</td><td>The log confirms the file was added</td><td>added 209035 bytes</td><td><span class="res pass">PASS</span></td><td>1.4s</td><td>1</td></tr><tr data-r="pass"><td>S28-cert</td><td>Root certificate</td><td>No failure is logged</td><td>added</td><td><span class="res pass">PASS</span></td><td>4.1s</td><td>1</td></tr><tr data-r="pass"><td>S28-biometrics</td><td>Biometrics</td><td>No failure is logged</td><td>enrolled and matched</td><td><span class="res pass">PASS</span></td><td>4.0s</td><td>1</td></tr><tr data-r="pass"><td>S27-settings</td><td>Settings browser</td><td>Output contains AppleLanguages or AppleLocale</td><td>840 chars</td><td><span class="res pass">PASS</span></td><td>0.9s</td><td>1</td></tr><tr data-r="pass"><td>S29-shell</td><td>Shell on the simulator</td><td>Output contains the echoed text</td><td>shell-e2e-ok</td><td><span class="res pass">PASS</span></td><td>0.6s</td><td>1</td></tr><tr data-r="pass"><td>S29-button</td><td>Custom iOS command button</td><td>Result counts the fixture bundle</td><td>2</td><td><span class="res pass">PASS</span></td><td>0.6s</td><td>1</td></tr><tr data-r="pass"><td>S30-macro</td><td>Macro replay</td><td>Fixture ends on the expected URL</td><td>final url: url: adbfixture://macro/replay</td><td><span class="res pass">PASS</span></td><td>7.2s</td><td>1</td></tr><tr data-r="pass"><td>S20-logs</td><td>Live log stream with process filter</td><td>The fixture marker appears in the stream</td><td>15 lines</td><td><span class="res pass">PASS</span></td><td>4.3s</td><td>1</td></tr><tr data-r="pass"><td>S20-save</td><td>Save logs</td><td>A text file with the marker exists</td><td>ios_log_1796848416403.txt</td><td><span class="res pass">PASS</span></td><td>0.0s</td><td>1</td></tr><tr data-r="pass"><td>S20-stop</td><td>Stop and clear logs</td><td>Stream stops, list is empty</td><td>stopped and cleared</td><td><span class="res pass">PASS</span></td><td>0.0s</td><td>1</td></tr><tr data-r="pass"><td>S21-crash</td><td>Crash detector</td><td>A crash entry and an .ips report for the fixture</td><td>Fixture-&lt;date&gt;.ips: Fixture: EXC_BREAKPOINT (SIGTRAP)</td><td><span class="res pass">PASS</span></td><td>17.4s</td><td>1</td></tr><tr data-r="pass"><td>S22-bugreport</td><td>Bug report bundle</td><td>A zip with device info, logs and screenshot</td><td>~/Desktop/bugreport_ADBugger_E2E_1796848437343.zip, device_info.txt, app_version.txt, log.txt, target.txt, screenshot.png</td><td><span class="res pass">PASS</span></td><td>9.4s</td><td>1</td></tr><tr data-r="pass"><td>S23-perf</td><td>Performance monitor and CSV export</td><td>Memory samples exist and app CPU rises during the busy loop; CSV has a header and rows</td><td>cpu idle=0.0 busy=199.2, csv header: time,cpu_total_percent,app_cpu_percent,memory_mb,jank_percent,battery_level,temperature_c</td><td><span class="res pass">PASS</span></td><td>11.7s</td><td>1</td></tr><tr data-r="pass"><td>S16-text</td><td>Tap a field and type text</td><td>describe-ui shows the typed text and the fixture logs it</td><td>field = hello e2e</td><td><span class="res pass">PASS</span></td><td>3.5s</td><td>1</td></tr><tr data-r="pass"><td>S16-key</td><td>Hardware key (backspace)</td><td>Last character removed</td><td>hello e2</td><td><span class="res pass">PASS</span></td><td>0.4s</td><td>1</td></tr><tr data-r="pass"><td>S16-enter</td><td>Hardware key (enter)</td><td>Fixture logs the submit and the keyboard closes</td><td>submitted</td><td><span class="res pass">PASS</span></td><td>1.3s</td><td>1</td></tr><tr data-r="pass"><td>S17-tap</td><td>Tap a button</td><td>Status label changes and fixture logs the press</td><td>status: logged</td><td><span class="res pass">PASS</span></td><td>0.6s</td><td>1</td></tr><tr data-r="pass"><td>S17-swipe</td><td>Swipe</td><td>Fixture scrolls: the title moves up</td><td>scrolled</td><td><span class="res pass">PASS</span></td><td>0.6s</td><td>1</td></tr><tr data-r="pass"><td>S16-button</td><td>Home button</td><td>Fixture leaves the foreground</td><td>returned to the home screen</td><td><span class="res pass">PASS</span></td><td>2.6s</td><td>1</td></tr><tr data-r="pass"><td>S16-clipboard</td><td>Clipboard copy and paste</td><td>simctl pbpaste matches and the store reads it back</td><td>clip e2e 123</td><td><span class="res pass">PASS</span></td><td>1.4s</td><td>1</td></tr><tr data-r="pass"><td>S18-screenshot</td><td>Screenshot to gallery</td><td>A non-empty PNG with the device size in the gallery</td><td>snap_ADBugger_E2E_1796848470253.png : 1206   pixelHeight: 2622</td><td><span class="res pass">PASS</span></td><td>1.0s</td><td>1</td></tr><tr data-r="pass"><td>S19-record</td><td>Screen recording</td><td>An MP4 with a video track exists</td><td>mp4 ok: kMDItemDurationSeconds = (null) kMDItemPixelHeight     = (null)</td><td><span class="res pass">PASS</span></td><td>3.7s</td><td>1</td></tr><tr data-r="pass"><td>S17-size</td><td>Screen size in points</td><td>Matches the AXe application frame</td><td>402x874</td><td><span class="res pass">PASS</span></td><td>2.4s</td><td>1</td></tr><tr data-r="pass"><td>S05-targets</td><td>List iOS targets</td><td>E2E simulator listed as a booted simulator</td><td>ADBugger E2E iOS 27.0 Booted</td><td><span class="res pass">PASS</span></td><td>0.0s</td><td>1</td></tr><tr data-r="pass"><td>S06-selection</td><td>Target selection</td><td>Only the E2E simulator is selected</td><td>selected=[&lt;container-id&gt;]</td><td><span class="res pass">PASS</span></td><td>0.0s</td><td>1</td></tr><tr data-r="pass"><td>S07-info</td><td>Device info</td><td>Properties contain the simulator udid or name</td><td>6 summary rows, 16 properties</td><td><span class="res pass">PASS</span></td><td>2.4s</td><td>1</td></tr><tr data-r="pass"><td>S09-create</td><td>Create simulator</td><td>A new Shutdown simulator exists</td><td>created &lt;container-id&gt;</td><td><span class="res pass">PASS</span></td><td>1.8s</td><td>1</td></tr><tr data-r="pass"><td>S08-boot</td><td>Boot simulator</td><td>State becomes Booted</td><td>Booted</td><td><span class="res pass">PASS</span></td><td>1.9s</td><td>1</td></tr><tr data-r="pass"><td>S08-shutdown</td><td>Shut down simulator</td><td>State becomes Shutdown</td><td>Shutdown</td><td><span class="res pass">PASS</span></td><td>9.1s</td><td>1</td></tr><tr data-r="pass"><td>S08-erase</td><td>Erase simulator</td><td>Data directory is reset</td><td>marker removed</td><td><span class="res pass">PASS</span></td><td>10.1s</td><td>1</td></tr><tr data-r="pass"><td>S09-clone</td><td>Clone simulator</td><td>A clone with the new name exists</td><td>clone &lt;container-id&gt;</td><td><span class="res pass">PASS</span></td><td>1.2s</td><td>1</td></tr><tr data-r="pass"><td>S09-delete</td><td>Delete simulator</td><td>Both simulators are gone</td><td>deleted</td><td><span class="res pass">PASS</span></td><td>2.2s</td><td>1</td></tr><tr data-r="pass"><td>S08-list</td><td>Simulators page list</td><td>Simulator list includes the E2E simulator</td><td>68 simulators</td><td><span class="res pass">PASS</span></td><td>0.0s</td><td>1</td></tr><tr data-r="pass"><td>R-WELCOME</td><td>Render WELCOME page</td><td>Image has content and no new failure is logged</td><td>content share 0.33, 303 KB</td><td><span class="res pass">PASS</span></td><td>1.4s</td><td>1</td></tr><tr data-r="pass"><td>R-DEVICES</td><td>Render DEVICES page</td><td>Image has content and no new failure is logged</td><td>content share 0.52, 129 KB</td><td><span class="res pass">PASS</span></td><td>0.9s</td><td>1</td></tr><tr data-r="pass"><td>R-EMULATORS</td><td>Render EMULATORS page</td><td>Image has content and no new failure is logged</td><td>content share 0.60, 204 KB</td><td><span class="res pass">PASS</span></td><td>0.9s</td><td>1</td></tr><tr data-r="pass"><td>R-PORTS</td><td>Render PORTS page</td><td>Image has content and no new failure is logged</td><td>content share 0.33, 83 KB</td><td><span class="res pass">PASS</span></td><td>0.7s</td><td>1</td></tr><tr data-r="pass"><td>R-PACKAGES</td><td>Render PACKAGES page</td><td>Image has content and no new failure is logged</td><td>content share 0.54, 124 KB</td><td><span class="res pass">PASS</span></td><td>0.7s</td><td>1</td></tr><tr data-r="pass"><td>R-PERMISSIONS</td><td>Render PERMISSIONS page</td><td>Image has content and no new failure is logged</td><td>content share 0.56, 192 KB</td><td><span class="res pass">PASS</span></td><td>0.7s</td><td>1</td></tr><tr data-r="pass"><td>R-PROPS</td><td>Render PROPS page</td><td>Image has content and no new failure is logged</td><td>content share 0.36, 148 KB</td><td><span class="res pass">PASS</span></td><td>0.7s</td><td>1</td></tr><tr data-r="pass"><td>R-DEVICE_CONTROLS</td><td>Render DEVICE_CONTROLS page</td><td>Image has content and no new failure is logged</td><td>content share 0.56, 113 KB</td><td><span class="res pass">PASS</span></td><td>0.7s</td><td>1</td></tr><tr data-r="pass"><td>R-KEYBOARD</td><td>Render KEYBOARD page</td><td>Image has content and no new failure is logged</td><td>content share 0.29, 190 KB</td><td><span class="res pass">PASS</span></td><td>0.8s</td><td>1</td></tr><tr data-r="pass"><td>R-SHELL</td><td>Render SHELL page</td><td>Image has content and no new failure is logged</td><td>content share 0.20, 96 KB</td><td><span class="res pass">PASS</span></td><td>0.7s</td><td>1</td></tr><tr data-r="pass"><td>R-MACROS</td><td>Render MACROS page</td><td>Image has content and no new failure is logged</td><td>content share 0.25, 116 KB</td><td><span class="res pass">PASS</span></td><td>0.7s</td><td>1</td></tr><tr data-r="pass"><td>R-CUSTOM_BUTTONS</td><td>Render CUSTOM_BUTTONS page</td><td>Image has content and no new failure is logged</td><td>content share 0.42, 131 KB</td><td><span class="res pass">PASS</span></td><td>0.7s</td><td>1</td></tr><tr data-r="pass"><td>R-LOGS</td><td>Render LOGS page</td><td>Image has content and no new failure is logged</td><td>content share 0.47, 325 KB</td><td><span class="res pass">PASS</span></td><td>0.7s</td><td>1</td></tr><tr data-r="pass"><td>R-PERFORMANCE</td><td>Render PERFORMANCE page</td><td>Image has content and no new failure is logged</td><td>content share 0.24, 94 KB</td><td><span class="res pass">PASS</span></td><td>0.6s</td><td>1</td></tr><tr data-r="pass"><td>R-GALLERY</td><td>Render GALLERY page</td><td>Image has content and no new failure is logged</td><td>content share 0.27, 94 KB</td><td><span class="res pass">PASS</span></td><td>0.7s</td><td>1</td></tr><tr data-r="pass"><td>R-FILES</td><td>Render FILES page</td><td>Image has content and no new failure is logged</td><td>content share 0.41, 94 KB</td><td><span class="res pass">PASS</span></td><td>0.7s</td><td>1</td></tr><tr data-r="pass"><td>R-SETTINGS</td><td>Render SETTINGS page</td><td>Image has content and no new failure is logged</td><td>content share 0.37, 190 KB</td><td><span class="res pass">PASS</span></td><td>0.7s</td><td>1</td></tr><tr data-r="pass"><td>R-data-targets</td><td>Live data: targets</td><td>Not an empty state</td><td>targets</td><td><span class="res pass">PASS</span></td><td>0.0s</td><td>1</td></tr><tr data-r="pass"><td>R-data-simulators</td><td>Live data: simulators</td><td>Not an empty state</td><td>simulators</td><td><span class="res pass">PASS</span></td><td>0.0s</td><td>1</td></tr><tr data-r="pass"><td>R-data-apps</td><td>Live data: apps</td><td>Not an empty state</td><td>apps</td><td><span class="res pass">PASS</span></td><td>0.0s</td><td>1</td></tr><tr data-r="pass"><td>R-data-device info</td><td>Live data: device info</td><td>Not an empty state</td><td>device info</td><td><span class="res pass">PASS</span></td><td>0.0s</td><td>1</td></tr><tr data-r="pass"><td>R-data-privacy services</td><td>Live data: privacy services</td><td>Not an empty state</td><td>privacy services</td><td><span class="res pass">PASS</span></td><td>0.0s</td><td>1</td></tr><tr data-r="pass"><td>R-data-app data</td><td>Live data: app data</td><td>Not an empty state</td><td>app data</td><td><span class="res pass">PASS</span></td><td>0.0s</td><td>1</td></tr><tr data-r="pass"><td>R-data-files</td><td>Live data: files</td><td>Not an empty state</td><td>files</td><td><span class="res pass">PASS</span></td><td>0.0s</td><td>1</td></tr><tr data-r="pass"><td>R-data-perf samples</td><td>Live data: perf samples</td><td>Not an empty state</td><td>perf samples</td><td><span class="res pass">PASS</span></td><td>0.0s</td><td>1</td></tr><tr data-r="pass"><td>R-data-log lines</td><td>Live data: log lines</td><td>Not an empty state</td><td>log lines</td><td><span class="res pass">PASS</span></td><td>0.0s</td><td>1</td></tr><tr data-r="pass"><td>R-data-ui tree</td><td>Live data: ui tree</td><td>Not an empty state</td><td>ui tree</td><td><span class="res pass">PASS</span></td><td>0.0s</td><td>1</td></tr><tr data-r="pass"><td>W31-build</td><td>Build WebDriverAgent for the simulator</td><td>Build succeeded without signing</td><td>Build succeeded</td><td><span class="res pass">PASS</span></td><td>4.0s</td><td>1</td></tr><tr data-r="pass"><td>W32-runtime</td><td>Start the WDA runtime and health check</td><td>Phase READY with a window size</td><td>ready, window 402x874</td><td><span class="res pass">PASS</span></td><td>7.6s</td><td>1</td></tr><tr data-r="pass"><td>W35-inspector</td><td>UI inspector tree</td><td>Tree has the fixture identifiers with frames</td><td>title and log button found</td><td><span class="res pass">PASS</span></td><td>0.5s</td><td>1</td></tr><tr data-r="pass"><td>W33-tap</td><td>Tap through WDA</td><td>Status label changes</td><td>status: logged</td><td><span class="res pass">PASS</span></td><td>0.9s</td><td>1</td></tr><tr data-r="pass"><td>W33-type</td><td>Type through WDA</td><td>Text field shows the text</td><td>wda text</td><td><span class="res pass">PASS</span></td><td>2.3s</td><td>1</td></tr><tr data-r="pass"><td>W40-compare</td><td>AXe and WDA agree on the same screen</td><td>Same identifiers and centers within 3 points</td><td>fixture.title axe=(201, 91) wda=(201,92); fixture.log axe=(201, 266) wda=(201,267); fixture.photos axe=(200, 355) wda=(201,356)</td><td><span class="res pass">PASS</span></td><td>2.1s</td><td>1</td></tr><tr data-r="pass"><td>W34-alert</td><td>Alert text and accept</td><td>WDA reads the alert and accepting dismisses it</td><td>alert: Allow “ADBFixture” to access your photo library? Fixture pho</td><td><span class="res pass">PASS</span></td><td>5.2s</td><td>1</td></tr><tr data-r="pass"><td>W34-mirror</td><td>MJPEG mirror stream</td><td>Receives multipart JPEG data</td><td>20000 bytes with a JPEG frame</td><td><span class="res pass">PASS</span></td><td>0.1s</td><td>1</td></tr><tr data-r="pass"><td>W33-clipboard</td><td>Pasteboard through WDA</td><td>Text matches</td><td>wda clip</td><td><span class="res pass">PASS</span></td><td>0.3s</td><td>1</td></tr><tr data-r="pass"><td>W32-stop</td><td>Stop the WDA runtime</td><td>State returns to stopped</td><td>stopped</td><td><span class="res pass">PASS</span></td><td>0.0s</td><td>1</td></tr></tbody></table></div>
+</section>
+
+<!-- DEVICE -->
+<section class="panel" id="device">
+  <div class="section-head"><h2 style="margin-top:8px">Real device test report (Phase 11)</h2></div>
+  <p class="foot" style="margin-top:0">iPhone 16 Pro Max, iOS 27.2.1.</p>
+  <div class="sumcards">
+    <div class="card"><div class="kpi g" style="border:0;padding:0"><b>21</b><span>Passed</span></div></div>
+    <div class="card"><div class="kpi" style="border:0;padding:0"><b style="color:var(--ok)">0</b><span>Failed</span></div></div>
+    <div class="card"><div class="kpi" style="border:0;padding:0"><b>iOS 27.2.1</b><span>iPhone 16 Pro Max</span></div></div>
+  </div>
+  <div class="bar">
+    <input id="dq" type="search" placeholder="Filter rows..." size="32">
+    <select id="dr"><option value="all">All results</option><option value="pass">Passed</option><option value="fail">Failed</option></select>
+    <span class="foot" id="dc" style="margin:0"></span>
+  </div>
+<div class="tablewrap"><table class="tt" id="devtbl"><thead><tr><th>Row</th><th>Feature</th><th>Expected</th><th>Actual</th><th>Result</th><th>Time</th></tr></thead><tbody><tr data-r="pass"><td>D01-targets</td><td>Real device in the targets list</td><td>Listed as a device, matching devicectl</td><td>iPhone 16 Pro Max 27.2.1</td><td><span class="res pass">PASS</span></td><td>274 ms</td></tr><tr data-r="pass"><td>D02-info</td><td>Device info</td><td>Product version matches ideviceinfo</td><td>iOS 27.2.1</td><td><span class="res pass">PASS</span></td><td>372 ms</td></tr><tr data-r="pass"><td>W32-device-runtime</td><td>Start WDA on the device</td><td>Phase READY</td><td>ready</td><td><span class="res pass">PASS</span></td><td>5497 ms</td></tr><tr data-r="pass"><td>D10-apps</td><td>Apps list</td><td>Fixture listed, also present in devicectl apps</td><td>90 apps</td><td><span class="res pass">PASS</span></td><td>270 ms</td></tr><tr data-r="pass"><td>D11-launch</td><td>Launch and stop app</td><td>Process in devicectl then gone</td><td>launched and stopped</td><td><span class="res pass">PASS</span></td><td>1964 ms</td></tr><tr data-r="pass"><td>D11-restart</td><td>Restart app</td><td>App running after restart</td><td>running</td><td><span class="res pass">PASS</span></td><td>4271 ms</td></tr><tr data-r="pass"><td>D13-deeplink</td><td>Deep link</td><td>Fixture shows the URL (WDA source)</td><td>url shown</td><td><span class="res pass">PASS</span></td><td>1893 ms</td></tr><tr data-r="pass"><td>D20-logs</td><td>Live syslog</td><td>Marker appears in the stream</td><td>447 lines</td><td><span class="res pass">PASS</span></td><td>3821 ms</td></tr><tr data-r="pass"><td>D14-pull</td><td>Pull app data</td><td>Pulled Documents has fixture.txt with the seeded content</td><td>pulled 20 bytes</td><td><span class="res pass">PASS</span></td><td>621 ms</td></tr><tr data-r="pass"><td>D18-screenshot</td><td>Screenshot to gallery</td><td>A non-empty PNG in the gallery</td><td>snap_iPhone_&lt;ts&gt;.png : 2868   pixelHeight: 1320</td><td><span class="res pass">PASS</span></td><td>684 ms</td></tr><tr data-r="pass"><td>D22-bugreport</td><td>Bug report bundle</td><td>A zip with device info and screenshot</td><td>~/Desktop/bugreport_iPhone_&lt;ts&gt;.zip, device_info.txt, app_version.txt, log.txt, target.txt, screenshot.png</td><td><span class="res pass">PASS</span></td><td>695 ms</td></tr><tr data-r="pass"><td>W33-device-tap</td><td>Tap through WDA</td><td>Status label changes</td><td>status: logged</td><td><span class="res pass">PASS</span></td><td>3711 ms</td></tr><tr data-r="pass"><td>W33-device-type</td><td>Type through WDA</td><td>Text field shows the text</td><td>wda text</td><td><span class="res pass">PASS</span></td><td>3312 ms</td></tr><tr data-r="pass"><td>W33-device-clipboard</td><td>Clipboard through WDA</td><td>Round trip returns the text</td><td>device clip 123</td><td><span class="res pass">PASS</span></td><td>2620 ms</td></tr><tr data-r="pass"><td>D25-controls</td><td>Appearance, orientation and volume</td><td>No failure in the command log (the effect itself is confirmed visually)</td><td>appearance and orientation sent; volume: not supported by the device</td><td><span class="res pass">PASS</span></td><td>12282 ms</td></tr><tr data-r="pass"><td>D23-perf</td><td>Performance monitor and CSV export</td><td>Samples with memory; app CPU rises during the busy loop; CSV has rows</td><td>cpu idle=0.0 busy=99.5</td><td><span class="res pass">PASS</span></td><td>40096 ms</td></tr><tr data-r="pass"><td>W34-device-mirror</td><td>MJPEG mirror stream</td><td>Receives multipart JPEG data</td><td>20000 bytes with a JPEG frame</td><td><span class="res pass">PASS</span></td><td>137 ms</td></tr><tr data-r="pass"><td>D19-record</td><td>Screen recording of the mirror</td><td>An MP4 with a video track exists</td><td>video track present</td><td><span class="res pass">PASS</span></td><td>17072 ms</td></tr><tr data-r="pass"><td>W34-device-alert</td><td>Alert text and dismiss</td><td>WDA reads the alert and dismissing closes it (needs a fresh fixture install)</td><td>alert: Allow “ADBFixture” to use your location? Fixture location te</td><td><span class="res pass">PASS</span></td><td>24323 ms</td></tr><tr data-r="pass"><td>D21-crash</td><td>Crash detector</td><td>A crash entry for the fixture</td><td>Fixture-&lt;date&gt;.ips: Fixture: EXC_BREAKPOINT (SIGTRAP)</td><td><span class="res pass">PASS</span></td><td>35146 ms</td></tr><tr data-r="pass"><td>W32-device-stop</td><td>Stop WDA</td><td>State cleared</td><td>stopped</td><td><span class="res pass">PASS</span></td><td>0 ms</td></tr></tbody></table></div>
+  <div class="note-box">
+
+<h3>Visual checks (confirmed by the tester on the device)</h3><ul>
+<li>Dark mode: switched to dark. Pass.</li>
+<li>Orientation: rotates when a landscape-capable app is in the foreground; no rotation from the home screen. Pass with that limit.</li>
+<li>Volume: not supported by the device (devicectl: Audio Output Device Selection). Limit.</li>
+<li>Face ID match/fail: simulator only, cannot be driven on a real device. Limit.</li></ul>
+<h3>Bugs found and fixed</h3><ul>
+<li>Pull app data flattened Documents into the bundle folder on devices.</li>
+<li>WDA pasteboard read returns empty on iOS 27; clipboard now uses devicectl first, WDA as fallback.</li>
+<li>Stopping a mirror recording killed ffmpeg and left a 36 byte file and a stuck recording state; it now interrupts ffmpeg gracefully, uses wall clock timestamps, and always resets the state.</li>
+<li>Log marker failures came from a stale fixture install and a wrong process filter name.</li></ul>
+<h3>Notes</h3><p>Free personal team: unique bundle ids, signing expires after 7 days. The alert row tries several permission buttons because decided permissions show no prompt.</p>
+  </div>
+</section>
+</main>
+
+<script>
+
+// [feature, android, simulator, real, real+WDA, how/limits, step, status(sim,real,wda: D/H/E/-), main file, simulator tested (T pass, P partly, -), evidence ids]  Y=yes P=partial N=no X=n/a
+const G = (name) => ({ group: name });
+const data = [
+  G("Mode switch and app shell"),
+  ["Android / iOS mode toggle (top left)", "X", "Y", "Y", "Y", "Segmented pill next to the logo; persisted; hidden on Windows/Linux.", "2", "DDD", "ui/navigation/topbar/PlatformToggle.kt:1", "P", "R-DEVICES"],
+  ["Sidebar shows only supported pages", "X", "Y", "Y", "Y", "Pages without iOS support are hidden in iOS mode.", "3", "DDD", "ui/navigation/sidebar/IosPages.kt:1", "P", "R-WELCOME, R-DEVICES, R-EMULATORS, R-PORTS, R-PACKAGES, R-PERMISSIONS, R-PROPS, R-DEVICE_CONTROLS, R-KEYBOARD, R-SHELL, R-MACROS, R-CUSTOM_BUTTONS, R-LOGS, R-PERFORMANCE, R-GALLERY, R-FILES, R-SETTINGS"],
+  ["Tool detection in Settings", "Y", "Y", "Y", "Y", "Check xcrun, simctl, devicectl, axe, idevice_id, pymobiledevice3; show install hints (brew / pipx).", "4", "DDD", "model/ios/IosTool.kt:1", "P", "R-SETTINGS"],
+  ["Status bar: target and app", "Y", "Y", "Y", "Y", "Shows selected device name and bundle id.", "6", "DDD", "store/IosOps.kt:1", "T", "R-PACKAGES"],
+  ["ADB Logs (command history, educating)", "Y", "Y", "Y", "Y", "Same log panel; every xcrun / axe / idevice command is echoed.", "1", "DDD", "terminal/ios/IosTerminal.kt:1", "T", "S12-validate, R-LOGS"],
+  G("Devices (Targets)"),
+  ["List connected targets and refresh", "Y", "Y", "Y", "Y", "<code>simctl list devices -j</code> (booted) and <code>devicectl list devices -j</code>.", "5", "DDD", "model/ios/IosTarget.kt:1", "T", "S05-targets"],
+  ["Select one, several or all targets", "Y", "Y", "Y", "Y", "Same selection model keyed by UDID.", "6", "DDD", "store/IosOps.kt:1", "T", "S06-selection"],
+  ["Device profiles (saved selections)", "Y", "Y", "Y", "Y", "Separate profile list per platform.", "6", "DDD", "store/IosOps.kt:1"],
+  ["Device info card", "Y", "Y", "Y", "Y", "Sim: model, runtime, UDID, state. Real: <code>devicectl device info details</code> + <code>ideviceinfo</code> battery, storage, Wi-Fi.", "7", "DDD", "model/ios/IosDeviceInfo.kt:1", "T", "S07-info"],
+  ["Boot / shutdown / reboot target", "P", "Y", "P", "P", "Sim: boot, shutdown. Real: <code>devicectl device reboot</code> only.", "8", "DDD", "store/IosSimulatorOps.kt:1", "T", "S08-boot, S08-shutdown, S08-erase"],
+  ["ADB server start/kill, USB mode", "Y", "X", "X", "X", "No equivalent (usbmuxd is system managed).", "-", "---", "-"],
+  ["Wireless connect / pair", "Y", "X", "P", "P", "Network pairing is done once in Xcode; networked devices then appear in the list automatically.", "5", "-DD", "model/ios/IosTarget.kt:1"],
+  G("Emulators / Simulators"),
+  ["List virtual devices", "Y", "Y", "X", "X", "<code>simctl list devices -j</code> grouped by runtime.", "8", "D--", "store/IosSimulatorOps.kt:1", "T", "S08-list"],
+  ["Launch virtual device", "Y", "Y", "X", "X", "<code>simctl boot</code> + <code>open -a Simulator</code>.", "8", "D--", "store/IosSimulatorOps.kt:1", "T", "S08-boot"],
+  ["Launch options (wipe, flags)", "Y", "P", "X", "X", "Wipe = <code>simctl erase</code>. No proxy or GPU flags.", "8", "D--", "store/IosSimulatorOps.kt:1"],
+  ["Kill all running", "Y", "Y", "X", "X", "<code>simctl shutdown all</code>.", "8", "D--", "store/IosSimulatorOps.kt:1"],
+  ["Create / delete virtual device", "Y", "Y", "X", "X", "<code>simctl create</code>, <code>simctl delete</code>; types and runtimes from <code>simctl list devicetypes runtimes -j</code>.", "9", "D--", "store/IosSimulatorOps.kt:104", "T", "S09-create, S09-clone, S09-delete"],
+  ["Install system images", "Y", "P", "X", "X", "<code>xcodebuild -downloadPlatform iOS</code> (whole runtime, long download).", "9", "D--", "store/IosSimulatorOps.kt:104"],
+  G("Packages (Apps)"),
+  ["List installed apps with filter/search", "Y", "Y", "Y", "Y", "Sim: <code>simctl listapps</code> (User / System). Real: <code>devicectl device info apps -j</code>.", "10", "DDD", "model/ios/IosApp.kt:1", "T", "S10-apps"],
+  ["Favorites", "Y", "Y", "Y", "Y", "Bundle ids stored per platform.", "10", "DDD", "model/ios/IosApp.kt:1"],
+  ["App info (bundle, version, paths)", "Y", "Y", "P", "P", "Sim: <code>simctl appinfo</code>. Real: fields from apps JSON.", "10", "DDD", "model/ios/IosApp.kt:1", "T", "S10-apps"],
+  ["Launch app", "Y", "Y", "Y", "Y", "<code>simctl launch</code> / <code>devicectl device process launch</code>.", "11", "DDD", "store/IosAppOps.kt:158", "T", "S11-launch"],
+  ["Stop / restart app", "Y", "Y", "Y", "Y", "<code>simctl terminate</code> / <code>devicectl device process terminate --pid</code> (pid from <code>info processes</code>).", "11", "DDD", "store/IosAppOps.kt:158", "T", "S11-restart, S11-stop"],
+  ["Launch with extras (arguments / env)", "Y", "Y", "Y", "Y", "Launch arguments and <code>SIMCTL_CHILD_*</code> env; devicectl <code>--environment-variables</code>.", "11", "DDD", "store/IosAppOps.kt:158", "T", "S11-launch"],
+  ["Clear app data", "Y", "P", "N", "N", "Sim: wipe Documents, Library, tmp in <code>get_app_container data</code>. Real: reinstall only.", "11", "D--", "store/IosAppOps.kt:158", "T", "S11-cleardata"],
+  ["Uninstall", "Y", "Y", "Y", "Y", "<code>simctl uninstall</code> / <code>devicectl device uninstall app</code>.", "11", "DDD", "store/IosAppOps.kt:158", "T", "S12-install"],
+  ["Stop all background apps", "Y", "P", "P", "P", "Terminate running user apps from the process list, skipping favorites and the keep list.", "11", "DDD", "store/IosAppOps.kt:158", "T", "S11-stopall"],
+  ["Install app (APK / .app / .ipa)", "Y", "Y", "Y", "Y", "Sim: simulator .app. Real: signed .ipa or .app via <code>devicectl device install app</code>.", "12", "DDD", "store/IosAppOps.kt:1", "T", "S12-install, S12-validate"],
+  ["Deep links / Universal links", "Y", "Y", "Y", "Y", "<code>simctl openurl</code> / <code>devicectl device process openURL</code>.", "13", "DDD", "store/AppStore.kt:78", "T", "S13-deeplink"],
+  ["Disable / enable / remove for user / restore", "Y", "N", "N", "N", "No iOS equivalent.", "-", "---", "-"],
+  ["Components dialog (activities, services)", "Y", "N", "N", "N", "No component model on iOS.", "-", "---", "-"],
+  ["Intent builder (am start / broadcast)", "Y", "N", "N", "N", "No intents. URL schemes are covered by Deep links.", "-", "---", "-"],
+  G("App Data"),
+  ["Browse preferences (SharedPreferences / UserDefaults plist)", "Y", "Y", "P", "P", "Sim: read plist from container with <code>plutil -convert json</code>. Real: <code>devicectl device copy from --domain-type appDataContainer</code> (dev-signed apps).", "14", "DDD", "model/ios/IosApp.kt:152", "T", "S14-data"],
+  ["Databases: list and pull (with -wal / -shm)", "Y", "Y", "P", "P", "Same paths; SQLite files copied directly (Sim) or via copy from (Real).", "14", "DDD", "model/ios/IosApp.kt:152", "T", "S14-data, S14-pull"],
+  ["Back up / restore data folder", "Y", "Y", "P", "P", "Sim: tar of the container. Real: copy from / to, dev-signed apps only.", "14", "DDD", "model/ios/IosApp.kt:152", "T", "S14-backup"],
+  G("Permissions"),
+  ["Grant / revoke a permission", "Y", "Y", "N", "N", "<code>simctl privacy grant|revoke service bundle</code> (camera, photos, location, contacts, microphone...).", "15", "D--", "ui/sections/ios/IosPermissionsPage.kt:1", "T", "S15-permissions"],
+  ["Reset all permissions", "Y", "Y", "N", "N", "<code>simctl privacy reset all bundle</code>.", "15", "D--", "ui/sections/ios/IosPermissionsPage.kt:1", "T", "S15-permissions"],
+  ["Show granted permissions", "Y", "P", "N", "N", "Read the simulator TCC.db with sqlite3 (best effort).", "15", "E--", "ui/sections/ios/IosPermissionsPage.kt:1"],
+  ["Permission catalog", "Y", "Y", "N", "N", "List of simctl privacy services.", "15", "D--", "ui/sections/ios/IosPermissionsPage.kt:1", "T", "R-PERMISSIONS, R-data-privacy services"],
+  G("Remote input"),
+  ["Send text", "Y", "Y", "N", "Y", "<code>axe type</code>. <b>WDA:</b> Real: <code>/wda/keys</code>.", "16, 33", "D-D", "store/IosInputOps.kt:1", "T", "S16-text"],
+  ["Hardware buttons (home, lock, Siri)", "Y", "P", "N", "P", "<code>axe button home|lock|side-button|siri|apple-pay</code>. No Back or Recents on iOS. <b>WDA:</b> Real: <code>/wda/pressButton</code> home, volumeUp, volumeDown; <code>/wda/lock</code>, <code>/wda/siri/activate</code>.", "16, 33", "D-D", "store/IosInputOps.kt:1", "P", "S16-button"],
+  ["Key events (key codes)", "Y", "P", "N", "P", "<code>axe key</code> HID usage codes; a mapped subset of keys. <b>WDA:</b> Real: special keys through <code>/wda/keys</code>.", "16, 33", "D-D", "store/IosInputOps.kt:1", "P", "S16-key, S16-enter"],
+  ["Copy text to device clipboard", "Y", "Y", "Y", "Y", "<code>simctl pbcopy</code> / <code>devicectl device pasteboard copy</code>.", "16", "DDD", "store/IosInputOps.kt:1", "T", "S16-clipboard"],
+  ["Tap / swipe panel and touch pad", "Y", "Y", "N", "Y", "<code>axe tap -x -y</code>, <code>axe swipe</code>. Coordinates in points. <b>WDA:</b> Real: <code>/wda/tap</code>, <code>/wda/dragfromtoforduration</code>, touch and hold.", "17, 33", "D-D", "store/IosInputOps.kt:1", "T", "S17-tap, S17-swipe, S17-size"],
+  ["Touch pad with live screen capture", "Y", "Y", "P", "Y", "Real: screenshot only (view only, no input). <b>WDA:</b> Real: MJPEG stream (port 9100) behind the pad, input through WDA.", "17, 34", "DDD", "store/IosInputOps.kt:1", "P", "R-KEYBOARD"],
+  G("Screenshots, recording, mirror"),
+  ["Screenshot (top bar, gallery)", "Y", "Y", "Y", "Y", "<code>simctl io screenshot</code> / <code>devicectl device capture screenshot</code> (fallback <code>idevicescreenshot</code>).", "18", "DDD", "store/IosInputOps.kt:1", "T", "S18-screenshot"],
+  ["Annotate, copy, delete screenshots", "Y", "Y", "Y", "Y", "Host side, unchanged.", "18", "DDD", "store/IosInputOps.kt:1"],
+  ["Screen recording", "Y", "Y", "N", "P", "<code>simctl io recordVideo</code>, stopped with SIGINT. Real: no CLI recorder. <b>WDA:</b> Real: record the WDA MJPEG stream to MP4 with ffmpeg (optional tool).", "19, 34", "D-D", "store/IosInputOps.kt:369", "T", "S19-record"],
+  ["Live mirror", "Y", "Y", "N", "Y", "Sim: bring the Simulator.app window to front. Real: no CLI mirroring. <b>WDA:</b> Real: in-app MJPEG viewer; click to tap, drag to swipe.", "19, 34", "D-D", "store/IosInputOps.kt:369"],
+  G("Logs"),
+  ["Live log stream with filters", "Y", "Y", "Y", "Y", "Sim: <code>simctl spawn UDID log stream --style compact --predicate</code>. Real: <code>idevicesyslog</code> (or <code>pymobiledevice3 syslog live</code>).", "20", "DDD", "store/IosDiagnosticsController.kt:32", "T", "S20-logs"],
+  ["Filter by level / process / subsystem", "Y", "Y", "P", "P", "Predicates on Sim; process and text filters on Real.", "20", "DDD", "store/IosDiagnosticsController.kt:32", "P", "S20-logs"],
+  ["Save logs to file", "Y", "Y", "Y", "Y", "Same writer as Android.", "20", "DDD", "store/IosDiagnosticsController.kt:32", "T", "S20-save"],
+  ["Crash detector with notice", "Y", "Y", "Y", "Y", "Sim: watch <code>~/Library/Logs/DiagnosticReports/*.ips</code>. Real: <code>idevicecrashreport</code> pull and parse.", "21", "DDD", "store/IosDiagnosticsController.kt:45", "T", "S21-crash"],
+  ["Bug report / diagnostics", "Y", "Y", "Y", "Y", "<code>simctl diagnose</code> / <code>devicectl device sysdiagnose</code>.", "22", "DDD", "model/ios/IosDiagnostics.kt:178", "T", "S22-bugreport"],
+  ["Clear device log", "Y", "N", "N", "N", "The unified log cannot be cleared.", "-", "---", "-"],
+  ["Activity change listener", "Y", "N", "N", "N", "No activity model.", "-", "---", "-"],
+  G("Performance"),
+  ["CPU and memory of selected app", "Y", "Y", "P", "P", "Sim: host <code>ps</code> on the app process. Real: <code>pymobiledevice3 developer dvt sysmon</code> (tunnel on iOS 17+).", "23", "DDD", "store/IosDiagnosticsController.kt:227", "T", "S23-perf"],
+  ["Battery level and temperature", "Y", "N", "P", "P", "Real: <code>ideviceinfo -q com.apple.mobile.battery</code>; temperature via diagnostics.", "23", "-DD", "store/IosDiagnosticsController.kt:227"],
+  ["CSV export", "Y", "Y", "Y", "Y", "Same exporter.", "23", "DDD", "store/IosDiagnosticsController.kt:227", "T", "S23-perf"],
+  ["Janky frames", "Y", "N", "N", "N", "No CLI equivalent without Instruments.", "-", "---", "-"],
+  G("Files"),
+  ["Browse device file system", "Y", "Y", "P", "P", "Sim: host folders (device data dir, app containers). Real: <code>devicectl device info files</code> per domain.", "24", "DDD", "model/ios/IosFiles.kt:29", "T", "S24-files"],
+  ["Pull / push / delete", "Y", "Y", "P", "P", "Sim: direct file operations. Real: copy from / to; delete is limited.", "24", "DDD", "model/ios/IosFiles.kt:29", "T", "S24-files"],
+  ["Private app storage (sandbox)", "Y", "Y", "P", "P", "Sim: <code>get_app_container</code>. Real: appDataContainer for dev-signed apps.", "24", "DDD", "model/ios/IosFiles.kt:29", "T", "S24-files"],
+  ["Incremental folder pull", "Y", "Y", "P", "P", "Reuse FolderPullController with an iOS file source.", "24", "DDD", "model/ios/IosFiles.kt:29"],
+  G("Device properties"),
+  ["System properties list and search", "Y", "Y", "Y", "Y", "Sim: <code>simctl getenv</code> + device JSON. Real: <code>ideviceinfo</code> full dump.", "7", "DDD", "model/ios/IosDeviceInfo.kt:1", "T", "S07-info, R-PROPS"],
+  ["Device features / capabilities", "Y", "P", "P", "P", "Real: capabilities from <code>devicectl device info details</code>; Sim: runtime info.", "7", "DDD", "model/ios/IosDeviceInfo.kt:1", "P", "S07-info"],
+  G("Device controls"),
+  ["Dark / light mode", "Y", "Y", "Y", "Y", "<code>simctl ui appearance</code> / <code>devicectl device settings appearance</code>.", "25", "DDD", "store/IosControlsController.kt:90", "T", "S25-appearance"],
+  ["Rotation / orientation", "Y", "P", "Y", "Y", "Real: <code>devicectl device orientation set</code>. Sim: Simulator menu via AppleScript (best effort).", "25", "DDD", "store/IosControlsController.kt:90", "P", "S25-orientation"],
+  ["Font scale (Dynamic Type)", "Y", "Y", "N", "N", "<code>simctl ui content_size</code> (Scaling page).", "25", "D--", "store/IosControlsController.kt:90", "T", "S25-contentsize"],
+  ["Increase contrast", "X", "Y", "N", "N", "<code>simctl ui increase_contrast</code>.", "25", "D--", "store/IosControlsController.kt:90", "T", "S25-contrast"],
+  ["Mock location and saved places", "Y", "Y", "Y", "Y", "<code>simctl location set</code> / <code>devicectl device simulate location</code> (fallback <code>idevicesetlocation</code>).", "26", "DDD", "store/IosControlsController.kt:99", "T", "S26-location"],
+  ["Location route (moving)", "P", "Y", "P", "P", "<code>simctl location start</code> with waypoints and speed.", "26", "DDD", "store/IosControlsController.kt:99"],
+  ["Port forward (host to device)", "Y", "X", "P", "P", "Sim shares the host network. Real: <code>iproxy</code> (libimobiledevice).", "26", "-DD", "store/IosControlsController.kt:99"],
+  ["Port reverse (device to host)", "Y", "X", "N", "N", "Not available on iOS.", "-", "---", "-"],
+  ["Network simulation (speed / latency)", "Y", "N", "P", "P", "Real: <code>pymobiledevice3 developer dvt condition set</code>. Sim shares the host network.", "27", "-DD", "store/IosControlsController.kt:110"],
+  ["Battery level (fake)", "Y", "P", "P", "P", "Status bar override only (visual).", "27", "DDD", "store/IosControlsController.kt:110", "T", "S28-statusbar"],
+  ["Volume", "Y", "N", "P", "P", "<code>devicectl device settings audio</code>.", "27", "-DD", "store/IosControlsController.kt:110"],
+  ["Locale / language", "Y", "P", "N", "N", "Sim: write AppleLanguages / AppleLocale to the device .GlobalPreferences and reboot, or per-launch <code>-AppleLanguages</code>.", "27", "D--", "store/IosControlsController.kt:110"],
+  ["Settings browser", "Y", "P", "N", "N", "Sim: <code>simctl spawn defaults read</code> of a domain (mostly read only).", "27", "D--", "store/IosControlsController.kt:110", "T", "S27-settings"],
+  ["Bug report bundle (zip)", "Y", "Y", "Y", "Y", "Screenshot + last log lines + device info + app version into a zip.", "22", "DDD", "model/ios/IosDiagnostics.kt:178", "T", "S22-bugreport"],
+  ["Airplane, Wi-Fi, mobile data, GPS", "Y", "N", "N", "N", "Not scriptable on iOS.", "-", "---", "-"],
+  ["Developer options (show taps, bounds, animations)", "Y", "N", "N", "N", "No CLI equivalent.", "-", "---", "-"],
+  ["Display density / size", "Y", "N", "N", "N", "Fixed per device type.", "-", "---", "-"],
+  ["HTTP proxy", "Y", "N", "N", "N", "Sim uses the host proxy; Real is set manually in Wi-Fi settings.", "-", "---", "-"],
+  ["Time zone / date", "Y", "N", "N", "N", "Sim follows the host clock; per-launch TZ env only.", "-", "---", "-"],
+  ["Default apps, hotspot, telephony, car mode, sensor privacy", "Y", "N", "N", "N", "No iOS equivalent.", "-", "---", "-"],
+  G("iOS-only extras (new)"),
+  ["Send push notification", "X", "Y", "N", "N", "<code>simctl push UDID bundle payload.json</code> with a JSON editor and saved payloads.", "28", "D--", "store/IosControlsController.kt:135", "T", "S28-push"],
+  ["Status bar override (time, battery, signal)", "X", "Y", "Y", "Y", "<code>simctl status_bar override</code> / <code>devicectl device simulate statusBar</code>.", "28", "DDD", "store/IosControlsController.kt:135", "T", "S28-statusbar"],
+  ["Add photos / videos to library", "X", "Y", "N", "N", "<code>simctl addmedia</code>.", "28", "D--", "store/IosControlsController.kt:135", "T", "S28-media"],
+  ["Install root certificate (proxy debugging)", "X", "Y", "N", "N", "<code>simctl keychain UDID add-root-cert</code>.", "28", "D--", "store/IosControlsController.kt:135", "T", "S28-cert"],
+  ["Face ID / Touch ID match and fail", "X", "P", "P", "P", "Sim: <code>notifyutil</code> BiometricKit notifications. Real: <code>devicectl device simulate biometrics</code>.", "28", "DDD", "store/IosControlsController.kt:135", "T", "S28-biometrics"],
+  ["Erase content and settings", "P", "Y", "P", "P", "Sim: <code>simctl erase</code>. Real: <code>devicectl device settings reset</code> (double confirmation).", "8", "DDD", "store/IosSimulatorOps.kt:1", "T", "S08-erase"],
+  G("Real device automation (WebDriverAgent, new)"),
+  ["WDA setup: build, sign and install runner", "X", "X", "N", "Y", "<b>WDA:</b> clone appium/WebDriverAgent at a pinned tag, <code>xcodebuild build-for-testing</code> with your Team ID; device checklist (Developer Mode, trust, UI Automation).", "31", "--D", "terminal/ios/WdaCommands.kt:26"],
+  ["WDA runner status, start / stop, auto-reconnect", "X", "X", "N", "Y", "<b>WDA:</b> <code>xcodebuild test-without-building</code> or <code>pymobiledevice3 developer dvt xcuitest</code>; <code>iproxy</code> 8100/9100; <code>/status</code> health check.", "32", "--D", "terminal/ios/WdaClient.kt:1"],
+  ["Signing expiry warning (free Apple ID: 7 days)", "X", "X", "N", "Y", "<b>WDA:</b> read the provisioning profile expiry and offer one-click rebuild.", "31", "--D", "terminal/ios/WdaCommands.kt:26"],
+  ["Accept / dismiss system alerts", "X", "P", "N", "Y", "Sim: AXe tap on the alert button. <b>WDA:</b> <code>/alert/accept</code>, <code>/alert/dismiss</code>, <code>/alert/text</code>.", "33", "D-D", "store/IosInputOps.kt:109", "T", "W34-alert"],
+  ["Lock / unlock device", "X", "P", "N", "Y", "Sim: <code>axe button lock</code>. <b>WDA:</b> <code>/wda/lock</code>, <code>/wda/unlock</code>.", "33", "D-D", "store/IosInputOps.kt:109"],
+  ["Siri with text command", "X", "P", "N", "Y", "Sim: <code>axe button siri</code> (no text). <b>WDA:</b> <code>/wda/siri/activate</code>.", "33", "D-D", "store/IosInputOps.kt:109"],
+  ["Read device clipboard", "X", "Y", "N", "Y", "Sim: <code>simctl pbpaste</code>. <b>WDA:</b> <code>/wda/getPasteboard</code>.", "33", "D-D", "store/IosInputOps.kt:109", "T", "S16-clipboard, W33-clipboard"],
+  ["UI hierarchy inspector (tree, frames, labels)", "X", "Y", "N", "Y", "Sim: <code>axe describe-ui</code>. <b>WDA:</b> <code>/source?format=json</code>; highlight element on the mirror.", "35", "D-D", "model/ios/IosWda.kt:1", "T", "W35-inspector"],
+  ["Find and tap element by label / identifier", "X", "Y", "N", "Y", "Sim: AXe tree + tap. <b>WDA:</b> <code>/elements</code> + <code>/element/:id/click</code>.", "35", "D-D", "model/ios/IosWda.kt:1", "P", "W33-type"],
+  G("Automation and productivity"),
+  ["Shell: computer commands", "Y", "Y", "Y", "Y", "Unchanged.", "29", "DDD", "ui/sections/ShortcutsPage.kt:48"],
+  ["Shell: device commands", "Y", "P", "N", "N", "Sim: <code>simctl spawn UDID</code> (limited binaries). Real: no shell.", "29", "D--", "ui/sections/ShortcutsPage.kt:48", "T", "S29-shell"],
+  ["Custom buttons", "Y", "Y", "Y", "Y", "New iOS command type with a <code>${udid}</code> variable; per-platform list.", "29", "DDD", "ui/sections/ShortcutsPage.kt:48", "T", "S29-button"],
+  ["Global shortcuts and built-in actions", "Y", "Y", "P", "Y", "Actions mapped per platform; Back, Recents and Power hidden for iOS. <b>WDA:</b> Real: Home, volume and lock shortcuts through WDA.", "29, 33", "DDD", "ui/sections/ShortcutsPage.kt:48"],
+  ["Command palette", "Y", "Y", "Y", "Y", "Lists only actions supported by the current mode.", "29", "DDD", "ui/sections/ShortcutsPage.kt:48"],
+  ["Tray menu actions", "Y", "Y", "P", "Y", "Tray items switch with the mode. <b>WDA:</b> Real: input actions through WDA.", "29, 33", "DDD", "ui/sections/ShortcutsPage.kt:48"],
+  ["Macros: record and replay taps / swipes / text", "Y", "Y", "N", "Y", "AXe-based player; recording from the in-app touch pad. <b>WDA:</b> Real: player routes input steps to WDA; recording from the mirror and pad.", "30, 35", "D-D", "store/IosMacroRunner.kt:69", "P", "S30-macro"],
+  ["Macros: launch / stop app, wait, screenshot, computer cmd", "Y", "Y", "Y", "Y", "Platform-neutral steps.", "30", "DDD", "store/IosMacroRunner.kt:69", "P", "S30-macro"],
+  ["Macros: wait / check for UI element", "Y", "Y", "N", "Y", "<code>axe describe-ui</code> accessibility tree. <b>WDA:</b> Real: <code>/source</code> and element queries by label or identifier.", "30, 35", "D-D", "store/IosMacroRunner.kt:69"],
+  ["Macros: wait / check for log line", "Y", "Y", "Y", "Y", "Uses the iOS log stream.", "30", "DDD", "store/IosMacroRunner.kt:69"],
+  ["Macros: parallel replay on many targets", "Y", "Y", "P", "Y", "Real targets run only non-input steps. <b>WDA:</b> Real: one WDA session per device on its own port.", "30, 35", "DDD", "store/IosMacroRunner.kt:69"],
+  ["Macros: record touches made on the device", "Y", "N", "N", "N", "No touch event stream on iOS.", "-", "---", "-"],
+];
+
+const label = { Y:"Yes", P:"Partial", N:"No", X:"N/A" };
+const pill = v => `<span class="pill ${v}">${label[v]}</span>`;
+const rowsEl = document.getElementById("mrows");
+
+const mkch = { D:"&#10003;", H:"&#189;", E:"&#9675;" };
+// status per column: D developed, H partial, E possible but not developed, "-" not possible
+const stOf = (v, c) => (v === "Y" || v === "P") ? c : "-";
+const mark = c => c === "-" ? "" : `<span class="mk ${c}" title="${{D:"Developed",H:"Partial",E:"Not developed"}[c]}">${mkch[c]}</span>`;
+const devTested = {
+ "List connected targets and refresh": [
+  "T",
+  "D01-targets"
+ ],
+ "Device info card": [
+  "T",
+  "D02-info"
+ ],
+ "List installed apps with filter/search": [
+  "T",
+  "D10-apps"
+ ],
+ "App info (bundle, version, paths)": [
+  "T",
+  "D10-apps"
+ ],
+ "Launch app": [
+  "T",
+  "D11-launch"
+ ],
+ "Stop / restart app": [
+  "T",
+  "D11-launch, D11-restart"
+ ],
+ "Deep links / Universal links": [
+  "T",
+  "D13-deeplink"
+ ],
+ "Private app storage (sandbox)": [
+  "P",
+  "D14-pull"
+ ],
+ "Screenshot (top bar, gallery)": [
+  "T",
+  "D18-screenshot"
+ ],
+ "Screen recording": [
+  "T",
+  "D19-record"
+ ],
+ "Live mirror": [
+  "T",
+  "W34-device-mirror"
+ ],
+ "Live log stream with filters": [
+  "T",
+  "D20-logs"
+ ],
+ "Crash detector with notice": [
+  "T",
+  "D21-crash"
+ ],
+ "Bug report / diagnostics": [
+  "T",
+  "D22-bugreport"
+ ],
+ "Bug report bundle (zip)": [
+  "T",
+  "D22-bugreport"
+ ],
+ "CPU and memory of selected app": [
+  "T",
+  "D23-perf"
+ ],
+ "CSV export": [
+  "T",
+  "D23-perf"
+ ],
+ "Dark / light mode": [
+  "T",
+  "D25-controls, visual check"
+ ],
+ "Rotation / orientation": [
+  "T",
+  "D25-controls, visual check"
+ ],
+ "WDA setup: build, sign and install runner": [
+  "T",
+  "W32-device-runtime"
+ ],
+ "WDA runner status, start / stop, auto-reconnect": [
+  "T",
+  "W32-device-runtime, W32-device-stop"
+ ],
+ "Accept / dismiss system alerts": [
+  "T",
+  "W34-device-alert"
+ ],
+ "Send text": [
+  "T",
+  "W33-device-type"
+ ],
+ "Copy text to device clipboard": [
+  "T",
+  "W33-device-clipboard"
+ ],
+ "Read device clipboard": [
+  "T",
+  "W33-device-clipboard"
+ ],
+ "Tap / swipe panel and touch pad": [
+  "P",
+  "W33-device-tap"
+ ],
+ "UI hierarchy inspector (tree, frames, labels)": [
+  "P",
+  "WDA /source used by the device rows"
+ ]
+};
+const devNotes = {
+  "Volume": "Real device: devicectl rejects it on iOS 27 (Audio Output Device Selection not supported).",
+  "Read device clipboard": "iOS 27: WDA returns an empty pasteboard, so devicectl is used first and WDA is the fallback.",
+  "Rotation / orientation": "Real device: rotates only while a landscape-capable app is in the foreground (checked on device).",
+  "Face ID / Touch ID match and fail": "Simulator only; a real device cannot be driven this way (not testable on hardware).",
+};
+const tmk = (t, ids, where = "Simulator") => t === "T" ? `<span class="mk T" title="Tested on ${where}: ${ids}">&#10003;&#10003;</span>` : t === "P" ? `<span class="mk P" title="Partly tested on ${where}: ${ids}">&#189;&#10003;</span>` : "";
+const cell = (v, c, t, ids, where) => pill(v) + mark(stOf(v, c)) + (t ? tmk(t, ids, where) : "");
+function render() {
+  const q = document.getElementById("mq").value.toLowerCase();
+  const f = document.getElementById("mf").value;
+  const sf = document.getElementById("ms").value;
+  let html = "", pendingGroup = null, group = "";
+  for (const r of data) {
+    if (r.group) { pendingGroup = r.group; group = r.group; continue; }
+    const [feat, a, s, d, w, how, step, st, file, tested, ids] = r;
+    const simOk = s === "Y" || s === "P", realOk = d === "Y" || d === "P", wdaOk = w === "Y" || w === "P";
+    const rank = { Y:3, P:2, N:1, X:0 }, wdaGain = rank[w] > rank[d];
+    const ok = f === "all" || (f === "sim" && simOk) || (f === "real" && realOk)
+      || (f === "wda" && wdaGain) || (f === "none" && !simOk && !realOk && !wdaOk) || (f === "iosonly" && group.startsWith("iOS-only"));
+    const sok = sf === "all" || [...st].some(c => c === sf);
+    const text = (feat + " " + how + " " + group + " " + file).toLowerCase();
+    if (!ok || !sok || (q && !text.includes(q))) continue;
+    if (pendingGroup) { html += `<tr class="group"><td colspan="8">${pendingGroup}</td></tr>`; pendingGroup = null; }
+    html += `<tr><td>${feat}</td><td class="c">${pill(a)}</td><td class="c">${cell(s, st[0], tested, ids)}</td><td class="c">${cell(d, st[1], (devTested[feat]||[])[0], (devTested[feat]||[])[1], "real device")}</td><td class="c wda${wdaGain ? " gain" : ""}">${cell(w, st[2])}</td><td class="note">${how}${devNotes[feat] ? "<br><i>" + devNotes[feat] + "</i>" : ""}</td><td class="step">${step}</td><td class="file">${file}</td></tr>`;
+  }
+  document.getElementById("mrows").innerHTML = html || `<tr><td colspan="8" class="note">No matching features.</td></tr>`;
+}
+
+function stats() {
+  const rows = data.filter(r => !r.group);
+  const cols = [["Android", 1, -1], ["iOS Simulator", 2, 0], ["iOS Real device", 3, 1], ["Real device + WDA", 4, 2]];
+  document.getElementById("mstats").innerHTML = cols.map(([name, i, k]) => {
+    const c = { Y:0, P:0, N:0, X:0 };
+    rows.forEach(r => c[r[i]]++);
+    let prog = "";
+    if (k >= 0) {
+      const poss = rows.filter(r => r[i] === "Y" || r[i] === "P");
+      const dev = poss.filter(r => r[7][k] === "D").length, half = poss.filter(r => r[7][k] === "H").length;
+      const pct = Math.round(100 * (dev + half / 2) / poss.length);
+      prog = `<div class="n" style="margin-top:8px">Developed ${dev} / ${poss.length} possible (${pct}%)${half ? `, partial ${half}` : ""}</div><div class="prog"><i style="width:${pct}%"></i></div>`;
+      if (k === 1) { const t = poss.filter(r => (devTested[r[0]]||[])[0] === "T").length, p = poss.filter(r => (devTested[r[0]]||[])[0] === "P").length; prog += `<div class="n" style="margin-top:6px">Tested on real device ${t} / ${poss.length}${p ? `, partly ${p}` : ""}</div>`; }
+      if (k === 0) { const t = poss.filter(r => r[9] === "T").length, p = poss.filter(r => r[9] === "P").length; prog += `<div class="n" style="margin-top:6px">Tested on Simulator ${t} / ${poss.length}${p ? `, partly ${p}` : ""}</div>`; }
+    }
+    return `<div class="card"><h3>${name}</h3><div class="n">${pill("Y")} ${c.Y} ${pill("P")} ${c.P} ${pill("N")} ${c.N} ${pill("X")} ${c.X}</div>${prog}</div>`;
+  }).join("") + `<div class="card"><h3>Total features</h3><div class="n">${rows.length}</div></div>`;
+}
+
+document.getElementById("mq").addEventListener("input", render);
+document.getElementById("mf").addEventListener("change", render);
+document.getElementById("ms").addEventListener("change", render);
+stats(); render();
+
+</script>
+<script>
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const names = ['overview', 'plan', 'matrix', 'sim', 'device'];
+function show(id) {
+  if (!names.includes(id)) id = 'overview';
+  $$('.panel').forEach(p => p.classList.toggle('on', p.id === id));
+  $$('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.t === id));
+  window.scrollTo(0, 0);
+}
+function route() {
+  const h = location.hash.slice(1);
+  if (h.startsWith('step-') || h.startsWith('phase-') || h === 'steps' || h === 'problem-and-approach' || h === 'notes-and-risks') {
+    show('plan');
+    const el = document.getElementById(h);
+    if (el) { el.classList.remove('collapsed'); el.scrollIntoView(); }
+  } else show(h);
+}
+$$('.tab,[data-go]').forEach(b => b.addEventListener('click', () => { location.hash = b.dataset.t || b.dataset.go; }));
+window.addEventListener('hashchange', route);
+
+// theme
+const root = document.documentElement;
+const saved = localStorage.getItem('adb-theme');
+root.dataset.theme = saved || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+$('#theme').addEventListener('click', () => {
+  root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+  localStorage.setItem('adb-theme', root.dataset.theme);
+});
+
+// plan: status labels, chips, collapsible cards
+$$('.phase').forEach(p => {
+  const h = $('.phase-h', p);
+  const s = document.createElement('span');
+  s.className = 'st';
+  s.textContent = p.dataset.st === 'done' ? 'Done' : 'Planned';
+  h.appendChild(s);
+});
+$('#chips').innerHTML = $$('.phase').map(p => {
+  const n = $('.badge', p).textContent;
+  return `<a class="chip ${p.dataset.st}" href="#${p.id}">Phase ${n}</a>`;
+}).join('');
+$$('.plan .card-h').forEach(h => h.addEventListener('click', () => h.parentElement.classList.toggle('collapsed')));
+$('#collapse').addEventListener('click', e => {
+  const cards = $$('.plan .card');
+  const collapse = cards.some(c => !c.classList.contains('collapsed'));
+  cards.forEach(c => c.classList.toggle('collapsed', collapse));
+  e.target.textContent = collapse ? 'Expand all' : 'Collapse all';
+});
+
+// test table filters
+function wire(inp, sel, tbl, cnt) {
+  const f = () => {
+    const q = $(inp).value.toLowerCase(), r = $(sel).value;
+    let n = 0;
+    $$(tbl + ' tbody tr').forEach(tr => {
+      const ok = (r === 'all' || tr.dataset.r === r) && (!q || tr.textContent.toLowerCase().includes(q));
+      tr.style.display = ok ? '' : 'none';
+      if (ok) n++;
+    });
+    $(cnt).textContent = n + ' rows';
+  };
+  $(inp).addEventListener('input', f);
+  $(sel).addEventListener('change', f);
+  f();
+}
+wire('#sq', '#sr', '#simtbl', '#sc');
+wire('#dq', '#dr', '#devtbl', '#dc');
+
+route();
+</script>
+</body>
+</html>
