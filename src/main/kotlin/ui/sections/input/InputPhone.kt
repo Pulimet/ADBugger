@@ -4,6 +4,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.Slider
+import androidx.compose.material.SliderDefaults
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.ImageBitmap
@@ -78,6 +80,7 @@ fun InputPhone(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
     var deviceW by remember { mutableStateOf(TextFieldValue(if (isIos) "393" else "1080")) }
     var deviceH by remember { mutableStateOf(TextFieldValue(if (isIos) "852" else "2400")) }
     val viewOnly = isIos && model.isIosInputViewOnly
+    var scale by remember { mutableStateOf(1f) }
     var screenSize by remember { mutableStateOf(IntSize.Zero) }
     var start by remember { mutableStateOf<Offset?>(null) }
     var current by remember { mutableStateOf<Offset?>(null) }
@@ -133,7 +136,7 @@ fun InputPhone(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
             "Click to tap, drag to swipe. Press Capture to see the device screen here; " +
                 "it refreshes after each touch. Positions are scaled to the " + (if (isIos) "size in points" else "resolution") + " below."
         },
-        modifier = modifier
+        modifier = modifier.width(maxOf(250f, 170f * scale + 80f).dp)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
@@ -141,7 +144,7 @@ fun InputPhone(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
         ) {
             Box(
                 modifier = Modifier
-                    .size(width = 170.dp, height = 350.dp)
+                    .size(width = (170 * scale).dp, height = (350 * scale).dp)
                     .clip(RoundedCornerShape(26.dp))
                     .background(MyColors.bgDeep)
                     .border(3.dp, MyColors.borderStrong, RoundedCornerShape(26.dp))
@@ -149,8 +152,7 @@ fun InputPhone(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
             ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(330.dp)
+                        .fillMaxSize()
                         .clip(RoundedCornerShape(16.dp))
                         .background(MyColors.bg)
                         .onSizeChanged { screenSize = it }
@@ -220,6 +222,16 @@ fun InputPhone(modifier: Modifier = Modifier, model: AppStore = koinInject()) {
                         )
                     }
                 }
+            }
+            Row(modifier = Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Size", color = MyColors.textMuted, fontSize = 11.sp)
+                Slider(
+                    value = scale,
+                    onValueChange = { scale = it },
+                    valueRange = 1f..2.5f,
+                    modifier = Modifier.width(160.dp).padding(start = 8.dp),
+                    colors = SliderDefaults.colors(thumbColor = MyColors.accent, activeTrackColor = MyColors.accent)
+                )
             }
             Row(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 ActionButton(

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1 (2026-12-24)
+
+- Remote input: the Touch pad (Capture and Mirror view) is resizable with a new Size slider, from 1x to 2.5x. The card grows to fit.
+
 ## 1.3.0 (2026-12-10)
 
 - iOS mode (macOS only): a segmented `Android | iOS` switch at the top left reuses the same pages for Xcode simulators and real iPhones. Pages: Devices, Simulators (boot, shut down, erase, clone, create, runtime download), Apps (launch, install, uninstall, deep links, app data), Permissions, Remote input, Device info, Device controls, Shell, Macros, Custom buttons, Logs with crash detector, Performance, Screenshots, Files, Ports and Settings. Pages without iOS support are hidden, and unsupported actions are disabled with a tooltip.

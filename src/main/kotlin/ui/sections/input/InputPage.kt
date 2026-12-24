@@ -51,6 +51,6 @@ fun InputPage(modifier: Modifier = Modifier) {
             }
         }
         Spacer(Modifier.width(12.dp))
-        InputPhone(Modifier.width(250.dp))
+        InputPhone()
     }
 }

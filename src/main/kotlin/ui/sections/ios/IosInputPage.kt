@@ -75,7 +75,7 @@ fun IosInputPage(modifier: Modifier = Modifier, model: AppStore = koinInject()) 
             InputTouch()
         }
         Spacer(Modifier.width(12.dp))
-        InputPhone(Modifier.width(250.dp))
+        InputPhone()
     }
 }
 
